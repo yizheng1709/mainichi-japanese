@@ -3067,15 +3067,48 @@ function bindTracker(){
 }
 
 /* ---------- kanji tab ---------- */
-let kSort="new",kSel=null;
+let kSort="new",kSel=null,kView=null,kCat="menu",kcSel=null;
+/* kanji by category: Tango lists (+ sign phrases) grouped by where you'd read them */
+const KCATS=[["menu","Menus & food",["food","drinks","eatout"],["konbini"]],["med","Medicine & pharmacy",["body"],["help"]],["train","Trains & getting around",["transport"],["train","air","dir"]],["sign","Signs & notices",[],["sign"]],["shop","Shops & money",["money"],["shop","tcg"]],["hotel","Hotels & onsen",["onsen"],["hotel"]],["time","Numbers, time & dates",["num","time"],[]],["town","Town & sightseeing",["town","nature"],["sight"]],["people","People & self-intro",["people"],["talk"]],["life","Home, work, fashion & tech",["home","clothes","tech"],[]],["media","Feelings, anime & hobbies",["emo","anime","hobby"],["react"]],["core","Core verbs & adjectives",["verbs","adj","adv"],[]]];
+const KJW=/[\u4e00-\u9fff々]/;
+const kcCache={};
+function kcData(id){
+ if(kcCache[id])return kcCache[id];
+ const c=KCATS.find(x=>x[0]===id),words=[];
+ VOC.forEach(v=>{if(c[2].includes(v[0]))words.push({jp:v[2],en:v[3]})});
+ /* phrase themes add only short phrases (signs, labels), not whole sentences */
+ D.forEach(d=>{if(c[3].includes(d[1])&&plain(d[3]).length<=8&&KJW.test(plain(d[3])))words.push({jp:d[3],en:d[4]})});
+ const by={};
+ words.forEach(w=>{const seen=new Set();for(const ch of plain(w.jp))if(KJW.test(ch)&&ch!=="々"&&!seen.has(ch)){seen.add(ch);(by[ch]=by[ch]||[]).push(w)}});
+ const ks=Object.keys(by).sort((a,b)=>by[b].length-by[a].length);
+ return kcCache[id]={ks,by};
+}
+function renderKanjiCats(V,tabs){
+ const d=kcData(kCat),seenN=d.ks.filter(k=>S.kanji[k]).length;
+ V.innerHTML=tabs+`<p class="mute small">Learn kanji where you'll read them. Most-used first in each group. Tap one for stroke order and the words it's in. ✓ = already seen in the app.</p><div class="obtabs" style="margin:10px 0">${KCATS.map(c=>`<button type="button" class="obc${c[0]===kCat?" on":""}" data-kc="${c[0]}" aria-pressed="${c[0]===kCat}">${esc(c[1])}</button>`).join("")}</div>
+ <h2 style="margin-top:6px">${esc(KCATS.find(c=>c[0]===kCat)[1])}: ${d.ks.length} kanji</h2><p class="small mute">${seenN} of ${d.ks.length} seen</p><div id="kdet"></div>
+ <div class="kgrid">${d.ks.map(c=>`<button data-kk="${esc(c)}" aria-pressed="${c===kcSel}" aria-label="${esc(c)}, in ${d.by[c].length} words${S.kanji[c]?", seen":""}">${esc(c)}<small>${S.kanji[c]?"✓ ":""}${d.by[c].length} words</small></button>`).join("")}</div>`;
+ V.querySelectorAll("[data-kc]").forEach(b=>b.onclick=()=>{kCat=b.dataset.kc;kcSel=null;renderKanji()});
+ V.querySelectorAll("[data-kk]").forEach(b=>b.onclick=()=>{kcSel=b.dataset.kk;renderKanji();$("#kdet").scrollIntoView({block:"nearest"})});
+ if(kcSel&&d.by[kcSel]){const ws=d.by[kcSel];
+  $("#kdet").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ctop read"><span style="font-size:22px">${esc(kcSel)}</span><span>${ws.length} word${ws.length>1?"s":""} in this group</span></div><div class="cbody"><div class="kwrap" id="kwt"><div class="kwbox"></div></div><h3>Words with ${esc(kcSel)}</h3>${ws.map((w,i)=>`<div class="drow"><button data-kcs="${i}" aria-label="Play">▶</button><div><div class="j">${ruby(w.jp)}</div><div class="small mute">${esc(w.en)}</div></div></div>`).join("")}<p class="small mute">Tap a word for its reading.</p></div></div>`;
+  writer(kcSel,$("#kwt .kwbox"));
+  $("#kdet").querySelectorAll("[data-kcs]").forEach(b=>b.onclick=()=>say(ws[+b.dataset.kcs].jp));
+  seenK(...ws.map(w=>w.jp));
+ }
+}
 function renderKanji(){
  const V=$("#v-kanji");const ks=Object.keys(S.kanji);
- if(!ks.length){V.innerHTML='<h2>Kanji you’ve seen</h2><p class="mute">Every kanji the app shows you in lessons, reviews, the placement test and dialogues collects here. None yet. Start a session.</p>';return}
+ if(kView===null)kView=ks.length?"seen":"cat";
+ const tabs=`<div class="row" role="group" aria-label="Kanji view" style="margin:0 0 6px"><button type="button" class="obc${kView==="seen"?" on":""}" data-kv="seen" aria-pressed="${kView==="seen"}">Seen (${ks.length})</button><button type="button" class="obc${kView==="cat"?" on":""}" data-kv="cat" aria-pressed="${kView==="cat"}">By category</button></div>`;
+ const bindTabs=()=>V.querySelectorAll("[data-kv]").forEach(b=>b.onclick=()=>{kView=b.dataset.kv;renderKanji()});
+ if(kView==="cat"){renderKanjiCats(V,tabs);bindTabs();return}
+ if(!ks.length){V.innerHTML=tabs+'<h2>Kanji you’ve seen</h2><p class="mute">Every kanji the app shows you in lessons, reviews, the placement test and dialogues collects here. None yet. Start a session, or learn by category.</p>';bindTabs();return}
  ks.sort(kSort==="most"?(a,b)=>S.kanji[b].n-S.kanji[a].n:kSort==="old"?(a,b)=>S.kanji[a].f.localeCompare(S.kanji[b].f):(a,b)=>S.kanji[b].f.localeCompare(S.kanji[a].f));
- V.innerHTML=`<h2>Kanji you’ve seen: ${ks.length}</h2><p class="mute small">Everything shown in lessons, reviews, the placement test and dialogues (not the Phrases list). Tap one to see the words it appeared in.</p>
+ V.innerHTML=tabs+`<h2>Kanji you’ve seen: ${ks.length}</h2><p class="mute small">Everything shown in lessons, reviews, the placement test and dialogues (not the Phrases list). Tap one to see the words it appeared in.</p>
  <div class="filters"><select id="ksort" aria-label="Sort kanji"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="most">Most seen</option></select></div>
  <div id="kdet"></div><div class="kgrid">${ks.map(c=>`<button data-k="${esc(c)}" aria-pressed="${c===kSel}" aria-label="${esc(c)}, seen ${S.kanji[c].n} times">${esc(c)}<small>×${S.kanji[c].n}</small></button>`).join("")}</div>`;
- $("#ksort").value=kSort;$("#ksort").onchange=e=>{kSort=e.target.value;renderKanji()};
+ bindTabs();$("#ksort").value=kSort;$("#ksort").onchange=e=>{kSort=e.target.value;renderKanji()};
  V.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{kSel=b.dataset.k;renderKanji();$("#kdet").scrollIntoView({block:"nearest"})});
  if(kSel&&S.kanji[kSel]){const e=S.kanji[kSel];
   $("#kdet").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ctop read"><span style="font-size:22px">${esc(kSel)}</span><span>first seen ${esc(e.f)} · seen ×${e.n}</span></div><div class="cbody"><div class="kwrap" id="kwt"><div class="kwbox"></div></div><h3>Words it appeared in</h3>${e.w.length?e.w.map(w=>{const x=S.kw[w]||{};return `<div class="drow"><button data-say="${esc(x.r||w)}" aria-label="Play">▶</button><div><div class="j"><ruby class="on">${esc(w)}<rt>${esc(x.r||"")}</rt></ruby></div>${(()=>{const L=lexOf(w);return L?`<div class="wbw">${L[0]!==w?`<span class="as">in ${esc(L[0])}</span> `:""}${posHTML(L[3])}</div>`:""})()}<div class="m">in: ${esc(x.p||"")}</div></div><span></span></div>`}).join(""):'<p class="mute">Seen on its own; no word reading recorded yet.</p>'}</div></div>`;
