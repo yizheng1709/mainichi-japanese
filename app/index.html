@@ -740,7 +740,7 @@ function romaToKana(s,final){
 const KEY="mainichi-jp-v1";
 let S={items:{},placed:false,newPerDay:6,romaji:true,rate:0.9,scheme:"matcha",va:"claude:glassy",vb:"claude:rounded",log:{},savedAt:0,theme:null,themeDate:null,kanji:{},kw:{},gDone:[],gDate:null,gToday:null,cDone:[],cLast:null,gScores:{},jScores:{}};
 try{const l=JSON.parse(localStorage.getItem(KEY)||"null");if(l&&l.items)S=Object.assign(S,l)}catch(e){}
-S.kanji=S.kanji||{};S.kw=S.kw||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.gScores=S.gScores||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];
+S.kanji=S.kanji||{};S.kw=S.kw||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.gScores=S.gScores||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.cq=S.cq||null;S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];
 let db=null,remoteReady=false,saveT=null,sample=null,tts=null;
 function save(){
  S.savedAt=Date.now();
@@ -2151,6 +2151,32 @@ function blJoin(parts){parts=parts.filter(Boolean);if(!parts.length)return null;
 const blRest=(B,p,from)=>B.groups.map((g,gi)=>gi>=from?blPart(g,p(gi)):null).filter(Boolean).flatMap(x=>Array.isArray(x[0])?x:[x]);
 const STN=[["Tokyo","{東京|とうきょう}"],["Shinagawa","{品川|しながわ}"],["Nagoya","{名古屋|なごや}"],["Kyoto","{京都|きょうと}"],["Shin-Osaka","{新大阪|しんおおさか}"],["Hiroshima","{広島|ひろしま}"]];
 const BL={
+count:{name:"Counters",tag:"",
+ hint:"Item, then number + counter, then お願いします/ください. No を before a request; を before a verb (買いたい, 借りたい). Unsure of the counter? つ works for most things.",
+ groups:[
+  {en:"Item",req:1,o:[
+   ["tickets","{切符|きっぷ}","mai","ticket","tickets"],["cards","カード","mai","card","cards"],["T-shirts","Tシャツ","mai","T-shirt","T-shirts"],["plates","お{皿|さら}","mai","plate","plates"],["stamps","{切手|きって}","mai","stamp","stamps"],
+   ["bottles of beer","{瓶|びん}ビール","hon","bottle of beer","bottles of beer"],["umbrellas","{傘|かさ}","hon","umbrella","umbrellas"],["pens","ペン","hon","pen","pens"],["bananas","バナナ","hon","banana","bananas"],
+   ["books","{本|ほん}","satsu","book","books"],["manga","{漫画|まんが}","satsu","manga volume","manga volumes"],
+   ["rice balls","おにぎり","ko","rice ball","rice balls"],["eggs","{卵|たまご}","ko","egg","eggs"],["cakes","ケーキ","ko","piece of cake","pieces of cake"],["apples","りんご","ko","apple","apples"],
+   ["beers (glass)","{生|なま}ビール","hai","draft beer","draft beers"],["glasses of water","お{水|みず}","hai","glass of water","glasses of water"],["bowls of rice","ご{飯|はん}","hai","bowl of rice","bowls of rice"],
+   ["this one","これ","tsu","of these","of these"],["ice creams","アイス","tsu","ice cream","ice creams"],
+   ["bikes","{自転車|じてんしゃ}","dai","bike","bikes"],["cars","{車|くるま}","dai","car","cars"],
+   ["yukata","{浴衣|ゆかた}","chaku","yukata","yukata"],["pairs of socks","{靴下|くつした}","soku","pair of socks","pairs of socks"],["pairs of shoes","{靴|くつ}","soku","pair of shoes","pairs of shoes"],
+   ["adults (people)","{大人|おとな}","nin","adult","adults"],["children (people)","{子供|こども}","nin","child","children"],
+   ["packs of this","これ","pack","pack of these","packs of these"],["boxes of this pack","このパック","hako","box of this pack","boxes of this pack"],
+   ["nights (hotel)","","haku","night","nights"]]},
+  {en:"How many",req:1,o:[["1",1],["2",2],["3",3],["4",4],["5",5],["6",6],["7",7],["8",8],["9",9],["10",10]]},
+  {en:"Say",req:1,o:[["… please","お{願|ねが}いします"],["Can I have…","ください"],["I'd like to buy…","を{買|か}いたいです"],["I'd like to rent…","を{借|か}りたいです"],["Do you have…?","ありますか"]]}],
+ compose:p=>{const it=p(0)[0],n=p(1)[0][1],a=p(2)[0],ai=BL.count.groups[2].o.indexOf(a),c=it[2],en=n===1?it[3]:it[4],num=`${n} ${en}`;
+  let jp;
+  if(!it[1])jp=ctW(c,n)+(ai>=2?(ai===4?"、{空|あ}いていますか":"お{願|ねが}いします"):a[1]);
+  else if(ai===2||ai===3)jp=it[1]+a[1].slice(0,1)+ctW(c,n)+a[1].slice(1);
+  else if(ai===4)jp=it[1]+"は"+ctW(c,n)+"ありますか";
+  else jp=it[1]+ctW(c,n)+a[1];
+  const ens=!it[1]?(ai===4?`Do you have a room for ${n} ${en}?`:`${n} ${en}, please.`):[`${num}, please.`,`Can I have ${num}?`,`I'd like to buy ${num}.`,`I'd like to rent ${num}.`,`Do you have ${num}?`][ai];
+  return {jp:jp+(ai===4?"":"。"),en:ens}}
+},
 resv:{name:"Reservation",tag:"resv",
  hint:"Date の time に、people で、seat を予約したいです. Extras go in their own short sentences. Phone or counter both work.",
  groups:[
@@ -2272,6 +2298,76 @@ intro:{name:"Self-intro",tag:"talk",
   {en:"Close",one:1,o:[["yoroshiku","よろしくお{願|ねが}いします","Nice to meet you (glad to know you)."],["humble close","まだまだですが、よろしくお{願|ねが}いします","I still have a lot to learn, but glad to know you."]]}],
  fix(sel){sel.g[0]=[0]}}
 };
+/* ---------- counters: number readings 1–10 for each counter, with the sound changes ---------- */
+const CT={
+ tsu:{k:"つ",en:"general things (when unsure)",ex:"これ, ice cream, orders",r:"ひとつ ふたつ みっつ よっつ いつつ むっつ ななつ やっつ ここのつ とお",q:"いくつ",d:1},
+ ko:{k:"個",en:"small, round or chunky things",ex:"apples, eggs, rice balls, cakes",r:"いっこ にこ さんこ よんこ ごこ ろっこ ななこ はっこ きゅうこ じゅっこ",q:"なんこ"},
+ mai:{k:"枚",en:"flat, thin things",ex:"tickets, cards, T-shirts, plates, stamps",r:"いちまい にまい さんまい よんまい ごまい ろくまい ななまい はちまい きゅうまい じゅうまい",q:"なんまい"},
+ hon:{k:"本",en:"long, thin things",ex:"bottles, pens, umbrellas, bananas, trains",r:"いっぽん にほん さんぼん よんほん ごほん ろっぽん ななほん はっぽん きゅうほん じゅっぽん",q:"なんぼん"},
+ satsu:{k:"冊",en:"books and magazines",ex:"books, manga, notebooks",r:"いっさつ にさつ さんさつ よんさつ ごさつ ろくさつ ななさつ はっさつ きゅうさつ じゅっさつ",q:"なんさつ"},
+ hiki:{k:"匹",en:"small animals",ex:"cats, dogs, fish, insects",r:"いっぴき にひき さんびき よんひき ごひき ろっぴき ななひき はっぴき きゅうひき じゅっぴき",q:"なんびき"},
+ tou:{k:"頭",en:"large animals",ex:"cows, horses, elephants",r:"いっとう にとう さんとう よんとう ごとう ろくとう ななとう はっとう きゅうとう じゅっとう",q:"なんとう"},
+ wa:{k:"羽",en:"birds and rabbits",ex:"birds, chickens, rabbits",r:"いちわ にわ さんわ よんわ ごわ ろくわ ななわ はちわ きゅうわ じゅうわ",q:"なんわ"},
+ nin:{k:"人",en:"people",ex:"adults, children, friends",r:"ひとり ふたり さんにん よにん ごにん ろくにん ななにん はちにん きゅうにん じゅうにん",q:"なんにん"},
+ mei:{k:"名",en:"people (polite: bookings, shops)",ex:"「2名です」, 何名様ですか",r:"いちめい にめい さんめい よんめい ごめい ろくめい ななめい はちめい きゅうめい じゅうめい",q:"なんめい"},
+ hai:{k:"杯",en:"cups, glasses, bowls (drinks)",ex:"beer, water, bowls of rice",r:"いっぱい にはい さんばい よんはい ごはい ろっぱい ななはい はっぱい きゅうはい じゅっぱい",q:"なんばい"},
+ dai:{k:"台",en:"machines and vehicles",ex:"cars, bikes, phones, PCs",r:"いちだい にだい さんだい よんだい ごだい ろくだい ななだい はちだい きゅうだい じゅうだい",q:"なんだい"},
+ chaku:{k:"着",en:"clothes you wear as a set",ex:"suits, dresses, yukata",r:"いっちゃく にちゃく さんちゃく よんちゃく ごちゃく ろくちゃく ななちゃく はっちゃく きゅうちゃく じゅっちゃく",q:"なんちゃく"},
+ soku:{k:"足",en:"pairs of shoes and socks",ex:"shoes, socks, sandals",r:"いっそく にそく さんぞく よんそく ごそく ろくそく ななそく はっそく きゅうそく じゅっそく",q:"なんぞく"},
+ haku:{k:"泊",en:"nights (hotel stays)",ex:"「2泊です」",r:"いっぱく にはく さんぱく よんはく ごはく ろっぱく ななはく はっぱく きゅうはく じゅっぱく",q:"なんぱく"},
+ kai:{k:"回",en:"times (how often)",ex:"once, twice; floors use 階",r:"いっかい にかい さんかい よんかい ごかい ろっかい ななかい はっかい きゅうかい じゅっかい",q:"なんかい"},
+ hako:{k:"箱",en:"boxes (incl. TCG booster boxes)",ex:"boxes, BOX of packs",r:"ひとはこ ふたはこ さんはこ よんはこ ごはこ ろっぱこ ななはこ はっぱこ きゅうはこ じゅっぱこ",q:"なんはこ"},
+ pack:{k:"パック",en:"packs (TCG packs, milk cartons)",ex:"booster packs",r:"いちパック にパック さんパック よんパック ごパック ろくパック ななパック はちパック きゅうパック じゅっパック",q:"なんパック"}
+};
+Object.values(CT).forEach(c=>c.r=c.r.split(" "));
+/* "2枚" written with its reading as ruby; つ counts as 1つ…9つ, 10 = とお */
+const ctW=(id,n)=>{const c=CT[id],w=c.d?(n===10?"十":n+"つ"):n+c.k;return `{${w}|${c.r[n-1]}}`};
+/* the wrong-but-tempting readings: no sound change, or the wrong one */
+const CNUM="いち に さん よん ご ろく なな はち きゅう じゅう".split(" "),CGEM="いっ に さん よん ご ろっ なな はっ きゅう じゅっ".split(" ");
+const DAK={は:"ば",ひ:"び",ふ:"ぶ",へ:"べ",ほ:"ぼ",か:"が",こ:"ご",さ:"ざ",そ:"ぞ",と:"ど",ち:"ぢ"},HAN={は:"ぱ",ひ:"ぴ",ふ:"ぷ",へ:"ぺ",ほ:"ぽ"};
+const CBASE={ko:"こ",mai:"まい",hon:"ほん",satsu:"さつ",hiki:"ひき",tou:"とう",wa:"わ",mei:"めい",hai:"はい",dai:"だい",chaku:"ちゃく",soku:"そく",haku:"はく",kai:"かい",hako:"はこ",pack:"パック",nin:"にん"};
+/* also-correct readings, never offered as wrong answers */
+const CALT={ko:["はちこ"],tou:["はちとう"],satsu:["はちさつ"],haku:["はちはく"],chaku:["はちちゃく"],soku:["はちそく"],kai:["はちかい"],hako:["はちはこ","さんぱこ","さんばこ","ろくはこ","じゅうはこ"],pack:["じゅうパック"],nin:["しちにん"],mei:["しちめい"],hai:["はちはい"]};
+function ctWrong(id,n){const c=CT[id],R=c.r[n-1];let u=[];
+ if(c.d||id==="nin"&&n<3)u=CT.tsu.r.concat(["いちにん","ににん","いちり","にり"]);
+ else{const base=CBASE[id]||c.r[1].slice(1),h=base[0],t=base.slice(1),gem=/^[かきくけこさしすせそたちつてとはひふへほぱぴぷぺぽパ]/.test(base);
+  u=[CNUM[n-1]+base,CNUM[n-1]+(DAK[h]||h)+t,CNUM[n-1]+(HAN[h]||h)+t];
+  if(gem&&CGEM[n-1]!==CNUM[n-1])u.push(CGEM[n-1]+base,CGEM[n-1]+(DAK[h]||h)+t,CGEM[n-1]+(HAN[h]||h)+t);
+  if(n===4)u.push("し"+base);if(n===9)u.push("く"+base)}
+ u=shuffle([...new Set(u)].filter(x=>x!==R&&!(CALT[id]||[]).includes(x)));
+ for(const m of shuffle([0,1,2,3,4,5,6,7,8,9]))if(u.length<3&&m!==n-1&&!u.includes(c.r[m]))u.push(c.r[m]);
+ return u.slice(0,3)}
+/* the counter chart + a 10-question quiz, under the Counters builder */
+function counterChart(el){
+ const ids=Object.keys(CT);let open=null;
+ const draw=()=>{el.innerHTML=`<h2 style="margin-top:22px">Counter chart</h2><p class="mute small">Japanese counts things by shape and kind. Tap a counter for 1–10. Watch the sound changes on 1, 3, 6, 8 and 10 (いっぽん, さんぼん, ろっぽん…).</p>
+ <div class="row" style="margin:0 0 10px;align-items:center"><button class="pri" id="cquiz">Counter quiz (10)</button><span class="small mute">${S.cq?`Best ${S.cq.best}/${S.cq.of} · last ${S.cq.last}/${S.cq.of}`:""}</span></div>
+ ${ids.map(id=>{const c=CT[id];return `<div class="card" style="margin:0 0 8px"><button type="button" class="obc" data-ct="${id}" aria-expanded="${open===id}" style="width:100%;text-align:left;display:flex;gap:10px;align-items:center;border:0;background:none"><span lang="ja" style="font-size:24px;min-width:2.2em">${esc(c.k)}</span><span><b>${esc(c.en)}</b><br><span class="small mute">${esc(c.ex)}</span></span></button>${open===id?`<div class="cbody" style="padding-top:0">${c.r.map((r,i)=>`<div class="drow"><button data-cts="${i}" aria-label="Play">▶</button><div><div class="j">${ruby(ctW(id,i+1))}</div><div class="small mute">${esc(r)}</div></div></div>`).join("")}<p class="small mute">How many? <span lang="ja">${esc(c.q)}</span></p></div>`:""}</div>`}).join("")}`;
+  el.querySelectorAll("[data-ct]").forEach(b=>b.onclick=()=>{open=open===b.dataset.ct?null:b.dataset.ct;draw()});
+  el.querySelectorAll("[data-cts]").forEach(b=>b.onclick=()=>say(ctW(open,+b.dataset.cts+1)));
+  $("#cquiz").onclick=()=>counterQuiz(el,()=>draw());
+ };draw();
+}
+function counterQuiz(el,back){
+ const items=BL.count.groups[0].o.filter(o=>o[1]&&!/^(これ|この)/.test(o[1])),qs=[];let i=0,score=0;
+ for(let j=0;j<10;j++){if(Math.random()<.55){const id=shuffle(Object.keys(CT))[0],n=1+Math.floor(Math.random()*10);qs.push({t:"read",id,n})}else{const o=items[Math.floor(Math.random()*items.length)];qs.push({t:"which",o})}}
+ const ask=()=>{if(i>=qs.length)return end();const q=qs[i];let prompt,choices,ans,say1;
+  if(q.t==="read"){const c=CT[q.id];prompt=`<p class="mute">How do you read it? <span class="small">(${esc(c.en)})</span></p><div class="jp huge" lang="ja">${esc(plain(ctW(q.id,q.n)))}</div>`;ans=c.r[q.n-1];choices=shuffle([ans,...ctWrong(q.id,q.n)]);say1=ctW(q.id,q.n)}
+  else{const o=q.o,c=CT[o[2]];prompt=`<p class="mute">Which counter for <b>${esc(o[0])}</b>?</p><div class="jp" lang="ja">${ruby(o[1])}</div>`;ans=c.k;
+   const pool=Object.keys(CT).filter(k=>k!==o[2]&&!(o[2]==="nin"&&k==="mei")&&!(o[2]==="mei"&&k==="nin")).map(k=>CT[k].k);choices=shuffle([ans,...shuffle(pool).slice(0,3)]);say1=o[1].replace(/^.*$/,m=>m)+ctW(o[2],2)}
+  el.innerHTML=`<div class="row" style="margin:22px 0 12px"><button id="cqb">← Counter chart</button></div><div class="bar" aria-hidden="true"><i style="width:${i*10}%"></i></div><div class="card"><div class="ctop place"><span>Counter quiz</span><span>${i+1} / ${qs.length}</span></div><div class="cbody">${prompt}<div class="opts">${choices.map((c,j)=>`<button data-cc="${j}" lang="ja">${esc(c)}</button>`).join("")}</div><div id="crev"></div></div></div>`;
+  $("#cqb").onclick=back;
+  el.querySelectorAll("[data-cc]").forEach(b=>b.onclick=()=>{const box=b.parentElement;if(box.dataset.done)return;box.dataset.done=1;const ok=choices[+b.dataset.cc]===ans;
+   box.querySelectorAll("button").forEach(x=>{if(choices[+x.dataset.cc]===ans)x.classList.add("right")});if(ok)score++;else b.classList.add("bad");
+   const ex=q.t==="read"?`${esc(plain(ctW(q.id,q.n)))} = ${esc(ans)}`:`${esc(q.o[0])} → ${esc(ans)} (${esc(CT[q.o[2]].en)}): <span lang="ja">${ruby(q.o[1]+ctW(q.o[2],2))}</span>`;
+   $("#crev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not yet"}</b>${ex}</div><div class="row"><button class="pri" id="cqn">${i+1<qs.length?"Next":"See score"}</button><button id="cqp">▶ Play</button></div>`;
+   say(say1);$("#cqp").onclick=()=>say(say1);$("#cqn").onclick=()=>{i++;ask()};$("#cqn").focus()});
+ };
+ const end=()=>{const pv=S.cq;S.cq={best:Math.max(score,pv?pv.best:0),last:score,of:qs.length,date:ymd()};save();
+  el.innerHTML=`<div class="card" style="margin-top:22px"><div class="ctop place"><span>Counter quiz</span><span>${ymd()}</span></div><div class="cbody"><p class="jp">${score} / ${qs.length}</p><p class="mute">Best ${S.cq.best}/${qs.length}</p><div class="row"><button class="pri" id="cqa">Another quiz</button><button id="cqd">Back to the chart</button></div></div></div>`;
+  $("#cqa").onclick=()=>counterQuiz(el,back);$("#cqd").onclick=back};
+ ask();
+}
 function blCompose(bk,sel){
  const B=BL[bk],p=gi=>(sel.g[gi]||[]).map(i=>B.groups[gi].o[i]);
  if(B.compose)return B.compose(p);
@@ -2312,9 +2408,9 @@ function mountBL(el,bk){
 let bTab="resv";
 function renderBuild(){
  const V=$("#v-build"),keys=[...Object.keys(BL),"order"],nm=k=>k==="order"?"Orders (café, food, bar…)":BL[k].name;
- V.innerHTML=`<h1 class="ltitle">Builders</h1><p class="mute small">Tap options and a full, natural sentence builds itself. ▶ plays it; 🎲 gives you a random one to say out loud. Once you've studied 3+ phrases in a theme, random ones also show up in your reviews.</p><div class="obtabs" style="margin-top:12px">${keys.map(k=>`<button type="button" class="obc${k===bTab?" on":""}" data-bt="${k}" aria-pressed="${k===bTab}">${esc(nm(k))}</button>`).join("")}</div><div id="bwrap"></div>`;
+ V.innerHTML=`<h1 class="ltitle">Builders</h1><p class="mute small">Tap options and a full, natural sentence builds itself. ▶ plays it; 🎲 gives you a random one to say out loud. Once you've studied 3+ phrases in a theme, random ones also show up in your reviews.</p><div class="obtabs" style="margin-top:12px">${keys.map(k=>`<button type="button" class="obc${k===bTab?" on":""}" data-bt="${k}" aria-pressed="${k===bTab}">${esc(nm(k))}</button>`).join("")}</div><div id="bwrap"></div><div id="bextra"></div>`;
  V.querySelectorAll("[data-bt]").forEach(b=>b.onclick=()=>{bTab=b.dataset.bt;renderBuild()});
- const w=$("#bwrap");if(bTab==="order")mountOB(w,"coffee");else mountBL(w,bTab);
+ const w=$("#bwrap");if(bTab==="order")mountOB(w,"coffee");else mountBL(w,bTab);if(bTab==="count")counterChart($("#bextra"));
 }
 /* random builder cards in reviews: theme builders unlock at 3+ studied phrases in their theme; the haircut builder at 20 phrases overall */
 function buildKeys(){const n=Object.keys(S.items);return Object.keys(BL).filter(k=>BL[k].tag?n.filter(id=>ITEM[id]&&ITEM[id].tag===BL[k].tag).length>=3:n.length>=20)}
@@ -3425,6 +3521,7 @@ REAL JAPANESE INPUT: ${inpSummary()}
 JLPT MINI MOCK SCORES: ${Object.keys(S.jScores).map(l=>"N"+l+" best "+S.jScores[l].best+"/"+S.jScores[l].of+", last "+S.jScores[l].last).join("; ")||"none yet"}
 CULTURE READ: ${S.cDone.map(id=>C.find(c=>c.id===id).title).join("; ")||"none yet"}
 ROLEPLAYS: ${S.rpLog.slice(-8).map(l=>l.d+" "+((RP.find(r=>r.id===l.s)||{}).name||l.s)+(l.m==="mission"?" mission "+l.done+"/"+l.of:" freestyle")).join("; ")||"none yet"}
+COUNTER QUIZ: ${S.cq?"best "+S.cq.best+"/"+S.cq.of+", last "+S.cq.last:"not taken"}
 KANJI QUIZ SCORES: ${Object.keys(S.kq).map(c=>(KCATS.find(x=>x[0]===c)||[0,c])[1]+" best "+S.kq[c].best+"/"+S.kq[c].of+", last "+S.kq[c].last).join("; ")||"none yet"}
 KANJI SEEN (${Object.keys(S.kanji).length}): ${Object.keys(S.kanji).join("")||"none"}`;
 }
@@ -3494,7 +3591,7 @@ if(window.claude&&claude.use){
    const snap=await db.doc("progress/main").get();
    if(snap.metadata&&snap.metadata.fromCache){clearTimeout(timer);return}
    clearTimeout(timer);
-   if(snap.exists){const r=snap.data();if(r.savedAt>S.savedAt){try{S=Object.assign(S,JSON.parse(r.state));applyScheme();S.gScores=S.gScores||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.kanji=S.kanji||{};S.kw=S.kw||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];Object.keys(S.rpw).forEach(registerRP);Object.keys(S.items).forEach(registerConj);Object.keys(S.items).forEach(registerJ);localStorage.setItem(KEY,JSON.stringify(S));renderBoard();if(phase==="home")home()}catch(e){}}}
+   if(snap.exists){const r=snap.data();if(r.savedAt>S.savedAt){try{S=Object.assign(S,JSON.parse(r.state));applyScheme();S.gScores=S.gScores||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.kanji=S.kanji||{};S.kw=S.kw||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.cq=S.cq||null;S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];Object.keys(S.rpw).forEach(registerRP);Object.keys(S.items).forEach(registerConj);Object.keys(S.items).forEach(registerJ);localStorage.setItem(KEY,JSON.stringify(S));renderBoard();if(phase==="home")home()}catch(e){}}}
    remoteReady=true;$("#sync").textContent="Progress syncs to your Claude account · tutor can read it.";
    if(S.savedAt&&(!snap.exists||S.savedAt>snap.data().savedAt))pushRemote();
   }catch(e){clearTimeout(timer)}
