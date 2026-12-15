@@ -737,7 +737,7 @@ function romaToKana(s,final){
 const KEY="mainichi-jp-v1";
 let S={items:{},placed:false,newPerDay:6,romaji:true,rate:0.9,scheme:"matcha",va:"claude:glassy",vb:"claude:rounded",log:{},savedAt:0,theme:null,themeDate:null,kanji:{},kw:{},gDone:[],gDate:null,gToday:null,cDone:[],cLast:null,gScores:{},jScores:{}};
 try{const l=JSON.parse(localStorage.getItem(KEY)||"null");if(l&&l.items)S=Object.assign(S,l)}catch(e){}
-S.kanji=S.kanji||{};S.kw=S.kw||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.gScores=S.gScores||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};
+S.kanji=S.kanji||{};S.kw=S.kw||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.gScores=S.gScores||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};
 let db=null,remoteReady=false,saveT=null,sample=null,tts=null;
 function save(){
  S.savedAt=Date.now();
@@ -3075,7 +3075,7 @@ const kcCache={};
 function kcData(id){
  if(kcCache[id])return kcCache[id];
  const c=KCATS.find(x=>x[0]===id),words=[];
- VOC.forEach(v=>{if(c[2].includes(v[0]))words.push({jp:v[2],en:v[3]})});
+ VOC.forEach(v=>{if(c[2].includes(v[0]))words.push({jp:v[2],en:v[3],v})});
  /* phrase themes add only short phrases (signs, labels), not whole sentences */
  D.forEach(d=>{if(c[3].includes(d[1])&&plain(d[3]).length<=8&&KJW.test(plain(d[3])))words.push({jp:d[3],en:d[4]})});
  const by={};
@@ -3086,8 +3086,9 @@ function kcData(id){
 function renderKanjiCats(V,tabs){
  const d=kcData(kCat),seenN=d.ks.filter(k=>S.kanji[k]).length;
  V.innerHTML=tabs+`<p class="mute small">Learn kanji where you'll read them. Most-used first in each group. Tap one for stroke order and the words it's in. ✓ = already seen in the app.</p><div class="obtabs" style="margin:10px 0">${KCATS.map(c=>`<button type="button" class="obc${c[0]===kCat?" on":""}" data-kc="${c[0]}" aria-pressed="${c[0]===kCat}">${esc(c[1])}</button>`).join("")}</div>
- <h2 style="margin-top:6px">${esc(KCATS.find(c=>c[0]===kCat)[1])}: ${d.ks.length} kanji</h2><p class="small mute">${seenN} of ${d.ks.length} seen</p><div id="kdet"></div>
+ <h2 style="margin-top:6px">${esc(KCATS.find(c=>c[0]===kCat)[1])}: ${d.ks.length} kanji</h2><div class="row" style="margin:0 0 10px;align-items:center"><button class="pri" id="kquiz">Quiz (10)</button><span class="small mute">${seenN} of ${d.ks.length} seen${S.kq[kCat]?` · Quiz best ${S.kq[kCat].best}/${S.kq[kCat].of} · last ${S.kq[kCat].last}/${S.kq[kCat].of}`:""}</span></div><div id="kdet"></div>
  <div class="kgrid">${d.ks.map(c=>`<button data-kk="${esc(c)}" aria-pressed="${c===kcSel}" aria-label="${esc(c)}, in ${d.by[c].length} words${S.kanji[c]?", seen":""}">${esc(c)}<small>${S.kanji[c]?"✓ ":""}${d.by[c].length} words</small></button>`).join("")}</div>`;
+ $("#kquiz").onclick=()=>kQuiz(kCat);
  V.querySelectorAll("[data-kc]").forEach(b=>b.onclick=()=>{kCat=b.dataset.kc;kcSel=null;renderKanji()});
  V.querySelectorAll("[data-kk]").forEach(b=>b.onclick=()=>{kcSel=b.dataset.kk;renderKanji();$("#kdet").scrollIntoView({block:"nearest"})});
  if(kcSel&&d.by[kcSel]){const ws=d.by[kcSel];
@@ -3096,6 +3097,40 @@ function renderKanjiCats(V,tabs){
   $("#kdet").querySelectorAll("[data-kcs]").forEach(b=>b.onclick=()=>say(ws[+b.dataset.kcs].jp));
   seenK(...ws.map(w=>w.jp));
  }
+}
+/* kanji category quiz: 10 questions, mixing reading, meaning and "which kanji is missing" */
+function kQuiz(cat){
+ const V=$("#v-kanji"),d=kcData(cat),name=KCATS.find(c=>c[0]===cat)[1];
+ const pool=[];const seenW=new Set();d.ks.forEach(k=>d.by[k].forEach(w=>{if(!seenW.has(w.jp)){seenW.add(w.jp);pool.push(w)}}));
+ const qs=shuffle(pool.slice()).slice(0,10);let i=0,score=0;const missed=[];
+ const pick=(arr,n,not)=>shuffle(arr.filter(x=>!not(x))).filter((x,j,a)=>a.indexOf(x)===j).slice(0,n);
+ const back=()=>{kView="cat";kCat=cat;renderKanji()};
+ const ask=()=>{
+  if(i>=qs.length)return end();
+  const w=qs[i],P=plain(w.jp),ks=[...P].filter(c=>KJW.test(c)&&c!=="々"),t=["read","mean","fill"][Math.floor(Math.random()*3)];
+  let label,prompt,choices;
+  if(t==="read"){label="How do you read it?";prompt=`<div class="jp huge" lang="ja">${esc(P)}</div>`;
+   const R=kana(w.jp),near=pool.map(x=>kana(x.jp)).filter(r=>Math.abs(r.length-R.length)<=2),others=pick(near.length>=4?near:pool.map(x=>kana(x.jp)),3,r=>r===R);choices=shuffle([[true,kana(w.jp)],...others.map(r=>[false,r])])}
+  else if(t==="mean"){label="What does it mean?";prompt=`<div class="jp huge" lang="ja">${esc(P)}</div>`;
+   const others=pick(pool.map(x=>x.en),3,e=>e===w.en);choices=shuffle([[true,w.en],...others.map(e=>[false,e])])}
+  else{label="Which kanji is missing?";const k=ks[Math.floor(Math.random()*ks.length)];
+   prompt=`<div class="jp huge" lang="ja">${esc(P.replace(k,"＿"))}</div><p class="mute">${esc(kana(w.jp))} · ${esc(w.en)}</p>`;
+   const others=pick(d.ks,3,c=>c===k||P.includes(c));choices=shuffle([[true,k],...others.map(c=>[false,c])])}
+  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="kback">← ${esc(name)}</button></div><div class="bar" aria-hidden="true"><i style="width:${Math.round(i/qs.length*100)}%"></i></div><div class="card"><div class="ctop place"><span>${esc(name)} kanji · ${label}</span><span>${i+1} / ${qs.length}</span></div><div class="cbody">${prompt}<div class="opts">${choices.map((c,j)=>`<button data-c="${j}"${t==="fill"?' style="font-size:26px"':""}>${esc(c[1])}</button>`).join("")}</div><div id="rev"></div></div></div>`;
+  $("#kback").onclick=back;
+  V.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const box=b.parentElement;if(box.dataset.done)return;box.dataset.done=1;const ok=choices[+b.dataset.c][0];
+   box.querySelectorAll("button").forEach(x=>{if(choices[+x.dataset.c][0])x.classList.add("right")});if(!ok){b.classList.add("bad");missed.push(w)}else score++;
+   $("#rev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not yet"}</b><span lang="ja">${esc(P)}</span> (${esc(kana(w.jp))}) = ${esc(w.en)}${!ok&&w.v?"<br>Added to your reviews until you get it right.":""}</div><div class="row"><button class="pri" id="knx">${i+1<qs.length?"Next":"See score"}</button><button id="krp">▶ Play</button></div>`;
+   seenK(w.jp);say(w.jp);$("#krp").onclick=()=>say(w.jp);$("#knx").onclick=()=>{i++;ask()};$("#knx").focus()});
+ };
+ const end=()=>{
+  const prev=S.kq[cat];S.kq[cat]={best:Math.max(score,prev?prev.best:0),last:score,of:qs.length,date:ymd()};
+  missed.forEach(w=>{if(!w.v)return;const id=VID(w.v);if(S.items[id]){S.items[id].due=Date.now();S.items[id].relearn=true}else{vAdd(id);S.items[id].relearn=true}delete S.vKnown[id]});
+  save();
+  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="kback">← ${esc(name)}</button></div><div class="card"><div class="ctop place"><span>${esc(name)} kanji quiz</span><span>${ymd()}</span></div><div class="cbody"><p class="jp">${score} / ${qs.length}</p><p class="mute">Best ${S.kq[cat].best}/${qs.length}</p>${missed.length?`<p><b>Missed:</b></p>${missed.map(w=>`<div lang="ja" style="margin:4px 0">${ruby(w.jp)} <span class="mute">${esc(w.en)}</span></div>`).join("")}<p class="small mute">Words from Tango are now in your reviews until you get them right.</p>`:"<p>Perfect.</p>"}<div class="row"><button class="pri" id="kagain">Another quiz</button><button id="kdone">Done</button></div></div></div>`;
+  $("#kback").onclick=back;$("#kdone").onclick=back;$("#kagain").onclick=()=>kQuiz(cat);
+ };
+ ask();
 }
 function renderKanji(){
  const V=$("#v-kanji");const ks=Object.keys(S.kanji);
@@ -3134,6 +3169,7 @@ GRAMMAR QUIZ SCORES: ${Object.keys(S.gScores).map(id=>id+" best "+S.gScores[id].
 REAL JAPANESE INPUT: ${inpSummary()}
 JLPT MINI MOCK SCORES: ${Object.keys(S.jScores).map(l=>"N"+l+" best "+S.jScores[l].best+"/"+S.jScores[l].of+", last "+S.jScores[l].last).join("; ")||"none yet"}
 CULTURE READ: ${S.cDone.map(id=>C.find(c=>c.id===id).title).join("; ")||"none yet"}
+KANJI QUIZ SCORES: ${Object.keys(S.kq).map(c=>(KCATS.find(x=>x[0]===c)||[0,c])[1]+" best "+S.kq[c].best+"/"+S.kq[c].of+", last "+S.kq[c].last).join("; ")||"none yet"}
 KANJI SEEN (${Object.keys(S.kanji).length}): ${Object.keys(S.kanji).join("")||"none"}`;
 }
 function renderTutor(){
@@ -3201,7 +3237,7 @@ if(window.claude&&claude.use){
    const snap=await db.doc("progress/main").get();
    if(snap.metadata&&snap.metadata.fromCache){clearTimeout(timer);return}
    clearTimeout(timer);
-   if(snap.exists){const r=snap.data();if(r.savedAt>S.savedAt){try{S=Object.assign(S,JSON.parse(r.state));applyScheme();S.gScores=S.gScores||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.kanji=S.kanji||{};S.kw=S.kw||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};Object.keys(S.items).forEach(registerConj);Object.keys(S.items).forEach(registerJ);localStorage.setItem(KEY,JSON.stringify(S));renderBoard();if(phase==="home")home()}catch(e){}}}
+   if(snap.exists){const r=snap.data();if(r.savedAt>S.savedAt){try{S=Object.assign(S,JSON.parse(r.state));applyScheme();S.gScores=S.gScores||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.kanji=S.kanji||{};S.kw=S.kw||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};Object.keys(S.items).forEach(registerConj);Object.keys(S.items).forEach(registerJ);localStorage.setItem(KEY,JSON.stringify(S));renderBoard();if(phase==="home")home()}catch(e){}}}
    remoteReady=true;$("#sync").textContent="Progress syncs to your Claude account · tutor can read it.";
    if(S.savedAt&&(!snap.exists||S.savedAt>snap.data().savedAt))pushRemote();
   }catch(e){clearTimeout(timer)}
