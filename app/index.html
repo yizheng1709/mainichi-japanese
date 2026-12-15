@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mainichi Japanese</title>
-<meta name="claude:search" content="A daily Japanese practice app built on spaced repetition and active recall, with word-type labels, animated kanji stroke order you can trace, and a choice of two alternating Japanese voices. Learners hear real spoken phrases, type them in Japanese, read station and shop signs, and listen to short generated dialogues. Styled like a Japanese train station name board, with a deck browser, real-media picks and a progress summary for a tutor.">
+<meta name="claude:search" content="A daily Japanese practice app built on spaced repetition and active recall, with word-type labels, animated kanji stroke order you can trace, and a choice of two alternating Japanese voices. Learners hear real spoken phrases, type them in Japanese, read station and shop signs, listen to short generated dialogues, and tap options in sentence builders that assemble full requests for restaurants, trains, taxis, hotels, pharmacies and more. Styled like a Japanese train station name board, with a deck browser, real-media picks and a progress summary for a tutor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -189,6 +189,8 @@ textarea{width:100%;min-height:200px;font:14px/1.5 ui-monospace,monospace;border
     <button data-t="tango">Tango 単語</button>
     <button data-t="media">Real media</button>
     <button data-t="library">Lessons</button>
+    <button data-t="build">Builders</button>
+    <button data-t="rp">Roleplay</button>
     <button data-t="kanji">Kanji</button>
     <button data-t="tutor">Tutor &amp; settings</button>
   </nav>
@@ -200,6 +202,8 @@ textarea{width:100%;min-height:200px;font:14px/1.5 ui-monospace,monospace;border
     <section id="v-media" class="hidden"></section>
     <section id="v-kanji" class="hidden"></section>
     <section id="v-library" class="hidden"></section>
+    <section id="v-build" class="hidden"></section>
+    <section id="v-rp" class="hidden"></section>
     <section id="v-tutor" class="hidden"></section>
   </main>
   <p class="mute small" id="sync">Progress saves in this browser.</p>
@@ -735,7 +739,7 @@ function romaToKana(s,final){
 const KEY="mainichi-jp-v1";
 let S={items:{},placed:false,newPerDay:6,romaji:true,rate:0.9,scheme:"matcha",va:"claude:glassy",vb:"claude:rounded",log:{},savedAt:0,theme:null,themeDate:null,kanji:{},kw:{},gDone:[],gDate:null,gToday:null,cDone:[],cLast:null,gScores:{},jScores:{}};
 try{const l=JSON.parse(localStorage.getItem(KEY)||"null");if(l&&l.items)S=Object.assign(S,l)}catch(e){}
-S.kanji=S.kanji||{};S.kw=S.kw||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.gScores=S.gScores||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};
+S.kanji=S.kanji||{};S.kw=S.kw||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.gScores=S.gScores||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];
 let db=null,remoteReady=false,saveT=null,sample=null,tts=null;
 function save(){
  S.savedAt=Date.now();
@@ -867,7 +871,7 @@ function home(){
  ${th?"":'<p class="mute small">Pick a theme to add new phrases. You can start your reviews without one.</p>'}`;
  T.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{S.theme=b.dataset.th;S.themeDate=ymd();save();home()});
  T.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{const k=b.dataset.step;
-  if(k==="review"){if(due||orderPlaces().length)startSession("rev");else stepNote("No reviews due right now. Come back later, or learn new phrases.")}
+  if(k==="review"){if(due||orderPlaces().length||buildKeys().length)startSession("rev");else stepNote("No reviews due right now. Come back later, or learn new phrases.")}
   else if(k==="new"){if(!th)stepNote("Pick a theme below first, then tap New phrases.");else startPhraseLesson(th,planP(th))}
   else if(k==="grammar"){if(grammarToday())startGrammar();else show("library")}
   else if(k==="listen")startListen();
@@ -882,8 +886,8 @@ function startSession(mode){
  const n=mode==="rev"?[]:newIds();
  if(n.length&&themeToday())curLesson="p:"+themeToday()+":"+planP(themeToday());
  n.forEach((id,i)=>{Q.splice(Math.min(Q.length,(i+1)*4),0,{id,kind:"intro"})});
- const op=mode==="new"?[]:orderPlaces().sort(()=>Math.random()-.5).slice(0,2);
- op.forEach(pk=>{const sel=obRandom(pk),c=obCompose(pk,sel);if(c)Q.splice(Math.floor(Math.random()*(Q.length+1)),0,{kind:"order",o:{pk,...c}})});
+ const op=mode==="new"?[]:[...orderPlaces().map(pk=>({pk})),...buildKeys().map(bk=>({bk}))].sort(()=>Math.random()-.5).slice(0,2);
+ op.forEach(({pk,bk})=>{const c=pk?obCompose(pk,obRandom(pk)):blCompose(bk,blRandom(bk));if(c)Q.splice(Math.floor(Math.random()*(Q.length+1)),0,{kind:"order",o:pk?{pk,...c}:{bk,...c}})});
  qTotal=Q.length;next();
 }
 function modeFor(id){const it=ITEM[id],s=S.items[id];if(it.mcq)return"mc";if(it.tag==="sign")return"read";if(it.tag==="grammar")return"speak";return(s&&s.reps%2===1)?"listen":"speak"}
@@ -917,7 +921,7 @@ async function judge(it,mode,typed,busy){
  if(sample){
   if(busy)busy();
   try{
-   const r=await sample.json(`You are a friendly Japanese teacher. A learner (polite-first, travel and media focus) was asked to say this in Japanese: "${plain(it.en)}".${it.ord?` It is an order at a ${it.ord}: every requested option must be included (any order, any natural phrasing such as で/にして/抜き/なし). A missing or wrong option makes it "close" at most.`:""}${it.gp?` This drills the grammar point "${it.gp}": they must use it; if they do not, the verdict is "close" at most.`:""} Model answer: "${plain(it.jp)}" (casual: "${plain(it.cas)||"none"}"${it.tb?`; textbook form "${plain(it.tb)}" is also correct, but mention the more natural way`:""}). The learner typed: "${typed}". Judge whether a Japanese person would understand it as meaning the same thing and whether it is natural. Accept other natural phrasings and the casual form. Ignore missing punctuation and kana vs kanji. Reply with JSON only: {"verdict":"correct"|"close"|"wrong","feedback":"one or two short sentences in English: what is good, the main fix if any","natural":"the most natural Japanese version of what they meant"}`,{modelTier:"quick"});
+   const r=await sample.json(`You are a friendly Japanese teacher. A learner (polite-first, travel and media focus) was asked to say this in Japanese: "${plain(it.en)}".${it.ord?` It is an order at a ${it.ord}: every requested option must be included (any order, any natural phrasing such as で/にして/抜き/なし). A missing or wrong option makes it "close" at most.`:""}${it.bld?` It is a request (${it.bld}): every part of the model answer must be included (any order, any natural phrasing). A missing or wrong part makes it "close" at most.`:""}${it.gp?` This drills the grammar point "${it.gp}": they must use it; if they do not, the verdict is "close" at most.`:""} Model answer: "${plain(it.jp)}" (casual: "${plain(it.cas)||"none"}"${it.tb?`; textbook form "${plain(it.tb)}" is also correct, but mention the more natural way`:""}). The learner typed: "${typed}". Judge whether a Japanese person would understand it as meaning the same thing and whether it is natural. Accept other natural phrasings and the casual form. Ignore missing punctuation and kana vs kanji. Reply with JSON only: {"verdict":"correct"|"close"|"wrong","feedback":"one or two short sentences in English: what is good, the main fix if any","natural":"the most natural Japanese version of what they meant"}`,{modelTier:"quick"});
    return {v:["correct","close","wrong"].includes(r.verdict)?r.verdict:"close",fb:r.feedback,nat:r.natural,you:typed};
   }catch(err){}
  }
@@ -968,7 +972,7 @@ function intro(it){
  $("#knew").onclick=()=>{S.items[it.id]={ivl:7,ease:2.6,reps:2,lapses:0,due:Date.now()+7*DAY};save();next()};
 }
 
-const VGROUPS=[["basics", "Everyday basics", [["num", "Numbers & counters"], ["time", "Time & dates"], ["people", "People & family"], ["body", "Body & health"], ["nature", "Weather, nature & colours"], ["town", "Places in town"]]], ["travel", "Travel & food", [["food", "Food & drink"], ["transport", "Getting around"], ["money", "Shopping & money"]]], ["core", "Core verbs & adjectives", [["verbs", "Core verbs"], ["adj", "Adjectives"], ["adv", "Adverbs & connectors"]]], ["media", "Media & hobbies", [["emo", "Feelings & reactions"], ["anime", "Anime, drama & slang"], ["hobby", "Hobbies & games"]]], ["life", "Life & culture", [["home", "Home, work & school"], ["clothes", "Clothes, fashion & beauty"], ["onsen", "Onsen, ryokan & culture"], ["tech", "Tech, phones & internet"]]]];
+const VGROUPS=[["basics", "Everyday basics", [["num", "Numbers & counters"], ["time", "Time & dates"], ["people", "People & family"], ["body", "Body & health"], ["nature", "Weather, nature & colours"], ["town", "Places in town"]]], ["travel", "Travel & food", [["food", "Food & dishes"], ["drinks", "Drinks: café & bar"], ["eatout", "Eating out & ordering"], ["transport", "Getting around"], ["money", "Shopping & money"]]], ["core", "Core verbs & adjectives", [["verbs", "Core verbs"], ["adj", "Adjectives"], ["adv", "Adverbs & connectors"]]], ["media", "Media & hobbies", [["emo", "Feelings & reactions"], ["anime", "Anime, drama & slang"], ["hobby", "Hobbies & games"]]], ["life", "Life & culture", [["home", "Home, work & school"], ["clothes", "Clothes, fashion & beauty"], ["onsen", "Onsen, ryokan & culture"], ["tech", "Tech, phones & internet"]]]];
 const VOC=[
 ["num", "5", "{一|ひと}つ", "one (thing)", "num", "これを{一|ひと}つください", "One of these, please."],
 ["num", "5", "{二|ふた}つ", "two (things)", "num", "{二|ふた}つでいくらですか", "How much for two?"],
@@ -990,6 +994,26 @@ const VOC=[
 ["num", "4", "〜{名|めい}", "counter for people (polite)", "ctr", "{二名|にめい}で{予約|よやく}しました", "I booked for two."],
 ["num", "4", "〜{泊|はく}", "nights (of a stay)", "ctr", "{二泊|にはく}します", "I'll stay two nights."],
 ["num", "3", "{半分|はんぶん}", "half", "n", "{半分|はんぶん}ずつにしましょう", "Let's split it half and half."],
+["num", "3", "センチ", "centimetre", "ctr", "{一|いっ}センチくらい{切|き}ってください", "Cut about 1 cm, please."],
+["num", "3", "キロ", "kilo(gram/metre)", "ctr", "{駅|えき}から{二|に}キロです", "It's 2 km from the station."],
+["num", "3", "メートル", "metre", "ctr", "{百|ひゃく}メートル{先|さき}です", "It's 100 metres ahead."],
+["num", "3", "グラム", "gram", "ctr", "{二百|にひゃく}グラムください", "200 grams, please."],
+["num", "3", "パーセント", "percent", "ctr", "{十|じゅっ}パーセント{引|び}きです", "It's 10% off."],
+["num", "5", "{四|よっ}つ", "four (things)", "num", "{四|よっ}つください", "Four, please."],
+["num", "5", "{五|いつ}つ", "five (things)", "num", "{五|いつ}つ{入|はい}っています", "There are five inside."],
+["num", "5", "{十|とお}", "ten (things)", "num", "{全部|ぜんぶ}で{十|とお}あります", "There are ten in all."],
+["num", "5", "〜{歳|さい}", "… years old", "ctr", "{三十歳|さんじゅっさい}です", "I'm thirty."],
+["num", "5", "〜{台|だい}", "counter for machines, cars", "ctr", "タクシーを{一台|いちだい}{呼|よ}んでください", "Please call a taxi."],
+["num", "4", "〜{匹|ひき}", "counter for small animals", "ctr", "{猫|ねこ}が{二匹|にひき}います", "There are two cats."],
+["num", "4", "〜{冊|さつ}", "counter for books", "ctr", "{漫画|まんが}を{三冊|さんさつ}{買|か}いました", "I bought three manga."],
+["num", "4", "〜{足|そく}", "counter for pairs of shoes / socks", "ctr", "{靴下|くつした}を{二足|にそく}", "Two pairs of socks"],
+["num", "4", "〜{軒|けん}", "counter for buildings, shops", "ctr", "{二軒目|にけんめ}に{行|い}きましょう", "Let's go to a second bar."],
+["num", "3", "〜{倍|ばい}", "… times as much", "ctr", "{値段|ねだん}が{二倍|にばい}になりました", "The price doubled."],
+["num", "3", "{割|わり}", "10 percent (in discounts)", "ctr", "{全品|ぜんぴん}{二割|にわり}{引|び}きです", "20% off everything."],
+["num", "3", "{約|やく}", "about, approximately", "pre", "{約|やく}{三十分|さんじゅっぷん}かかります", "It takes about 30 minutes."],
+["num", "3", "{合計|ごうけい}", "total", "n", "{合計|ごうけい}でいくらですか", "How much in total?"],
+["num", "2", "{偶数|ぐうすう}", "even number", "n", "{偶数|ぐうすう}の{日|ひ}は{休|やす}みです", "It's closed on even-numbered days."],
+["num", "2", "{桁|けた}", "digit, place (in a number)", "n", "{値段|ねだん}の{桁|けた}を{間違|まちが}えました", "I misread the number of digits in the price."],
 ["time", "5", "{今日|きょう}", "today", "n", "{今日|きょう}は{暑|あつ}いですね", "It's hot today."],
 ["time", "5", "{明日|あした}", "tomorrow", "n", "{明日|あした}{京都|きょうと}に{行|い}きます", "I'm going to Kyoto tomorrow."],
 ["time", "5", "{昨日|きのう}", "yesterday", "n", "{昨日|きのう}{着|つ}きました", "I arrived yesterday."],
@@ -1010,6 +1034,35 @@ const VOC=[
 ["time", "4", "{後|あと}で", "later", "adv", "{後|あと}で{連絡|れんらく}します", "I'll get in touch later."],
 ["time", "3", "{締|し}め{切|き}り", "deadline", "n", "{締|し}め{切|き}りは{明日|あした}です", "The deadline is tomorrow."],
 ["time", "3", "{連休|れんきゅう}", "long weekend, run of holidays", "n", "{連休|れんきゅう}はどこも{混|こ}みます", "Everywhere is busy during the holidays."],
+["time", "4", "{明後日|あさって}", "the day after tomorrow", "n", "{明後日|あさって}{帰|かえ}ります", "I'm going home the day after tomorrow."],
+["time", "5", "{今週|こんしゅう}", "this week", "n", "{今週|こんしゅう}は{忙|いそが}しいです", "I'm busy this week."],
+["time", "5", "{土曜日|どようび}", "Saturday", "n", "{土曜日|どようび}の{夜|よる}は{空|あ}いていますか", "Do you have space Saturday night?"],
+["time", "5", "〜{半|はん}", "half past …", "ctr", "{七時半|しちじはん}に{会|あ}いましょう", "Let's meet at 7:30."],
+["time", "4", "{今朝|けさ}", "this morning", "n", "{今朝|けさ}から{熱|ねつ}があります", "I've had a fever since this morning."],
+["time", "4", "〜ごろ", "around (a time)", "ctr", "{十時|じゅうじ}ごろ{着|つ}きます", "I'll arrive around ten."],
+["time", "3", "{早|はや}め", "a bit early", "ana", "{早|はや}めにチェックインできますか", "Can I check in early?"],
+["time", "4", "〜{年間|ねんかん}", "for … years", "ctr", "{四年間|よねんかん}{勉強|べんきょう}しました", "I studied for four years."],
+["time", "3", "スケジュール", "schedule", "n", "スケジュールを{確認|かくにん}します", "I'll check my schedule."],
+["time", "3", "シーズン", "season (busy, sale, anime)", "n", "{今|いま}は{紅葉|こうよう}シーズンです", "It's autumn-leaf season now."],
+["time", "3", "ゴールデンウィーク", "Golden Week (early May holidays)", "n", "ゴールデンウィークは{混|こ}みます", "It's crowded during Golden Week."],
+["time", "3", "モーニング", "breakfast set (at cafés)", "n", "モーニングは{十一時|じゅういちじ}までです", "The breakfast set is until 11."],
+["time", "3", "お{祝|いわ}い", "celebration", "n", "{誕生日|たんじょうび}のお{祝|いわ}いです", "It's a birthday celebration."],
+["time", "5", "{次|つぎ}", "next", "n", "{次|つぎ}の{電車|でんしゃ}は{何時|なんじ}ですか", "When's the next train?"],
+["time", "5", "{先週|せんしゅう}", "last week", "n", "{先週|せんしゅう}{着|つ}きました", "I arrived last week."],
+["time", "5", "{今晩|こんばん}", "tonight", "n", "{今晩|こんばん}{空|あ}いていますか", "Are you free tonight?"],
+["time", "5", "{毎朝|まいあさ}", "every morning", "n", "{毎朝|まいあさ}{散歩|さんぽ}します", "I go for a walk every morning."],
+["time", "5", "{時間|じかん}", "time; hours", "n", "{時間|じかん}がありません", "I don't have time."],
+["time", "5", "{誕生日|たんじょうび}", "birthday", "n", "{明日|あした}は{誕生日|たんじょうび}です", "Tomorrow is my birthday."],
+["time", "4", "{予定|よてい}", "plan, schedule", "n", "{明日|あした}の{予定|よてい}は？", "What are your plans tomorrow?"],
+["time", "4", "{途中|とちゅう}", "on the way, midway", "n", "{途中|とちゅう}で{降|お}ります", "I'll get off on the way."],
+["time", "4", "{久|ひさ}しぶり", "after a long time", "ana", "{久|ひさ}しぶりですね", "Long time no see."],
+["time", "3", "{開店|かいてん}", "opening (of a shop)", "vn", "{開店|かいてん}は{十時|じゅうじ}です", "It opens at ten."],
+["time", "3", "{閉店|へいてん}", "closing (of a shop)", "vn", "もうすぐ{閉店|へいてん}です", "We're closing soon."],
+["time", "3", "{定休日|ていきゅうび}", "regular closing day", "n", "{月曜|げつよう}は{定休日|ていきゅうび}です", "It's closed on Mondays."],
+["time", "3", "{年末年始|ねんまつねんし}", "New Year holidays", "n", "{年末年始|ねんまつねんし}は{休|やす}みです", "Closed over New Year."],
+["time", "2", "{期限|きげん}", "time limit, expiry", "n", "{賞味期限|しょうみきげん}を{確認|かくにん}します", "I'll check the best-before date."],
+["time", "2", "{直前|ちょくぜん}", "just before", "n", "{出発|しゅっぱつ}の{直前|ちょくぜん}に{気|き}づきました", "I noticed right before leaving."],
+["time", "1", "{刻一刻|こくいっこく}と", "moment by moment", "adv", "{時間|じかん}が{刻一刻|こくいっこく}と{迫|せま}っています", "Time is running out by the minute."],
 ["people", "5", "{家族|かぞく}", "family", "n", "{家族|かぞく}と{来|き}ました", "I came with my family."],
 ["people", "5", "{友達|ともだち}", "friend", "n", "{友達|ともだち}を{待|ま}っています", "I'm waiting for a friend."],
 ["people", "5", "{母|はは}", "(my) mother", "n", "{母|はは}は{料理|りょうり}が{好|す}きです", "My mother likes cooking."],
@@ -1030,6 +1083,43 @@ const VOC=[
 ["people", "3", "{先輩|せんぱい}", "senior (at school/work)", "n", "{先輩|せんぱい}に{誘|さそ}われました", "My senior invited me."],
 ["people", "3", "{後輩|こうはい}", "junior (at school/work)", "n", "{後輩|こうはい}におごりました", "I treated my junior."],
 ["people", "3", "{知|し}り{合|あ}い", "acquaintance", "n", "{知|し}り{合|あ}いの{店|みせ}です", "It's a friend's shop."],
+["people", "3", "{教師|きょうし}", "teacher (job title)", "n", "{教師|きょうし}をしています", "I'm a teacher."],
+["people", "2", "{看護師|かんごし}", "nurse", "n", "{姉|あね}は{看護師|かんごし}です", "My older sister is a nurse."],
+["people", "4", "{会社員|かいしゃいん}", "office worker", "n", "{会社員|かいしゃいん}です", "I work at a company."],
+["people", "5", "{学生|がくせい}", "student", "n", "{大学|だいがく}の{学生|がくせい}です", "I'm a university student."],
+["people", "4", "{高校|こうこう}", "high school", "n", "{高校|こうこう}で{日本語|にほんご}を{勉強|べんきょう}しました", "I studied Japanese in high school."],
+["people", "2", "{独学|どくがく}", "self-study", "vn", "{独学|どくがく}で{勉強|べんきょう}しています", "I'm teaching myself."],
+["people", "3", "{興味|きょうみ}", "interest", "n", "{日本|にほん}の{文化|ぶんか}に{興味|きょうみ}があります", "I'm interested in Japanese culture."],
+["people", "3", "きっかけ", "what got you started, trigger", "n", "{日本語|にほんご}を{始|はじ}めたきっかけは{何|なん}ですか", "What got you into Japanese?"],
+["people", "4", "{出身|しゅっしん}", "hometown, where you're from", "n", "ご{出身|しゅっしん}はどちらですか", "Where are you from?"],
+["people", "4", "エンジニア", "engineer", "n", "エンジニアをしています", "I'm an engineer."],
+["people", "4", "スタッフ", "staff", "n", "スタッフに{聞|き}いてみます", "I'll ask the staff."],
+["people", "3", "ファン", "fan", "n", "このアニメの{大|だい}ファンです", "I'm a huge fan of this anime."],
+["people", "3", "カップル", "couple", "n", "カップルが{多|おお}いですね", "There are lots of couples."],
+["people", "3", "パートナー", "partner", "n", "パートナーと{来|き}ました", "I came with my partner."],
+["people", "5", "アメリカ", "the US", "n", "アメリカから{来|き}ました", "I'm from the US."],
+["people", "4", "イギリス", "the UK (from Portuguese Inglês)", "n", "イギリスに{住|す}んでいます", "I live in the UK."],
+["people", "4", "カナダ", "Canada", "n", "カナダ{出身|しゅっしん}です", "I'm from Canada."],
+["people", "4", "オーストラリア", "Australia", "n", "オーストラリアから{来|き}ました", "I'm from Australia."],
+["people", "4", "シンガポール", "Singapore", "n", "シンガポールで{働|はたら}いています", "I work in Singapore."],
+["people", "3", "〜{関係|かんけい}", "… related, in the … field", "n", "IT{関係|かんけい}の{仕事|しごと}をしています", "I work in IT."],
+["people", "5", "{日本語|にほんご}", "Japanese (language)", "n", "{日本語|にほんご}を{勉強|べんきょう}しています", "I'm studying Japanese."],
+["people", "5", "{英語|えいご}", "English (language)", "n", "{英語|えいご}を{話|はな}せますか", "Do you speak English?"],
+["people", "5", "{姉|あね}", "(my) older sister", "n", "{姉|あね}は{東京|とうきょう}に{住|す}んでいます", "My older sister lives in Tokyo."],
+["people", "5", "{兄|あに}", "(my) older brother", "n", "{兄|あに}と{来|き}ました", "I came with my older brother."],
+["people", "5", "{妹|いもうと}", "(my) younger sister", "n", "{妹|いもうと}にお{土産|みやげ}を{買|か}います", "I'm buying a souvenir for my younger sister."],
+["people", "5", "{弟|おとうと}", "(my) younger brother", "n", "{弟|おとうと}はゲームが{好|す}きです", "My younger brother loves games."],
+["people", "5", "{先生|せんせい}", "teacher; doctor", "n", "{先生|せんせい}に{聞|き}いてください", "Please ask the teacher/doctor."],
+["people", "4", "{近所|きんじょ}", "neighbourhood", "n", "{近所|きんじょ}のパン{屋|や}", "The bakery in the neighbourhood"],
+["people", "4", "{上司|じょうし}", "boss", "n", "{上司|じょうし}と{飲|の}みに{行|い}きます", "I'm going drinking with my boss."],
+["people", "4", "{同僚|どうりょう}", "coworker", "n", "{同僚|どうりょう}にお{土産|みやげ}を{配|くば}ります", "I hand out souvenirs to coworkers."],
+["people", "4", "{赤|あか}ちゃん", "baby", "n", "{赤|あか}ちゃんがいます", "There's a baby."],
+["people", "3", "{祖父母|そふぼ}", "grandparents", "n", "{祖父母|そふぼ}は{田舎|いなか}に{住|す}んでいます", "My grandparents live in the countryside."],
+["people", "3", "{親戚|しんせき}", "relatives", "n", "{親戚|しんせき}が{集|あつ}まります", "The relatives gather."],
+["people", "3", "{常連|じょうれん}", "regular customer", "n", "この{店|みせ}の{常連|じょうれん}です", "I'm a regular here."],
+["people", "2", "{恩人|おんじん}", "someone you owe a great debt to", "n", "{彼|かれ}は{私|わたし}の{恩人|おんじん}です", "I owe him a great deal."],
+["people", "2", "{幼馴染|おさななじみ}", "childhood friend", "n", "{幼馴染|おさななじみ}と{再会|さいかい}しました", "I met my childhood friend again."],
+["people", "1", "{世間|せけん}", "society, the public", "n", "{世間|せけん}の{目|め}を{気|き}にします", "They worry about what people think."],
 ["body", "5", "{頭|あたま}", "head", "n", "{頭|あたま}が{痛|いた}いです", "I have a headache."],
 ["body", "5", "お{腹|なか}", "stomach", "n", "お{腹|なか}が{空|す}きました", "I'm hungry."],
 ["body", "5", "{目|め}", "eye", "n", "{目|め}がかゆいです", "My eyes are itchy."],
@@ -1050,6 +1140,45 @@ const VOC=[
 ["body", "3", "{吐|は}き{気|け}", "nausea", "n", "{少|すこ}し{吐|は}き{気|け}がします", "I feel a bit nauseous."],
 ["body", "3", "{寝不足|ねぶそく}", "lack of sleep", "n", "{時差|じさ}ボケで{寝不足|ねぶそく}です", "I'm short on sleep from jet lag."],
 ["body", "3", "{時差|じさ}ボケ", "jet lag", "n", "まだ{時差|じさ}ボケです", "I'm still jet-lagged."],
+["body", "2", "{腹痛|ふくつう}", "stomachache", "n", "{腹痛|ふくつう}に{効|き}く{薬|くすり}はありますか", "Do you have something for a stomachache?"],
+["body", "1", "{痰|たん}", "phlegm", "n", "{痰|たん}が{絡|から}みます", "I've got phlegm in my throat."],
+["body", "2", "{乗|の}り{物|もの}{酔|よ}い", "motion sickness", "n", "{乗|の}り{物|もの}{酔|よ}いの{薬|くすり}をください", "Motion sickness medicine, please."],
+["body", "3", "{痛|いた}み", "pain", "n", "{痛|いた}みが{強|つよ}いです", "The pain is strong."],
+["body", "3", "{鼻水|はなみず}", "runny nose", "n", "{鼻水|はなみず}が{止|と}まりません", "My nose won't stop running."],
+["body", "2", "{鼻|はな}づまり", "stuffy nose", "n", "{鼻|はな}づまりで{眠|ねむ}れません", "I can't sleep because of my stuffy nose."],
+["body", "2", "{胸|むね}やけ", "heartburn", "n", "{食|た}べすぎて{胸|むね}やけがします", "I ate too much and have heartburn."],
+["body", "3", "{二日酔|ふつかよ}い", "hangover", "n", "{今日|きょう}は{二日酔|ふつかよ}いです", "I'm hungover today."],
+["body", "2", "かゆみ", "itchiness", "n", "{目|め}のかゆみがひどいです", "My eyes are really itchy."],
+["body", "2", "{筋肉痛|きんにくつう}", "sore muscles", "n", "{歩|ある}きすぎて{筋肉痛|きんにくつう}です", "My muscles are sore from walking too much."],
+["body", "2", "{生理痛|せいりつう}", "period cramps", "n", "{生理痛|せいりつう}の{薬|くすり}をください", "Medicine for period cramps, please."],
+["body", "2", "{錠剤|じょうざい}", "tablet, pill", "n", "{錠剤|じょうざい}がいいです", "I'd prefer tablets."],
+["body", "2", "{粉薬|こなぐすり}", "powdered medicine", "n", "{粉薬|こなぐすり}は{苦手|にがて}です", "I'm not good with powdered medicine."],
+["body", "2", "{塗|ぬ}り{薬|ぐすり}", "ointment, cream", "n", "{塗|ぬ}り{薬|ぐすり}はありますか", "Do you have an ointment?"],
+["body", "2", "{食前|しょくぜん}", "before meals", "n", "{食前|しょくぜん}に{飲|の}んでください", "Take it before meals."],
+["body", "2", "{食後|しょくご}", "after meals", "n", "{食後|しょくご}に{飲|の}みます", "I take it after meals."],
+["body", "3", "{肩|かた}", "shoulder", "n", "{肩|かた}がこっています", "My shoulders are stiff."],
+["body", "2", "{眉|まゆ}", "eyebrow", "n", "{前髪|まえがみ}は{眉|まゆ}くらいでお{願|ねが}いします", "Bangs to eyebrow length, please."],
+["body", "3", "アレルギー", "allergy", "n", "{卵|たまご}アレルギーがあります", "I'm allergic to eggs."],
+["body", "3", "カプセル", "capsule", "n", "カプセルは{飲|の}みにくいです", "Capsules are hard to swallow."],
+["body", "3", "マスク", "face mask", "n", "マスクをしてください", "Please wear a mask."],
+["body", "3", "ストレス", "stress", "n", "{最近|さいきん}ストレスが{多|おお}いです", "I've been stressed lately."],
+["body", "3", "ダイエット", "diet (to lose weight)", "vn", "ダイエット{中|ちゅう}です", "I'm on a diet."],
+["body", "3", "アスピリン", "aspirin", "n", "アスピリンは{飲|の}めません", "I can't take aspirin."],
+["body", "5", "{顔|かお}", "face", "n", "{顔|かお}を{洗|あら}います", "I wash my face."],
+["body", "5", "{耳|みみ}", "ear", "n", "{耳|みみ}が{痛|いた}いです", "My ear hurts."],
+["body", "5", "{体|からだ}", "body", "n", "{体|からだ}に{気|き}をつけてください", "Take care of yourself."],
+["body", "5", "{元気|げんき}", "healthy, energetic", "ana", "お{元気|げんき}ですか", "How are you?"],
+["body", "4", "{背中|せなか}", "back", "n", "{背中|せなか}が{痛|いた}いです", "My back hurts."],
+["body", "4", "{痛|いた}い", "painful, sore", "ai", "ここが{痛|いた}いです", "It hurts here."],
+["body", "4", "{眠|ねむ}い", "sleepy", "ai", "{今日|きょう}は{眠|ねむ}いです", "I'm sleepy today."],
+["body", "4", "{太|ふと}る", "to gain weight", "v1", "{日本|にほん}で{太|ふと}りました", "I gained weight in Japan."],
+["body", "3", "{下痢|げり}", "diarrhoea", "n", "{下痢|げり}の{薬|くすり}はありますか", "Do you have medicine for diarrhoea?"],
+["body", "3", "{便秘|べんぴ}", "constipation", "n", "{便秘|べんぴ}{気味|ぎみ}です", "I'm a bit constipated."],
+["body", "3", "{花粉症|かふんしょう}", "hay fever", "n", "{花粉症|かふんしょう}がひどいです", "My hay fever is bad."],
+["body", "3", "{虫刺|むしさ}され", "insect bite", "n", "{虫刺|むしさ}されの{薬|くすり}", "Insect-bite cream"],
+["body", "3", "{日焼|ひや}け", "sunburn, tan", "vn", "{日焼|ひや}けしました", "I got sunburnt."],
+["body", "2", "{処方箋|しょほうせん}", "prescription", "n", "{処方箋|しょほうせん}がないと{買|か}えません", "You can't buy it without a prescription."],
+["body", "1", "{倦怠感|けんたいかん}", "fatigue, lethargy", "n", "{倦怠感|けんたいかん}があります", "I feel sluggish."],
 ["nature", "5", "{天気|てんき}", "weather", "n", "いい{天気|てんき}ですね", "Nice weather, isn't it?"],
 ["nature", "5", "{雨|あめ}", "rain", "n", "{雨|あめ}が{降|ふ}っています", "It's raining."],
 ["nature", "5", "{雪|ゆき}", "snow", "n", "{北海道|ほっかいどう}で{雪|ゆき}を{見|み}ました", "I saw snow in Hokkaido."],
@@ -1070,6 +1199,26 @@ const VOC=[
 ["nature", "3", "{梅雨|つゆ}", "rainy season", "n", "{梅雨|つゆ}が{明|あ}けました", "The rainy season is over."],
 ["nature", "3", "{天気予報|てんきよほう}", "weather forecast", "n", "{天気予報|てんきよほう}では{晴|は}れです", "The forecast says sunny."],
 ["nature", "3", "{湿気|しっけ}", "humidity", "n", "{湿気|しっけ}がすごいです", "It's so humid."],
+["nature", "4", "ピンク", "pink", "n", "ピンクの{桜|さくら}がきれいです", "The pink cherry blossoms are beautiful."],
+["nature", "4", "オレンジ", "orange", "n", "オレンジ{色|いろ}のをください", "The orange one, please."],
+["nature", "3", "グレー", "grey", "n", "グレーのコートを{探|さが}しています", "I'm looking for a grey coat."],
+["nature", "3", "ベージュ", "beige", "n", "ベージュはありますか", "Do you have it in beige?"],
+["nature", "3", "ハイキング", "hiking", "vn", "{山|やま}でハイキングしました", "I went hiking in the mountains."],
+["nature", "5", "{晴|は}れ", "sunny", "n", "{明日|あした}は{晴|は}れです", "It'll be sunny tomorrow."],
+["nature", "5", "{曇|くも}り", "cloudy", "n", "{今日|きょう}は{曇|くも}りです", "It's cloudy today."],
+["nature", "5", "{風|かぜ}", "wind", "n", "{風|かぜ}が{強|つよ}いです", "It's windy."],
+["nature", "5", "{春|はる}", "spring", "n", "{春|はる}は{桜|さくら}がきれいです", "Cherry blossoms are pretty in spring."],
+["nature", "5", "{夏|なつ}", "summer", "n", "{日本|にほん}の{夏|なつ}は{暑|あつ}いです", "Japanese summers are hot."],
+["nature", "5", "{秋|あき}", "autumn", "n", "{秋|あき}に{京都|きょうと}へ{行|い}きたいです", "I want to go to Kyoto in autumn."],
+["nature", "5", "{冬|ふゆ}", "winter", "n", "{冬|ふゆ}はスキーをします", "I ski in winter."],
+["nature", "4", "{黄色|きいろ}", "yellow", "n", "{黄色|きいろ}い{線|せん}の{内側|うちがわ}", "Behind the yellow line"],
+["nature", "4", "{茶色|ちゃいろ}", "brown", "n", "{茶色|ちゃいろ}のかばん", "A brown bag"],
+["nature", "4", "{景色|けしき}", "scenery", "n", "{景色|けしき}がきれいですね", "What beautiful scenery."],
+["nature", "3", "{夕焼|ゆうや}け", "sunset glow", "n", "{夕焼|ゆうや}けがきれいです", "The sunset is lovely."],
+["nature", "3", "{猛暑|もうしょ}", "heatwave", "n", "{今年|ことし}は{猛暑|もうしょ}です", "It's a scorching summer this year."],
+["nature", "3", "{熱中症|ねっちゅうしょう}", "heatstroke", "n", "{熱中症|ねっちゅうしょう}に{気|き}をつけて", "Watch out for heatstroke."],
+["nature", "2", "{警報|けいほう}", "(weather) warning", "n", "{大雨|おおあめ}{警報|けいほう}が{出|で}ています", "There's a heavy-rain warning."],
+["nature", "1", "{津波|つなみ}", "tsunami", "n", "{津波|つなみ}の{心配|しんぱい}はありません", "There's no tsunami risk."],
 ["town", "5", "{駅|えき}", "station", "n", "{駅|えき}はどこですか", "Where's the station?"],
 ["town", "5", "{店|みせ}", "shop, restaurant", "n", "この{店|みせ}は{有名|ゆうめい}です", "This place is famous."],
 ["town", "5", "{銀行|ぎんこう}", "bank", "n", "{銀行|ぎんこう}のATMを{使|つか}いたいです", "I want to use a bank ATM."],
@@ -1090,26 +1239,154 @@ const VOC=[
 ["town", "4", "お{寺|てら}", "Buddhist temple", "n", "{古|ふる}いお{寺|てら}を{見|み}ました", "I saw an old temple."],
 ["town", "3", "{改札|かいさつ}", "ticket gates", "n", "{改札|かいさつ}の{前|まえ}で{待|ま}っています", "I'm waiting in front of the ticket gates."],
 ["town", "3", "{突|つ}き{当|あ}たり", "end of the street / corridor", "n", "{突|つ}き{当|あ}たりを{左|ひだり}です", "Left at the end."],
+["town", "3", "{住所|じゅうしょ}", "address", "n", "この{住所|じゅうしょ}までお{願|ねが}いします", "To this address, please."],
+["town", "4", "{一番|いちばん}", "the most; number one", "adv", "{一番|いちばん}{近|ちか}い{駅|えき}はどこですか", "Where's the nearest station?"],
+["town", "5", "コンビニ", "convenience store", "n", "この{近|ちか}くにコンビニはありますか", "Is there a konbini nearby?"],
+["town", "5", "トイレ", "toilet, restroom", "n", "トイレをお{借|か}りしてもいいですか", "May I use the restroom?"],
+["town", "4", "スーパー", "supermarket", "n", "スーパーで{買|か}い{物|もの}をします", "I'll shop at the supermarket."],
+["town", "4", "デパート", "department store", "n", "デパートの{地下|ちか}で{買|か}いました", "I bought it in the department store basement."],
+["town", "5", "ホテル", "hotel", "n", "ホテルまでどのくらいかかりますか", "How long to the hotel?"],
+["town", "5", "レストラン", "restaurant", "n", "いいレストランを{知|し}っていますか", "Do you know a good restaurant?"],
+["town", "4", "カフェ", "café", "n", "カフェで{休|やす}みましょう", "Let's take a break at a café."],
+["town", "3", "ビル", "building", "n", "あのビルの{三階|さんがい}です", "It's on the third floor of that building."],
+["town", "3", "エレベーター", "elevator", "n", "エレベーターはどこですか", "Where's the elevator?"],
+["town", "3", "エスカレーター", "escalator", "n", "エスカレーターで{二階|にかい}に{行|い}ってください", "Take the escalator to the 2nd floor."],
+["town", "5", "{図書館|としょかん}", "library", "n", "{図書館|としょかん}で{勉強|べんきょう}します", "I study at the library."],
+["town", "5", "{学校|がっこう}", "school", "n", "{学校|がっこう}の{近|ちか}くです", "It's near the school."],
+["town", "5", "{前|まえ}", "in front of; before", "n", "{駅|えき}の{前|まえ}で{待|ま}ちます", "I'll wait in front of the station."],
+["town", "5", "{後|うし}ろ", "behind", "n", "{後|うし}ろに{並|なら}んでください", "Please line up behind."],
+["town", "5", "{隣|となり}", "next to", "n", "コンビニの{隣|となり}です", "It's next to the konbini."],
+["town", "4", "{橋|はし}", "bridge", "n", "{橋|はし}を{渡|わた}ってください", "Cross the bridge."],
+["town", "4", "{建物|たてもの}", "building", "n", "{白|しろ}い{建物|たてもの}です", "It's the white building."],
+["town", "4", "{薬局|やっきょく}", "pharmacy", "n", "{薬局|やっきょく}はどこですか", "Where's a pharmacy?"],
+["town", "4", "{横断歩道|おうだんほどう}", "crosswalk", "n", "{横断歩道|おうだんほどう}を{渡|わた}ります", "I cross at the crosswalk."],
+["town", "3", "{地下|ちか}", "underground, basement", "n", "{地下|ちか}{一階|いっかい}にあります", "It's on the first basement floor."],
+["town", "3", "{繁華街|はんかがい}", "busy downtown area", "n", "{夜|よる}の{繁華街|はんかがい}", "The downtown area at night"],
+["town", "3", "{住宅街|じゅうたくがい}", "residential area", "n", "{静|しず}かな{住宅街|じゅうたくがい}", "A quiet residential area"],
+["town", "3", "{目印|めじるし}", "landmark", "n", "{目印|めじるし}は{赤|あか}い{看板|かんばん}です", "The landmark is a red sign."],
+["town", "2", "{郊外|こうがい}", "suburbs", "n", "{郊外|こうがい}に{住|す}んでいます", "I live in the suburbs."],
+["town", "1", "{界隈|かいわい}", "the neighbourhood around", "n", "この{界隈|かいわい}は{古本屋|ふるほんや}が{多|おお}い", "There are many second-hand bookshops around here."],
 ["food", "5", "ご{飯|はん}", "rice; meal", "n", "ご{飯|はん}を{食|た}べに{行|い}きましょう", "Let's go eat."],
-["food", "5", "{水|みず}", "water", "n", "{水|みず}をください", "Water, please."],
-["food", "5", "お{茶|ちゃ}", "tea", "n", "{温|あたた}かいお{茶|ちゃ}をどうぞ", "Here's some warm tea."],
 ["food", "5", "{肉|にく}", "meat", "n", "{肉|にく}は{食|た}べません", "I don't eat meat."],
 ["food", "5", "{魚|さかな}", "fish", "n", "この{魚|さかな}は{何|なん}ですか", "What is this fish?"],
 ["food", "5", "{野菜|やさい}", "vegetables", "n", "{野菜|やさい}が{多|おお}いのがいいです", "I'd like lots of vegetables."],
 ["food", "5", "{卵|たまご}", "egg", "n", "{卵|たまご}アレルギーがあります", "I'm allergic to eggs."],
 ["food", "5", "{果物|くだもの}", "fruit", "n", "{日本|にほん}の{果物|くだもの}は{高|たか}いです", "Fruit in Japan is expensive."],
-["food", "5", "お{酒|さけ}", "alcohol; sake", "n", "お{酒|さけ}は{飲|の}めません", "I can't drink alcohol."],
 ["food", "5", "{甘|あま}い", "sweet", "ai", "{甘|あま}いものが{好|す}きです", "I like sweet things."],
 ["food", "5", "{辛|から}い", "spicy", "ai", "{辛|から}いのは{苦手|にがて}です", "I'm not good with spicy food."],
 ["food", "4", "{味|あじ}", "taste, flavour", "n", "{優|やさ}しい{味|あじ}ですね", "It has a gentle flavour."],
-["food", "4", "{生|なま}", "raw; draft (beer)", "n", "{生|なま}の{魚|さかな}は{大丈夫|だいじょうぶ}です", "Raw fish is fine for me."],
 ["food", "4", "{豚肉|ぶたにく}", "pork", "n", "{豚肉|ぶたにく}は{入|はい}っていますか", "Is there pork in it?"],
 ["food", "4", "{鶏肉|とりにく}", "chicken", "n", "{鶏肉|とりにく}の{料理|りょうり}がいいです", "I'd like a chicken dish."],
 ["food", "4", "{牛肉|ぎゅうにく}", "beef", "n", "{牛肉|ぎゅうにく}が{柔|やわ}らかいです", "The beef is tender."],
 ["food", "4", "{醤油|しょうゆ}", "soy sauce", "n", "{醤油|しょうゆ}をつけて{食|た}べます", "You eat it with soy sauce."],
-["food", "3", "{定食|ていしょく}", "set meal", "n", "{日替|ひが}わり{定食|ていしょく}にします", "I'll have the daily set meal."],
-["food", "3", "{食|た}べ{放題|ほうだい}", "all-you-can-eat", "n", "{食|た}べ{放題|ほうだい}は{九十分|きゅうじゅっぷん}です", "All-you-can-eat is 90 minutes."],
-["food", "3", "{飲|の}み{放題|ほうだい}", "all-you-can-drink", "n", "{飲|の}み{放題|ほうだい}をつけますか", "Do you want to add all-you-can-drink?"],
+["food", "4", "{唐揚|からあ}げ", "Japanese fried chicken", "n", "{唐揚|からあ}げ{定食|ていしょく}にします", "I'll have the fried chicken set."],
+["food", "3", "しょうが{焼|や}き", "ginger pork", "n", "しょうが{焼|や}き{定食|ていしょく}でお{願|ねが}いします", "The ginger pork set, please."],
+["food", "4", "カレーライス", "curry rice", "n", "カレーライス、{辛|から}めでお{願|ねが}いします", "Curry rice, extra spicy, please."],
+["food", "3", "{親子丼|おやこどん}", "chicken & egg rice bowl", "n", "{親子丼|おやこどん}を{一|ひと}つお{願|ねが}いします", "One chicken and egg bowl, please."],
+["food", "4", "{天|てん}ぷら", "tempura", "n", "{天|てん}ぷらうどんにします", "I'll have tempura udon."],
+["food", "4", "うどん", "udon noodles", "n", "{温|あたた}かいうどんが{食|た}べたいです", "I want some hot udon."],
+["food", "3", "カツ{丼|どん}", "pork cutlet bowl", "n", "カツ{丼|どん}、{大盛|おおも}りでお{願|ねが}いします", "A large pork cutlet bowl, please."],
+["food", "3", "ネギ", "green onion", "n", "ネギ{抜|ぬ}きでお{願|ねが}いします", "No green onions, please."],
+["food", "4", "{玉|たま}ねぎ", "onion", "n", "{玉|たま}ねぎが{苦手|にがて}です", "I don't like onions."],
+["food", "3", "わさび", "wasabi", "n", "わさび{抜|ぬ}きでお{願|ねが}いします", "No wasabi, please."],
+["food", "3", "パクチー", "cilantro", "n", "パクチーは{入|はい}っていますか", "Does it have cilantro in it?"],
+["food", "3", "ドレッシング", "salad dressing", "n", "ドレッシングは{別|べつ}でお{願|ねが}いします", "Dressing on the side, please."],
+["food", "4", "ソース", "sauce", "n", "ソースをかけますか", "Shall I put sauce on it?"],
+["food", "4", "ラーメン", "ramen", "n", "この{近|ちか}くにおいしいラーメン{屋|や}はありますか", "Is there a good ramen shop near here?"],
+["food", "3", "{味噌|みそ}", "miso", "n", "{味噌|みそ}ラーメンでお{願|ねが}いします", "Miso ramen, please."],
+["food", "2", "{豚骨|とんこつ}", "pork-bone (broth)", "n", "{豚骨|とんこつ}ラーメンが{好|す}きです", "I like pork-bone ramen."],
+["food", "2", "つけ{麺|めん}", "dipping noodles", "n", "つけ{麺|めん}の{大盛|おおも}りをください", "Large dipping noodles, please."],
+["food", "3", "{油|あぶら}", "oil, fat", "n", "{油|あぶら}{少|すく}なめでお{願|ねが}いします", "Less oil, please."],
+["food", "2", "{味玉|あじたま}", "seasoned soft-boiled egg", "n", "{味玉|あじたま}を{追加|ついか}できますか", "Can I add a seasoned egg?"],
+["food", "2", "チャーシュー", "sliced braised pork", "n", "チャーシュー{麺|めん}にします", "I'll have the chashu ramen."],
+["food", "3", "のり", "seaweed (nori)", "n", "のり{追加|ついか}でお{願|ねが}いします", "Extra seaweed, please."],
+["food", "3", "デザート", "dessert", "n", "デザートは{何|なに}がありますか", "What desserts do you have?"],
+["food", "3", "ピーマン", "green pepper (from French piment)", "n", "ピーマンが{苦手|にがて}です", "I don't like green peppers."],
+["food", "3", "〜{丼|どん}", "… rice bowl", "n", "カツ{丼|どん}を{一|ひと}つください", "One pork cutlet bowl, please."],
+["food", "5", "{食|た}べ{物|もの}", "food", "n", "{好|す}きな{食|た}べ{物|もの}は{何|なん}ですか", "What's your favourite food?"],
+["food", "5", "パン", "bread", "n", "{朝|あさ}はパンを{食|た}べます", "I have bread in the morning."],
+["food", "5", "{塩|しお}", "salt", "n", "{塩|しお}で{食|た}べてください", "Please eat it with salt."],
+["food", "5", "{美味|おい}しい", "delicious", "ai", "とても{美味|おい}しいです", "It's very good."],
+["food", "4", "{苦|にが}い", "bitter", "ai", "このコーヒーは{苦|にが}いです", "This coffee is bitter."],
+["food", "4", "{酸|す}っぱい", "sour", "ai", "{梅干|うめぼ}しは{酸|す}っぱいです", "Pickled plums are sour."],
+["food", "4", "{弁当|べんとう}", "boxed lunch", "n", "{駅弁|えきべん}を{買|か}いましょう", "Let's buy a station bento."],
+["food", "4", "{麺|めん}", "noodles", "n", "{麺|めん}が{好|す}きです", "I love noodles."],
+["food", "3", "{薄味|うすあじ}", "lightly seasoned", "n", "{京都|きょうと}は{薄味|うすあじ}です", "Kyoto food is lightly seasoned."],
+["food", "3", "{食感|しょっかん}", "texture", "n", "{面白|おもしろ}い{食感|しょっかん}ですね", "Interesting texture."],
+["food", "3", "{旬|しゅん}", "in season", "n", "{今|いま}が{旬|しゅん}です", "It's in season now."],
+["food", "3", "{名物|めいぶつ}", "local speciality", "n", "ここの{名物|めいぶつ}は{何|なん}ですか", "What's the local speciality here?"],
+["food", "2", "{絶品|ぜっぴん}", "superb (dish)", "n", "このプリンは{絶品|ぜっぴん}です", "This pudding is superb."],
+["food", "2", "{香|こう}ばしい", "fragrant, toasty", "ai", "{香|こう}ばしい{香|かお}り", "A toasty aroma"],
+["food", "1", "{舌鼓|したつづみ}を{打|う}つ", "to smack your lips (enjoy food)", "v1", "{郷土料理|きょうどりょうり}に{舌鼓|したつづみ}を{打|う}ちました", "We savoured the local cuisine."],
+["drinks", "5", "{水|みず}", "water", "n", "{水|みず}をください", "Water, please."],
+["drinks", "5", "お{茶|ちゃ}", "tea", "n", "{温|あたた}かいお{茶|ちゃ}をどうぞ", "Here's some warm tea."],
+["drinks", "5", "お{酒|さけ}", "alcohol; sake", "n", "お{酒|さけ}は{飲|の}めません", "I can't drink alcohol."],
+["drinks", "4", "{生|なま}", "raw; draft (beer)", "n", "{生|なま}の{魚|さかな}は{大丈夫|だいじょうぶ}です", "Raw fish is fine for me."],
+["drinks", "3", "{飲|の}み{放題|ほうだい}", "all-you-can-drink", "n", "{飲|の}み{放題|ほうだい}をつけますか", "Do you want to add all-you-can-drink?"],
+["drinks", "5", "コーヒー", "coffee", "n", "ホットコーヒーでお{願|ねが}いします", "A hot coffee, please."],
+["drinks", "4", "カフェラテ", "caffe latte", "n", "カフェラテのMでお{願|ねが}いします", "A medium latte, please."],
+["drinks", "3", "カプチーノ", "cappuccino", "n", "カプチーノ、{豆乳|とうにゅう}でお{願|ねが}いします", "A cappuccino with soy milk, please."],
+["drinks", "3", "アメリカーノ", "americano", "n", "アイスアメリカーノでお{願|ねが}いします", "An iced americano, please."],
+["drinks", "4", "{抹茶|まっちゃ}", "matcha (green tea)", "n", "{抹茶|まっちゃ}ラテをください", "A matcha latte, please."],
+["drinks", "4", "ホット", "hot (drink)", "n", "ホットでお{願|ねが}いします", "Hot, please."],
+["drinks", "4", "アイス", "iced (drink); ice cream", "n", "アイスでお{願|ねが}いします", "Iced, please."],
+["drinks", "3", "オーツミルク", "oat milk", "n", "オーツミルクに{変更|へんこう}できますか", "Can I switch to oat milk?"],
+["drinks", "3", "{豆乳|とうにゅう}", "soy milk", "n", "{豆乳|とうにゅう}でお{願|ねが}いします", "With soy milk, please."],
+["drinks", "2", "{低脂肪|ていしぼう}", "low-fat", "n", "{低脂肪|ていしぼう}ミルクでお{願|ねが}いします", "With low-fat milk, please."],
+["drinks", "4", "{砂糖|さとう}", "sugar", "n", "{砂糖|さとう}なしでお{願|ねが}いします", "No sugar, please."],
+["drinks", "3", "シロップ", "syrup", "n", "シロップ{少|すく}なめでお{願|ねが}いします", "Less syrup, please."],
+["drinks", "3", "デカフェ", "decaf", "n", "デカフェはありますか", "Do you have decaf?"],
+["drinks", "3", "ショット", "shot (of espresso)", "n", "ショット{追加|ついか}でお{願|ねが}いします", "An extra shot, please."],
+["drinks", "3", "ホイップ", "whipped cream", "n", "ホイップなしでお{願|ねが}いします", "No whipped cream, please."],
+["drinks", "4", "{氷|こおり}", "ice", "n", "{氷|こおり}{少|すく}なめでお{願|ねが}いします", "Light ice, please."],
+["drinks", "3", "ハイボール", "highball (whisky soda)", "n", "ハイボール、{濃|こ}いめでお{願|ねが}いします", "A strong highball, please."],
+["drinks", "3", "レモンサワー", "lemon sour", "n", "レモンサワーを{二|ふた}つお{願|ねが}いします", "Two lemon sours, please."],
+["drinks", "3", "{梅酒|うめしゅ}", "plum wine", "n", "{梅酒|うめしゅ}のロックをください", "Plum wine on the rocks, please."],
+["drinks", "2", "{焼酎|しょうちゅう}", "shochu", "n", "{芋焼酎|いもじょうちゅう}のお{湯割|ゆわ}りをお{願|ねが}いします", "Sweet-potato shochu with hot water, please."],
+["drinks", "3", "ロック", "on the rocks", "n", "ロックでお{願|ねが}いします", "On the rocks, please."],
+["drinks", "2", "ソーダ{割|わ}り", "mixed with soda", "n", "{梅酒|うめしゅ}のソーダ{割|わ}りにします", "I'll have plum wine with soda."],
+["drinks", "2", "{水割|みずわ}り", "mixed with water", "n", "{焼酎|しょうちゅう}の{水割|みずわ}りをください", "Shochu with water, please."],
+["drinks", "2", "お{湯割|ゆわ}り", "mixed with hot water", "n", "{寒|さむ}いのでお{湯割|ゆわ}りにします", "It's cold, so I'll have it with hot water."],
+["drinks", "3", "ドリンクバー", "self-serve drinks bar", "n", "ドリンクバーをつけますか", "Would you like to add the drinks bar?"],
+["drinks", "3", "ラテ", "latte", "n", "ラテのLでお{願|ねが}いします", "A large latte, please."],
+["drinks", "4", "ティー", "tea (Western-style)", "n", "アイスティーをお{願|ねが}いします", "An iced tea, please."],
+["drinks", "4", "お{湯|ゆ}", "hot water", "n", "お{湯|ゆ}をもらえますか", "Could I get some hot water?"],
+["drinks", "2", "{芋焼酎|いもじょうちゅう}", "sweet-potato shochu", "n", "{芋焼酎|いもじょうちゅう}のロックをください", "Sweet-potato shochu on the rocks, please."],
+["drinks", "2", "{麦焼酎|むぎじょうちゅう}", "barley shochu", "n", "{麦焼酎|むぎじょうちゅう}の{水割|みずわ}りをください", "Barley shochu with water, please."],
+["drinks", "5", "{牛乳|ぎゅうにゅう}", "milk", "n", "{牛乳|ぎゅうにゅう}を{入|い}れますか", "Do you take milk?"],
+["eatout", "3", "{定食|ていしょく}", "set meal", "n", "{日替|ひが}わり{定食|ていしょく}にします", "I'll have the daily set meal."],
+["eatout", "3", "{食|た}べ{放題|ほうだい}", "all-you-can-eat", "n", "{食|た}べ{放題|ほうだい}は{九十分|きゅうじゅっぷん}です", "All-you-can-eat is 90 minutes."],
+["eatout", "3", "{大盛|おおも}り", "large portion", "n", "{大盛|おおも}りは{無料|むりょう}ですか", "Is a large portion free?"],
+["eatout", "3", "{少|すく}なめ", "a little less", "n", "ご{飯|はん}{少|すく}なめでお{願|ねが}いします", "Less rice, please."],
+["eatout", "3", "{多|おお}め", "a little more", "n", "ネギ{多|おお}めでお{願|ねが}いします", "Extra green onions, please."],
+["eatout", "3", "〜{抜|ぬ}き", "without …, hold the …", "n", "わさび{抜|ぬ}きにできますか", "Can you make it without wasabi?"],
+["eatout", "3", "{辛|から}さ", "spiciness", "n", "{辛|から}さを{選|えら}べます", "You can choose the spice level."],
+["eatout", "2", "{控|ひか}えめ", "toned down, light on", "ana", "{辛|から}さ{控|ひか}えめでお{願|ねが}いします", "Mild, please."],
+["eatout", "2", "かため", "on the firm side", "n", "{麺|めん}はかためが{好|す}きです", "I like my noodles firm."],
+["eatout", "2", "{濃|こ}いめ", "on the strong side", "n", "{味|あじ}{濃|こ}いめでお{願|ねが}いします", "Rich flavour, please."],
+["eatout", "2", "{薄|うす}め", "on the weak/light side", "n", "{味|あじ}{薄|うす}めでお{願|ねが}いします", "Light flavour, please."],
+["eatout", "3", "トッピング", "topping", "vn", "トッピングに{味玉|あじたま}をお{願|ねが}いします", "A seasoned egg as a topping, please."],
+["eatout", "3", "{追加|ついか}", "extra, add-on", "vn", "ショットを{追加|ついか}できますか", "Can I add a shot?"],
+["eatout", "2", "{替玉|かえだま}", "extra noodles (refill)", "n", "{替玉|かえだま}お{願|ねが}いします", "Extra noodles, please."],
+["eatout", "4", "お{箸|はし}", "chopsticks", "n", "お{箸|はし}を{一膳|いちぜん}お{願|ねが}いします", "One pair of chopsticks, please."],
+["eatout", "4", "スプーン", "spoon", "n", "スプーンをもらえますか", "Could I get a spoon?"],
+["eatout", "4", "フォーク", "fork", "n", "フォークはありますか", "Do you have a fork?"],
+["eatout", "3", "コース", "set course (meal)", "n", "コースでお{願|ねが}いします", "The set course, please."],
+["eatout", "5", "メニュー", "menu", "n", "{英語|えいご}のメニューはありますか", "Do you have an English menu?"],
+["eatout", "3", "カウンター{席|せき}", "counter seat", "n", "カウンター{席|せき}でもいいですか", "Is the counter OK?"],
+["eatout", "3", "テーブル{席|せき}", "table seat", "n", "テーブル{席|せき}は{空|あ}いていますか", "Is a table free?"],
+["eatout", "2", "{個室|こしつ}", "private room", "n", "{個室|こしつ}を{予約|よやく}したいです", "I'd like to book a private room."],
+["eatout", "2", "{子|こ}ども{連|づ}れ", "with children", "n", "{子|こ}ども{連|づ}れでも{大丈夫|だいじょうぶ}ですか", "Is it OK to come with kids?"],
+["eatout", "4", "ランチ", "lunch", "n", "ランチセットはありますか", "Do you have a lunch set?"],
+["eatout", "3", "テイクアウト", "takeout", "vn", "テイクアウトできますか", "Can I get it to go?"],
+["eatout", "3", "ラストオーダー", "last order", "n", "ラストオーダーは{何時|なんじ}ですか", "When is last order?"],
+["eatout", "3", "バイキング", "all-you-can-eat buffet", "n", "{朝食|ちょうしょく}はバイキングです", "Breakfast is a buffet."],
+["eatout", "4", "{予約|よやく}", "reservation, booking", "vn", "{七時|しちじ}に{予約|よやく}したいです", "I'd like to book for seven."],
+["eatout", "4", "{席|せき}", "seat", "n", "{席|せき}は{空|あ}いていますか", "Are there seats free?"],
+["eatout", "3", "{辛|から}め", "on the spicy side", "n", "{辛|から}めでお{願|ねが}いします", "Extra spicy, please."],
+["eatout", "2", "{食物|しょくもつ}アレルギー", "food allergy", "n", "{食物|しょくもつ}アレルギーがあります", "I have a food allergy."],
+["eatout", "3", "カウンター", "counter", "n", "カウンターでもいいですか", "Is the counter OK?"],
+["eatout", "4", "テーブル", "table", "n", "テーブルを{拭|ふ}いてもらえますか", "Could you wipe the table?"],
 ["transport", "5", "{電車|でんしゃ}", "train", "n", "{電車|でんしゃ}で{行|い}きます", "I'll go by train."],
 ["transport", "5", "{地下鉄|ちかてつ}", "subway", "n", "{地下鉄|ちかてつ}が{便利|べんり}です", "The subway is convenient."],
 ["transport", "5", "バス", "bus", "n", "バス{停|てい}はどこですか", "Where's the bus stop?"],
@@ -1130,6 +1407,38 @@ const VOC=[
 ["transport", "3", "{運休|うんきゅう}", "service cancelled", "n", "{台風|たいふう}で{運休|うんきゅう}です", "Service is cancelled due to the typhoon."],
 ["transport", "3", "{満席|まんせき}", "fully booked (seats)", "n", "{次|つぎ}の{便|びん}は{満席|まんせき}です", "The next flight is full."],
 ["transport", "3", "{乗|の}り{過|す}ごす", "to miss your stop", "v1", "{寝|ね}ていて{乗|の}り{過|す}ごしました", "I fell asleep and missed my stop."],
+["transport", "2", "グリーン{車|しゃ}", "Green Car (first class)", "n", "グリーン{車|しゃ}は{高|たか}いです", "The Green Car is expensive."],
+["transport", "3", "{窓側|まどがわ}", "window side", "n", "{窓側|まどがわ}の{席|せき}がいいです", "I'd like a window seat."],
+["transport", "3", "{通路側|つうろがわ}", "aisle side", "n", "{通路側|つうろがわ}でお{願|ねが}いします", "An aisle seat, please."],
+["transport", "2", "{隣同士|となりどうし}", "next to each other", "n", "{隣同士|となりどうし}の{席|せき}は{空|あ}いていますか", "Are there seats together?"],
+["transport", "3", "{乗|の}り{場|ば}", "boarding area, stand", "n", "タクシー{乗|の}り{場|ば}はどこですか", "Where's the taxi stand?"],
+["transport", "4", "バス{停|てい}", "bus stop", "n", "バス{停|てい}まで{歩|ある}いて{五分|ごふん}です", "It's a five-minute walk to the bus stop."],
+["transport", "3", "トランク", "car trunk; suitcase", "n", "トランクを{開|あ}けてもらえますか", "Could you open the trunk?"],
+["transport", "2", "{交通系|こうつうけい}IC", "transit IC card (Suica etc.)", "n", "{交通系|こうつうけい}ICで{払|はら}えますか", "Can I pay with a transit IC card?"],
+["transport", "4", "{乗|の}り{物|もの}", "vehicle, ride", "n", "{乗|の}り{物|もの}に{弱|よわ}いです", "I get motion sick easily."],
+["transport", "5", "タクシー", "taxi", "n", "タクシーを{呼|よ}んでもらえますか", "Could you call me a taxi?"],
+["transport", "4", "ホーム", "platform", "n", "{三番|さんばん}ホームはどこですか", "Where's platform 3?"],
+["transport", "3", "レンタカー", "rental car", "n", "レンタカーを{借|か}りたいです", "I'd like to rent a car."],
+["transport", "3", "コインロッカー", "coin locker", "n", "コインロッカーはどこですか", "Where are the coin lockers?"],
+["transport", "3", "ガソリンスタンド", "gas station", "n", "ガソリンスタンドを{探|さが}しています", "I'm looking for a gas station."],
+["transport", "3", "フライト", "flight", "n", "フライトが{遅|おく}れています", "The flight is delayed."],
+["transport", "3", "ゲート", "(boarding) gate", "n", "{搭乗|とうじょう}ゲートは{何番|なんばん}ですか", "What's the boarding gate number?"],
+["transport", "2", "〜{系|けい}", "… type, … related", "n", "{交通系|こうつうけい}ICカードは{使|つか}えますか", "Can I use a transit IC card?"],
+["transport", "5", "{車|くるま}", "car", "n", "{車|くるま}で{行|い}きます", "I'll go by car."],
+["transport", "5", "{自転車|じてんしゃ}", "bicycle", "n", "{自転車|じてんしゃ}を{借|か}りたいです", "I'd like to rent a bike."],
+["transport", "5", "{歩|ある}く", "to walk", "v1", "{駅|えき}まで{歩|ある}きます", "I'll walk to the station."],
+["transport", "5", "{乗|の}る", "to ride, get on", "v1", "{次|つぎ}の{電車|でんしゃ}に{乗|の}ります", "I'll take the next train."],
+["transport", "5", "{降|お}りる", "to get off", "v2", "{次|つぎ}で{降|お}ります", "I'm getting off at the next stop."],
+["transport", "4", "{運転|うんてん}", "driving", "vn", "{日本|にほん}で{運転|うんてん}できますか", "Can I drive in Japan?"],
+["transport", "4", "{駐車場|ちゅうしゃじょう}", "parking lot", "n", "{駐車場|ちゅうしゃじょう}はありますか", "Is there parking?"],
+["transport", "4", "{時刻表|じこくひょう}", "timetable", "n", "{時刻表|じこくひょう}を{見|み}ます", "I'll check the timetable."],
+["transport", "3", "{始発|しはつ}", "first train", "n", "{始発|しはつ}で{帰|かえ}ります", "I'll go home on the first train."],
+["transport", "3", "{快速|かいそく}", "rapid train", "n", "{快速|かいそく}は{速|はや}いです", "The rapid is faster."],
+["transport", "3", "{渋滞|じゅうたい}", "traffic jam", "n", "{道|みち}が{渋滞|じゅうたい}しています", "The roads are jammed."],
+["transport", "3", "{車両|しゃりょう}", "train car", "n", "{女性専用|じょせいせんよう}{車両|しゃりょう}", "Women-only car"],
+["transport", "2", "{経由|けいゆ}", "via", "n", "{名古屋|なごや}{経由|けいゆ}で{行|い}きます", "I'll go via Nagoya."],
+["transport", "2", "{振替輸送|ふりかえゆそう}", "alternative transport (during disruption)", "n", "{振替輸送|ふりかえゆそう}を{行|おこな}っています", "Alternative transport is running."],
+["transport", "1", "{見合|みあ}わせ", "suspension (of service)", "n", "{運転|うんてん}を{見合|みあ}わせています", "Service is suspended."],
 ["money", "5", "{高|たか}い", "expensive; tall", "ai", "ちょっと{高|たか}いですね", "It's a bit pricey."],
 ["money", "5", "{安|やす}い", "cheap", "ai", "この{店|みせ}は{安|やす}いです", "This shop is cheap."],
 ["money", "5", "お{金|かね}", "money", "n", "お{金|かね}を{下|お}ろしたいです", "I want to withdraw money."],
@@ -1150,6 +1459,30 @@ const VOC=[
 ["money", "3", "{支払|しはら}い", "payment", "n", "お{支払|しはら}いはカードでお{願|ねが}いします", "I'll pay by card."],
 ["money", "3", "{割|わ}り{勘|かん}", "splitting the bill", "n", "{割|わ}り{勘|かん}にしましょう", "Let's split the bill."],
 ["money", "3", "{品切|しなぎ}れ", "out of stock", "n", "そのサイズは{品切|しなぎ}れです", "That size is out of stock."],
+["money", "4", "カード", "card (credit, points, trading)", "n", "カードで{払|はら}えますか", "Can I pay by card?"],
+["money", "4", "レシート", "receipt", "n", "レシートは{大丈夫|だいじょうぶ}です", "I don't need the receipt."],
+["money", "2", "{取|と}り{置|お}き", "holding an item for later", "vn", "{明日|あした}まで{取|と}り{置|お}きできますか", "Can you hold it until tomorrow?"],
+["money", "2", "{買取|かいとり}", "buying from customers", "vn", "{買取|かいとり}カウンターはどこですか", "Where's the buy counter?"],
+["money", "4", "セール", "sale", "n", "{今|いま}セール{中|ちゅう}ですか", "Is there a sale on now?"],
+["money", "3", "ポイントカード", "points card", "n", "ポイントカードは{持|も}っていません", "I don't have a points card."],
+["money", "3", "クーポン", "coupon", "n", "このクーポンは{使|つか}えますか", "Can I use this coupon?"],
+["money", "3", "キャッシュレス", "cashless", "n", "キャッシュレス{決済|けっさい}はできますか", "Can I pay cashless?"],
+["money", "3", "サイズ", "size", "n", "{他|ほか}のサイズはありますか", "Do you have other sizes?"],
+["money", "5", "レジ", "cash register, checkout", "n", "レジはどこですか", "Where's the checkout?"],
+["money", "5", "いくら", "how much", "n", "これはいくらですか", "How much is this?"],
+["money", "5", "{売|う}る", "to sell", "v1", "どこで{売|う}っていますか", "Where do they sell it?"],
+["money", "4", "{払|はら}う", "to pay", "v1", "カードで{払|はら}います", "I'll pay by card."],
+["money", "4", "{領収書|りょうしゅうしょ}", "receipt (formal)", "n", "{領収書|りょうしゅうしょ}をください", "A receipt, please."],
+["money", "4", "{返品|へんぴん}", "return (an item)", "vn", "{返品|へんぴん}できますか", "Can I return this?"],
+["money", "4", "{取|と}り{替|か}える", "to swap (for another)", "v2", "サイズを{取|と}り{替|か}えられますか", "Can I swap the size?"],
+["money", "3", "{在庫|ざいこ}", "stock", "n", "{在庫|ざいこ}はありますか", "Do you have it in stock?"],
+["money", "3", "{手数料|てすうりょう}", "fee, commission", "n", "{手数料|てすうりょう}はかかりますか", "Is there a fee?"],
+["money", "3", "{値下|ねさ}げ", "price cut", "vn", "{値下|ねさ}げしています", "It's been marked down."],
+["money", "3", "{半額|はんがく}", "half price", "n", "{夜|よる}は{半額|はんがく}になります", "It's half price in the evening."],
+["money", "3", "{福袋|ふくぶくろ}", "lucky bag", "n", "{正月|しょうがつ}に{福袋|ふくぶくろ}を{買|か}いました", "I bought a lucky bag at New Year."],
+["money", "2", "{物価|ぶっか}", "cost of living", "n", "{東京|とうきょう}は{物価|ぶっか}が{高|たか}いです", "Tokyo is expensive to live in."],
+["money", "2", "{円安|えんやす}", "weak yen", "n", "{円安|えんやす}で{買|か}い{物|もの}が{安|やす}いです", "Shopping's cheap with the weak yen."],
+["money", "1", "{散財|さんざい}", "splurging", "vn", "{旅行|りょこう}で{散財|さんざい}しました", "I splurged on the trip."],
 ["verbs", "5", "{行|い}く", "to go", "v1", "{明日|あした}{浅草|あさくさ}に{行|い}きます", "I'm going to Asakusa tomorrow."],
 ["verbs", "5", "{来|く}る", "to come", "vk", "また{来|き}ます", "I'll come again."],
 ["verbs", "5", "{帰|かえ}る", "to go home, return", "v1", "そろそろ{帰|かえ}ります", "I'll head home soon."],
@@ -1170,6 +1503,45 @@ const VOC=[
 ["verbs", "4", "{決|き}める", "to decide", "v2", "まだ{決|き}めていません", "I haven't decided yet."],
 ["verbs", "3", "{間|ま}に{合|あ}う", "to make it in time", "v1", "{終電|しゅうでん}に{間|ま}に{合|あ}いました", "I made the last train."],
 ["verbs", "3", "{頼|たの}む", "to order; to ask a favour", "v1", "{何|なに}を{頼|たの}みますか", "What are you ordering?"],
+["verbs", "3", "{寄|よ}る", "to stop by", "v1", "{途中|とちゅう}でコンビニに{寄|よ}ってもらえますか", "Could we stop at a konbini on the way?"],
+["verbs", "3", "{預|あず}かる", "to keep, look after (something for someone)", "v1", "{荷物|にもつ}を{預|あず}かってもらえますか", "Could you keep my bags?"],
+["verbs", "3", "{預|あず}ける", "to leave (something) with someone", "v2", "フロントに{荷物|にもつ}を{預|あず}けました", "I left my bags at the front desk."],
+["verbs", "4", "{止|と}める", "to stop (a car, etc.)", "v2", "ここで{止|と}めてください", "Please stop here."],
+["verbs", "4", "{急|いそ}ぐ", "to hurry", "v1", "{急|いそ}いでいます", "I'm in a hurry."],
+["verbs", "5", "{開|あ}ける", "to open", "v2", "{窓|まど}を{開|あ}けてもいいですか", "May I open the window?"],
+["verbs", "3", "{効|き}く", "to work, be effective (medicine)", "v1", "この{薬|くすり}はよく{効|き}きます", "This medicine works well."],
+["verbs", "4", "{住|す}む", "to live (somewhere)", "v1", "ニューヨークに{住|す}んでいます", "I live in New York."],
+["verbs", "5", "{切|き}る", "to cut", "v1", "{少|すこ}しだけ{切|き}ってください", "Just cut a little, please."],
+["verbs", "5", "{作|つく}る", "to make", "v1", "{前髪|まえがみ}を{作|つく}りたいです", "I'd like bangs."],
+["verbs", "4", "{見|み}せる", "to show", "v2", "このカードを{見|み}せてもらえますか", "Could I see this card?"],
+["verbs", "4", "{入|い}れる", "to put in", "v2", "{砂糖|さとう}を{入|い}れますか", "Do you take sugar?"],
+["verbs", "3", "{減|へ}らす", "to reduce", "v1", "{量|りょう}を{減|へ}らしてください", "Please make it less."],
+["verbs", "3", "{温|あたた}める", "to heat up", "v2", "{温|あたた}めますか", "Shall I heat it up?"],
+["verbs", "4", "{空|あ}く", "to be free, become vacant", "v1", "{席|せき}は{空|あ}いていますか", "Is the seat free?"],
+["verbs", "5", "{持|も}つ", "to hold, have", "v1", "{袋|ふくろ}は{持|も}っています", "I have a bag."],
+["verbs", "4", "かかる", "to take (time, money)", "v1", "{駅|えき}までどのくらいかかりますか", "How long does it take to the station?"],
+["verbs", "2", "{買|か}い{取|と}る", "to buy (from a customer)", "v1", "このカードを{買|か}い{取|と}ってもらえますか", "Would you buy this card?"],
+["verbs", "4", "もらう", "to receive, get", "v1", "お{水|みず}をもらえますか", "Could I get some water?"],
+["verbs", "3", "サボる", "to skip, slack off (from French sabotage)", "v1", "{今日|きょう}はジムをサボりました", "I skipped the gym today."],
+["verbs", "3", "ググる", "to google", "v1", "{分|わ}からなかったらググってください", "If you don't know, google it."],
+["verbs", "3", "メモする", "to make a note", "vs", "{住所|じゅうしょ}をメモしました", "I wrote down the address."],
+["verbs", "3", "キャンセルする", "to cancel", "vs", "{予約|よやく}をキャンセルしたいです", "I'd like to cancel my reservation."],
+["verbs", "5", "できる", "can, be able to", "v2", "カードで{払|はら}うことはできますか", "Is it possible to pay by card?"],
+["verbs", "5", "{読|よ}む", "to read", "v1", "{漫画|まんが}を{読|よ}みます", "I read manga."],
+["verbs", "5", "{書|か}く", "to write", "v1", "ここに{名前|なまえ}を{書|か}いてください", "Please write your name here."],
+["verbs", "5", "{寝|ね}る", "to sleep", "v2", "{早|はや}く{寝|ね}ます", "I'll go to bed early."],
+["verbs", "5", "{起|お}きる", "to wake up", "v2", "{六時|ろくじ}に{起|お}きました", "I woke up at six."],
+["verbs", "5", "{教|おし}える", "to teach, tell", "v2", "{道|みち}を{教|おし}えてください", "Please tell me the way."],
+["verbs", "5", "{入|はい}る", "to enter", "v1", "{入|はい}ってもいいですか", "May I come in?"],
+["verbs", "4", "{届|とど}く", "to arrive (delivery)", "v1", "{荷物|にもつ}が{届|とど}きました", "The package arrived."],
+["verbs", "4", "{手伝|てつだ}う", "to help", "v1", "{手伝|てつだ}いましょうか", "Shall I help?"],
+["verbs", "4", "{泊|と}まる", "to stay overnight", "v1", "{旅館|りょかん}に{泊|と}まります", "I'm staying at a ryokan."],
+["verbs", "3", "{迷|まよ}う", "to get lost; to hesitate", "v1", "どれにするか{迷|まよ}っています", "I can't decide which."],
+["verbs", "3", "{諦|あきら}める", "to give up", "v2", "{諦|あきら}めないで", "Don't give up."],
+["verbs", "3", "{比|くら}べる", "to compare", "v2", "{値段|ねだん}を{比|くら}べます", "I'll compare prices."],
+["verbs", "2", "{見逃|みのが}す", "to miss (seeing)", "v1", "{最終回|さいしゅうかい}を{見逃|みのが}しました", "I missed the finale."],
+["verbs", "2", "{振|ふ}り{込|こ}む", "to transfer (money)", "v1", "{銀行|ぎんこう}に{振|ふ}り{込|こ}みます", "I'll transfer it to the bank."],
+["verbs", "1", "{賄|まかな}う", "to cover (costs), manage", "v1", "バイト{代|だい}で{旅費|りょひ}を{賄|まかな}います", "I cover travel costs with part-time pay."],
 ["adj", "5", "{大|おお}きい", "big", "ai", "{大|おお}きいサイズはありますか", "Do you have a bigger size?"],
 ["adj", "5", "{小|ちい}さい", "small", "ai", "{小|ちい}さいお{店|みせ}です", "It's a small place."],
 ["adj", "5", "{新|あたら}しい", "new", "ai", "{新|あたら}しいカフェができました", "A new café opened."],
@@ -1190,6 +1562,29 @@ const VOC=[
 ["adj", "4", "{残念|ざんねん}", "a shame, too bad", "ana", "{休|やす}みなんて{残念|ざんねん}です", "What a shame it's closed."],
 ["adj", "3", "{素敵|すてき}", "lovely", "ana", "{素敵|すてき}なお{店|みせ}ですね", "What a lovely place."],
 ["adj", "3", "{美味|おい}しそう", "looks delicious", "ana", "{美味|おい}しそう！", "That looks delicious!"],
+["adj", "4", "{短|みじか}い", "short", "ai", "{短|みじか}くしてください", "Please make it short."],
+["adj", "4", "{長|なが}い", "long", "ai", "{長|なが}い{列|れつ}ですね", "That's a long line."],
+["adj", "3", "{濃|こ}い", "strong, rich, thick", "ai", "{味|あじ}が{濃|こ}いです", "The flavour is strong."],
+["adj", "3", "{薄|うす}い", "weak, thin, light", "ai", "このお{茶|ちゃ}は{薄|うす}いです", "This tea is weak."],
+["adj", "3", "シンプル", "simple", "ana", "シンプルなデザインが{好|す}きです", "I like simple designs."],
+["adj", "3", "ラッキー", "lucky", "ana", "{当|あ}たった！ラッキー！", "I won! Lucky!"],
+["adj", "3", "リアル", "realistic; real life", "ana", "このフィギュア、リアルですね", "This figure is so realistic."],
+["adj", "3", "ハンサム", "handsome", "ana", "{主人公|しゅじんこう}がハンサムです", "The main character is handsome."],
+["adj", "5", "{暑|あつ}い", "hot (weather)", "ai", "{今日|きょう}は{暑|あつ}いです", "It's hot today."],
+["adj", "5", "{寒|さむ}い", "cold (weather)", "ai", "{外|そと}は{寒|さむ}いです", "It's cold outside."],
+["adj", "5", "{難|むずか}しい", "difficult", "ai", "{漢字|かんじ}は{難|むずか}しいです", "Kanji are hard."],
+["adj", "5", "{簡単|かんたん}", "easy", "ana", "{簡単|かんたん}な{日本語|にほんご}でお{願|ねが}いします", "In simple Japanese, please."],
+["adj", "5", "{面白|おもしろ}い", "interesting, funny", "ai", "この{番組|ばんぐみ}は{面白|おもしろ}いです", "This show is funny."],
+["adj", "4", "{賑|にぎ}やか", "lively", "ana", "{賑|にぎ}やかな{町|まち}ですね", "It's a lively town."],
+["adj", "4", "{丁寧|ていねい}", "polite, careful", "ana", "{丁寧|ていねい}に{説明|せつめい}してくれました", "They explained carefully."],
+["adj", "4", "{汚|きたな}い", "dirty", "ai", "{部屋|へや}が{汚|きたな}いです", "The room is dirty."],
+["adj", "3", "{適当|てきとう}", "suitable; careless", "ana", "{適当|てきとう}でいいよ", "Whatever's fine."],
+["adj", "3", "{贅沢|ぜいたく}", "luxurious", "ana", "{贅沢|ぜいたく}な{時間|じかん}でした", "It was a luxurious time."],
+["adj", "3", "{地味|じみ}", "plain, low-key", "ana", "{地味|じみ}な{色|いろ}が{好|す}きです", "I like subdued colours."],
+["adj", "3", "{派手|はで}", "flashy", "ana", "{派手|はで}なシャツですね", "That's a flashy shirt."],
+["adj", "2", "{心地|ここち}よい", "pleasant, comfortable", "ai", "{心地|ここち}よい{風|かぜ}", "A pleasant breeze"],
+["adj", "2", "{厳|きび}しい", "strict, harsh", "ai", "{規則|きそく}が{厳|きび}しいです", "The rules are strict."],
+["adj", "1", "{趣|おもむき}がある", "tasteful, full of character", "v1", "{趣|おもむき}がある{町並|まちな}み", "A street with real character"],
 ["adv", "5", "とても", "very", "adv", "とても{美味|おい}しかったです", "It was very delicious."],
 ["adv", "5", "ちょっと", "a little; (hesitant 'well…')", "adv", "ちょっと{難|むずか}しいです", "That's a bit difficult."],
 ["adv", "5", "もう", "already; more", "adv", "もう{一回|いっかい}お{願|ねが}いします", "Once more, please."],
@@ -1210,6 +1605,26 @@ const VOC=[
 ["adv", "3", "とりあえず", "for now, to start", "adv", "とりあえずビールで", "Beer to start."],
 ["adv", "3", "せっかく", "since (we went to the trouble)", "adv", "せっかくだから{食|た}べてみます", "Since I'm here, I'll try it."],
 ["adv", "3", "ついでに", "while you're at it", "adv", "ついでにお{土産|みやげ}も{買|か}います", "I'll grab souvenirs while I'm at it."],
+["adv", "4", "どうやって", "how, by what means", "adv", "{駅|えき}までどうやって{行|い}けばいいですか", "How do I get to the station?"],
+["adv", "4", "どのくらい", "how much / how long", "adv", "どのくらいかかりますか", "How long does it take?"],
+["adv", "3", "そのまま", "as it is", "adv", "{前髪|まえがみ}はそのままでお{願|ねが}いします", "Leave the bangs as they are, please."],
+["adv", "3", "まだまだ", "still far from it, not yet", "adv", "{日本語|にほんご}はまだまだです", "My Japanese still has a long way to go."],
+["adv", "4", "くらい", "about, around", "adv", "{三|さん}センチくらい{切|き}ってください", "Cut about 3 cm, please."],
+["adv", "5", "すぐ", "right away", "adv", "すぐ{行|い}きます", "I'll go right away."],
+["adv", "5", "{少|すこ}し", "a little", "adv", "{少|すこ}し{待|ま}ってください", "Please wait a little."],
+["adv", "5", "{全部|ぜんぶ}", "all", "n", "{全部|ぜんぶ}でいくらですか", "How much for everything?"],
+["adv", "5", "それから", "and then", "conj", "それから{京都|きょうと}に{行|い}きました", "Then I went to Kyoto."],
+["adv", "4", "{特|とく}に", "especially", "adv", "{特|とく}にないです", "Nothing in particular."],
+["adv", "4", "{必|かなら}ず", "without fail", "adv", "{必|かなら}ず{連絡|れんらく}します", "I'll definitely contact you."],
+["adv", "4", "ちゃんと", "properly", "adv", "ちゃんと{寝|ね}てください", "Get proper sleep."],
+["adv", "4", "なかなか", "quite; (not) easily", "adv", "なかなか{来|こ}ないですね", "It's taking a while to come."],
+["adv", "3", "わざわざ", "going to the trouble", "adv", "わざわざありがとうございます", "Thank you for going out of your way."],
+["adv", "3", "さすがに", "as you'd expect, even so", "adv", "さすがに{疲|つか}れました", "Unsurprisingly, I'm tired."],
+["adv", "3", "ところで", "by the way", "conj", "ところで、{明日|あした}は{暇|ひま}？", "By the way, are you free tomorrow?"],
+["adv", "3", "むしろ", "rather", "adv", "むしろ{安|やす}いと{思|おも}います", "If anything, I think it's cheap."],
+["adv", "2", "いよいよ", "at last", "adv", "いよいよ{明日|あした}{出発|しゅっぱつ}です", "We finally leave tomorrow."],
+["adv", "2", "あいにく", "unfortunately", "adv", "あいにく{満席|まんせき}です", "Unfortunately we're full."],
+["adv", "1", "{概|がい}して", "generally", "adv", "{概|がい}して{親切|しんせつ}な{人|ひと}が{多|おお}い", "People are generally kind."],
 ["emo", "5", "{嬉|うれ}しい", "happy, glad", "ai", "{会|あ}えて{嬉|うれ}しいです", "I'm happy to see you."],
 ["emo", "5", "{悲|かな}しい", "sad", "ai", "{悲|かな}しい{話|はなし}ですね", "That's a sad story."],
 ["emo", "5", "{好|す}き", "to like", "ana", "このキャラが{好|す}きです", "I like this character."],
@@ -1230,6 +1645,27 @@ const VOC=[
 ["emo", "3", "イライラする", "to be irritated", "vs", "{待|ま}たされてイライラしました", "I got annoyed waiting."],
 ["emo", "3", "ドキドキする", "heart pounding", "vs", "{試合|しあい}の{前|まえ}はドキドキします", "My heart pounds before a match."],
 ["emo", "3", "わくわくする", "to be excited", "vs", "{明日|あした}の{旅行|りょこう}、わくわくします", "I'm excited about tomorrow's trip."],
+["emo", "5", "はじめまして", "nice to meet you (first meeting)", "int", "はじめまして、よろしくお{願|ねが}いします", "Nice to meet you."],
+["emo", "5", "よろしくお{願|ねが}いします", "nice to meet you; thanks in advance", "int", "これからよろしくお{願|ねが}いします", "I look forward to working with you."],
+["emo", "3", "ショック", "shock", "n", "{売|う}り{切|き}れでショックでした", "I was gutted it was sold out."],
+["emo", "3", "テンション", "energy, mood (hype)", "n", "テンションが{上|あ}がります！", "I'm so hyped!"],
+["emo", "3", "ストレス{発散|はっさん}", "stress relief", "n", "カラオケはストレス{発散|はっさん}になります", "Karaoke is good stress relief."],
+["emo", "5", "すみません", "excuse me; sorry; thanks", "int", "すみません、{駅|えき}はどこですか", "Excuse me, where's the station?"],
+["emo", "5", "{楽|たの}しみ", "looking forward to", "n", "{旅行|りょこう}が{楽|たの}しみです", "I'm looking forward to the trip."],
+["emo", "5", "{大好|だいす}き", "love (a thing)", "ana", "{日本|にほん}が{大好|だいす}きです", "I love Japan."],
+["emo", "4", "{困|こま}る", "to be in trouble", "v1", "{困|こま}っています", "I'm in a bit of trouble."],
+["emo", "4", "{驚|おどろ}く", "to be surprised", "v1", "{安|やす}さに{驚|おどろ}きました", "I was surprised how cheap it was."],
+["emo", "4", "{怒|おこ}る", "to get angry", "v1", "{怒|おこ}らないでください", "Please don't be angry."],
+["emo", "4", "{泣|な}く", "to cry", "v1", "{映画|えいが}で{泣|な}きました", "I cried at the movie."],
+["emo", "4", "{笑|わら}う", "to laugh", "v1", "みんな{笑|わら}っていました", "Everyone was laughing."],
+["emo", "3", "{退屈|たいくつ}", "bored", "ana", "{退屈|たいくつ}な{会議|かいぎ}", "A boring meeting"],
+["emo", "3", "{落|お}ち{込|こ}む", "to feel down", "v1", "{少|すこ}し{落|お}ち{込|こ}んでいます", "I'm feeling a bit down."],
+["emo", "3", "{気|き}まずい", "awkward", "ai", "{気|き}まずい{雰囲気|ふんいき}", "An awkward atmosphere"],
+["emo", "3", "{照|て}れる", "to get bashful", "v2", "{褒|ほ}められて{照|て}れました", "I got shy when complimented."],
+["emo", "2", "{感激|かんげき}", "deeply moved", "vn", "{本物|ほんもの}に{会|あ}えて{感激|かんげき}しました", "I was thrilled to meet them in person."],
+["emo", "2", "もどかしい", "frustrating (can't express)", "ai", "{言|い}いたいことが{言|い}えなくてもどかしい", "It's frustrating not being able to say what I mean."],
+["emo", "2", "{虚|むな}しい", "empty, futile", "ai", "{虚|むな}しい{気持|きも}ち", "An empty feeling"],
+["emo", "1", "{感慨深|かんがいぶか}い", "deeply moving (reflective)", "ai", "{十年|じゅうねん}ぶりの{日本|にほん}は{感慨深|かんがいぶか}いです", "Japan after ten years is very moving."],
 ["anime", "5", "{映画|えいが}", "movie", "n", "{映画|えいが}を{見|み}に{行|い}きましょう", "Let's go see a movie."],
 ["anime", "5", "{歌|うた}", "song", "n", "この{歌|うた}、{知|し}っていますか", "Do you know this song?"],
 ["anime", "4", "{主人公|しゅじんこう}", "main character", "n", "{主人公|しゅじんこう}が{強|つよ}すぎます", "The protagonist is too strong."],
@@ -1250,6 +1686,27 @@ const VOC=[
 ["anime", "3", "エモい", "emotional, nostalgic (slang)", "ai", "この{景色|けしき}、エモい", "This view hits different."],
 ["anime", "2", "{尊|とうと}い", "precious (fan slang: too good)", "ai", "この{二人|ふたり}、{尊|とうと}い…", "These two are just too precious…"],
 ["anime", "2", "{中二病|ちゅうにびょう}", "'eighth-grader syndrome' (edgy fantasies)", "n", "{中二病|ちゅうにびょう}っぽいセリフ", "A very edgy, chuunibyou line"],
+["anime", "4", "アニメ", "anime", "n", "{好|す}きなアニメは{何|なん}ですか", "What's your favourite anime?"],
+["anime", "3", "コスプレ", "cosplay", "vn", "イベントでコスプレしました", "I cosplayed at an event."],
+["anime", "3", "フィギュア", "figure (collectible)", "n", "このフィギュアはいくらですか", "How much is this figure?"],
+["anime", "3", "オープニング", "opening (theme song)", "n", "オープニングの{曲|きょく}が{好|す}きです", "I like the opening song."],
+["anime", "3", "エンディング", "ending (theme song)", "n", "エンディングで{泣|な}きました", "I cried at the ending."],
+["anime", "3", "キャラ", "character", "n", "{推|お}しキャラは{誰|だれ}ですか", "Who's your favourite character?"],
+["anime", "5", "{漫画|まんが}{家|か}", "manga artist", "n", "{好|す}きな{漫画家|まんがか}は{誰|だれ}ですか", "Who's your favourite manga artist?"],
+["anime", "4", "{続|つづ}き", "continuation, sequel", "n", "{続|つづ}きが{気|き}になる", "I need to know what happens next."],
+["anime", "4", "{字幕|じまく}", "subtitles", "n", "{字幕|じまく}なしで{見|み}たいです", "I want to watch without subtitles."],
+["anime", "4", "{吹|ふ}き{替|か}え", "dub", "n", "{吹|ふ}き{替|か}え{版|ばん}", "Dubbed version"],
+["anime", "3", "{新作|しんさく}", "new work/season", "n", "{新作|しんさく}が{発表|はっぴょう}されました", "A new season was announced."],
+["anime", "3", "{再放送|さいほうそう}", "rerun", "n", "{再放送|さいほうそう}を{見|み}ました", "I watched the rerun."],
+["anime", "3", "{配信|はいしん}", "streaming", "vn", "{配信|はいしん}で{見|み}られます", "You can stream it."],
+["anime", "3", "{録画|ろくが}", "recording (TV)", "vn", "{録画|ろくが}しておきます", "I'll record it."],
+["anime", "3", "オタク", "otaku, superfan", "n", "アニメオタクです", "I'm an anime otaku."],
+["anime", "3", "{神|かみ}", "god-tier (slang)", "n", "この{作画|さくが}は{神|かみ}", "This animation is god-tier."],
+["anime", "3", "{作画|さくが}", "animation quality", "n", "{作画|さくが}がきれい", "The animation looks great."],
+["anime", "2", "{名言|めいげん}", "famous line", "n", "この{名言|めいげん}が{好|す}き", "I love this famous line."],
+["anime", "2", "{黒幕|くろまく}", "mastermind", "n", "{黒幕|くろまく}は{誰|だれ}だ？", "Who's the mastermind?"],
+["anime", "2", "{覚醒|かくせい}", "awakening (power-up)", "vn", "{主人公|しゅじんこう}が{覚醒|かくせい}した", "The protagonist awakened."],
+["anime", "1", "{勧善懲悪|かんぜんちょうあく}", "good triumphing over evil", "n", "{勧善懲悪|かんぜんちょうあく}の{物語|ものがたり}", "A story where good beats evil"],
 ["hobby", "5", "{趣味|しゅみ}", "hobby", "n", "{趣味|しゅみ}は{何|なん}ですか", "What are your hobbies?"],
 ["hobby", "5", "{写真|しゃしん}", "photo", "n", "{写真|しゃしん}を{撮|と}ってもいいですか", "May I take a photo?"],
 ["hobby", "5", "{旅行|りょこう}", "travel", "vn", "{旅行|りょこう}が{大好|だいす}きです", "I love travelling."],
@@ -1270,216 +1727,16 @@ const VOC=[
 ["hobby", "3", "グッズ", "merch", "n", "グッズ{売|う}り{場|ば}はどこですか", "Where's the merch stand?"],
 ["hobby", "3", "{予約|よやく}{特典|とくてん}", "pre-order bonus", "n", "{予約|よやく}{特典|とくてん}がもらえます", "You get a pre-order bonus."],
 ["hobby", "2", "{環境|かんきょう}", "the meta (in card games)", "n", "{今|いま}の{環境|かんきょう}は{何|なに}が{強|つよ}いですか", "What's strong in the current meta?"],
-["num", "5", "{四|よっ}つ", "four (things)", "num", "{四|よっ}つください", "Four, please."],
-["num", "5", "{五|いつ}つ", "five (things)", "num", "{五|いつ}つ{入|はい}っています", "There are five inside."],
-["num", "5", "{十|とお}", "ten (things)", "num", "{全部|ぜんぶ}で{十|とお}あります", "There are ten in all."],
-["num", "5", "〜{歳|さい}", "… years old", "ctr", "{三十歳|さんじゅっさい}です", "I'm thirty."],
-["num", "5", "〜{台|だい}", "counter for machines, cars", "ctr", "タクシーを{一台|いちだい}{呼|よ}んでください", "Please call a taxi."],
-["num", "4", "〜{匹|ひき}", "counter for small animals", "ctr", "{猫|ねこ}が{二匹|にひき}います", "There are two cats."],
-["num", "4", "〜{冊|さつ}", "counter for books", "ctr", "{漫画|まんが}を{三冊|さんさつ}{買|か}いました", "I bought three manga."],
-["num", "4", "〜{足|そく}", "counter for pairs of shoes / socks", "ctr", "{靴下|くつした}を{二足|にそく}", "Two pairs of socks"],
-["num", "4", "〜{軒|けん}", "counter for buildings, shops", "ctr", "{二軒目|にけんめ}に{行|い}きましょう", "Let's go to a second bar."],
-["num", "3", "〜{倍|ばい}", "… times as much", "ctr", "{値段|ねだん}が{二倍|にばい}になりました", "The price doubled."],
-["num", "3", "{割|わり}", "10 percent (in discounts)", "ctr", "{全品|ぜんぴん}{二割|にわり}{引|び}きです", "20% off everything."],
-["num", "3", "{約|やく}", "about, approximately", "pre", "{約|やく}{三十分|さんじゅっぷん}かかります", "It takes about 30 minutes."],
-["num", "3", "{合計|ごうけい}", "total", "n", "{合計|ごうけい}でいくらですか", "How much in total?"],
-["num", "2", "{偶数|ぐうすう}", "even number", "n", "{偶数|ぐうすう}の{日|ひ}は{休|やす}みです", "It's closed on even-numbered days."],
-["num", "2", "{桁|けた}", "digit, place (in a number)", "n", "{値段|ねだん}の{桁|けた}を{間違|まちが}えました", "I misread the number of digits in the price."],
-["time", "5", "{先週|せんしゅう}", "last week", "n", "{先週|せんしゅう}{着|つ}きました", "I arrived last week."],
-["time", "5", "{今晩|こんばん}", "tonight", "n", "{今晩|こんばん}{空|あ}いていますか", "Are you free tonight?"],
-["time", "5", "{毎朝|まいあさ}", "every morning", "n", "{毎朝|まいあさ}{散歩|さんぽ}します", "I go for a walk every morning."],
-["time", "5", "{時間|じかん}", "time; hours", "n", "{時間|じかん}がありません", "I don't have time."],
-["time", "5", "{誕生日|たんじょうび}", "birthday", "n", "{明日|あした}は{誕生日|たんじょうび}です", "Tomorrow is my birthday."],
-["time", "4", "{予定|よてい}", "plan, schedule", "n", "{明日|あした}の{予定|よてい}は？", "What are your plans tomorrow?"],
-["time", "4", "{途中|とちゅう}", "on the way, midway", "n", "{途中|とちゅう}で{降|お}ります", "I'll get off on the way."],
-["time", "4", "{久|ひさ}しぶり", "after a long time", "ana", "{久|ひさ}しぶりですね", "Long time no see."],
-["time", "3", "{開店|かいてん}", "opening (of a shop)", "vn", "{開店|かいてん}は{十時|じゅうじ}です", "It opens at ten."],
-["time", "3", "{閉店|へいてん}", "closing (of a shop)", "vn", "もうすぐ{閉店|へいてん}です", "We're closing soon."],
-["time", "3", "{定休日|ていきゅうび}", "regular closing day", "n", "{月曜|げつよう}は{定休日|ていきゅうび}です", "It's closed on Mondays."],
-["time", "3", "{年末年始|ねんまつねんし}", "New Year holidays", "n", "{年末年始|ねんまつねんし}は{休|やす}みです", "Closed over New Year."],
-["time", "2", "{期限|きげん}", "time limit, expiry", "n", "{賞味期限|しょうみきげん}を{確認|かくにん}します", "I'll check the best-before date."],
-["time", "2", "{直前|ちょくぜん}", "just before", "n", "{出発|しゅっぱつ}の{直前|ちょくぜん}に{気|き}づきました", "I noticed right before leaving."],
-["time", "1", "{刻一刻|こくいっこく}と", "moment by moment", "adv", "{時間|じかん}が{刻一刻|こくいっこく}と{迫|せま}っています", "Time is running out by the minute."],
-["people", "5", "{姉|あね}", "(my) older sister", "n", "{姉|あね}は{東京|とうきょう}に{住|す}んでいます", "My older sister lives in Tokyo."],
-["people", "5", "{兄|あに}", "(my) older brother", "n", "{兄|あに}と{来|き}ました", "I came with my older brother."],
-["people", "5", "{妹|いもうと}", "(my) younger sister", "n", "{妹|いもうと}にお{土産|みやげ}を{買|か}います", "I'm buying a souvenir for my younger sister."],
-["people", "5", "{弟|おとうと}", "(my) younger brother", "n", "{弟|おとうと}はゲームが{好|す}きです", "My younger brother loves games."],
-["people", "5", "{先生|せんせい}", "teacher; doctor", "n", "{先生|せんせい}に{聞|き}いてください", "Please ask the teacher/doctor."],
-["people", "4", "{近所|きんじょ}", "neighbourhood", "n", "{近所|きんじょ}のパン{屋|や}", "The bakery in the neighbourhood"],
-["people", "4", "{上司|じょうし}", "boss", "n", "{上司|じょうし}と{飲|の}みに{行|い}きます", "I'm going drinking with my boss."],
-["people", "4", "{同僚|どうりょう}", "coworker", "n", "{同僚|どうりょう}にお{土産|みやげ}を{配|くば}ります", "I hand out souvenirs to coworkers."],
-["people", "4", "{赤|あか}ちゃん", "baby", "n", "{赤|あか}ちゃんがいます", "There's a baby."],
-["people", "3", "{祖父母|そふぼ}", "grandparents", "n", "{祖父母|そふぼ}は{田舎|いなか}に{住|す}んでいます", "My grandparents live in the countryside."],
-["people", "3", "{親戚|しんせき}", "relatives", "n", "{親戚|しんせき}が{集|あつ}まります", "The relatives gather."],
-["people", "3", "{常連|じょうれん}", "regular customer", "n", "この{店|みせ}の{常連|じょうれん}です", "I'm a regular here."],
-["people", "2", "{恩人|おんじん}", "someone you owe a great debt to", "n", "{彼|かれ}は{私|わたし}の{恩人|おんじん}です", "I owe him a great deal."],
-["people", "2", "{幼馴染|おさななじみ}", "childhood friend", "n", "{幼馴染|おさななじみ}と{再会|さいかい}しました", "I met my childhood friend again."],
-["people", "1", "{世間|せけん}", "society, the public", "n", "{世間|せけん}の{目|め}を{気|き}にします", "They worry about what people think."],
-["body", "5", "{顔|かお}", "face", "n", "{顔|かお}を{洗|あら}います", "I wash my face."],
-["body", "5", "{耳|みみ}", "ear", "n", "{耳|みみ}が{痛|いた}いです", "My ear hurts."],
-["body", "5", "{体|からだ}", "body", "n", "{体|からだ}に{気|き}をつけてください", "Take care of yourself."],
-["body", "5", "{元気|げんき}", "healthy, energetic", "ana", "お{元気|げんき}ですか", "How are you?"],
-["body", "4", "{背中|せなか}", "back", "n", "{背中|せなか}が{痛|いた}いです", "My back hurts."],
-["body", "4", "{痛|いた}い", "painful, sore", "ai", "ここが{痛|いた}いです", "It hurts here."],
-["body", "4", "{眠|ねむ}い", "sleepy", "ai", "{今日|きょう}は{眠|ねむ}いです", "I'm sleepy today."],
-["body", "4", "{太|ふと}る", "to gain weight", "v1", "{日本|にほん}で{太|ふと}りました", "I gained weight in Japan."],
-["body", "3", "{下痢|げり}", "diarrhoea", "n", "{下痢|げり}の{薬|くすり}はありますか", "Do you have medicine for diarrhoea?"],
-["body", "3", "{便秘|べんぴ}", "constipation", "n", "{便秘|べんぴ}{気味|ぎみ}です", "I'm a bit constipated."],
-["body", "3", "{花粉症|かふんしょう}", "hay fever", "n", "{花粉症|かふんしょう}がひどいです", "My hay fever is bad."],
-["body", "3", "{虫刺|むしさ}され", "insect bite", "n", "{虫刺|むしさ}されの{薬|くすり}", "Insect-bite cream"],
-["body", "3", "{日焼|ひや}け", "sunburn, tan", "vn", "{日焼|ひや}けしました", "I got sunburnt."],
-["body", "2", "{処方箋|しょほうせん}", "prescription", "n", "{処方箋|しょほうせん}がないと{買|か}えません", "You can't buy it without a prescription."],
-["body", "1", "{倦怠感|けんたいかん}", "fatigue, lethargy", "n", "{倦怠感|けんたいかん}があります", "I feel sluggish."],
-["nature", "5", "{晴|は}れ", "sunny", "n", "{明日|あした}は{晴|は}れです", "It'll be sunny tomorrow."],
-["nature", "5", "{曇|くも}り", "cloudy", "n", "{今日|きょう}は{曇|くも}りです", "It's cloudy today."],
-["nature", "5", "{風|かぜ}", "wind", "n", "{風|かぜ}が{強|つよ}いです", "It's windy."],
-["nature", "5", "{春|はる}", "spring", "n", "{春|はる}は{桜|さくら}がきれいです", "Cherry blossoms are pretty in spring."],
-["nature", "5", "{夏|なつ}", "summer", "n", "{日本|にほん}の{夏|なつ}は{暑|あつ}いです", "Japanese summers are hot."],
-["nature", "5", "{秋|あき}", "autumn", "n", "{秋|あき}に{京都|きょうと}へ{行|い}きたいです", "I want to go to Kyoto in autumn."],
-["nature", "5", "{冬|ふゆ}", "winter", "n", "{冬|ふゆ}はスキーをします", "I ski in winter."],
-["nature", "4", "{黄色|きいろ}", "yellow", "n", "{黄色|きいろ}い{線|せん}の{内側|うちがわ}", "Behind the yellow line"],
-["nature", "4", "{茶色|ちゃいろ}", "brown", "n", "{茶色|ちゃいろ}のかばん", "A brown bag"],
-["nature", "4", "{景色|けしき}", "scenery", "n", "{景色|けしき}がきれいですね", "What beautiful scenery."],
-["nature", "3", "{夕焼|ゆうや}け", "sunset glow", "n", "{夕焼|ゆうや}けがきれいです", "The sunset is lovely."],
-["nature", "3", "{猛暑|もうしょ}", "heatwave", "n", "{今年|ことし}は{猛暑|もうしょ}です", "It's a scorching summer this year."],
-["nature", "3", "{熱中症|ねっちゅうしょう}", "heatstroke", "n", "{熱中症|ねっちゅうしょう}に{気|き}をつけて", "Watch out for heatstroke."],
-["nature", "2", "{警報|けいほう}", "(weather) warning", "n", "{大雨|おおあめ}{警報|けいほう}が{出|で}ています", "There's a heavy-rain warning."],
-["nature", "1", "{津波|つなみ}", "tsunami", "n", "{津波|つなみ}の{心配|しんぱい}はありません", "There's no tsunami risk."],
-["town", "5", "{図書館|としょかん}", "library", "n", "{図書館|としょかん}で{勉強|べんきょう}します", "I study at the library."],
-["town", "5", "{学校|がっこう}", "school", "n", "{学校|がっこう}の{近|ちか}くです", "It's near the school."],
-["town", "5", "{前|まえ}", "in front of; before", "n", "{駅|えき}の{前|まえ}で{待|ま}ちます", "I'll wait in front of the station."],
-["town", "5", "{後|うし}ろ", "behind", "n", "{後|うし}ろに{並|なら}んでください", "Please line up behind."],
-["town", "5", "{隣|となり}", "next to", "n", "コンビニの{隣|となり}です", "It's next to the konbini."],
-["town", "4", "{橋|はし}", "bridge", "n", "{橋|はし}を{渡|わた}ってください", "Cross the bridge."],
-["town", "4", "{建物|たてもの}", "building", "n", "{白|しろ}い{建物|たてもの}です", "It's the white building."],
-["town", "4", "{薬局|やっきょく}", "pharmacy", "n", "{薬局|やっきょく}はどこですか", "Where's a pharmacy?"],
-["town", "4", "{横断歩道|おうだんほどう}", "crosswalk", "n", "{横断歩道|おうだんほどう}を{渡|わた}ります", "I cross at the crosswalk."],
-["town", "3", "{地下|ちか}", "underground, basement", "n", "{地下|ちか}{一階|いっかい}にあります", "It's on the first basement floor."],
-["town", "3", "{繁華街|はんかがい}", "busy downtown area", "n", "{夜|よる}の{繁華街|はんかがい}", "The downtown area at night"],
-["town", "3", "{住宅街|じゅうたくがい}", "residential area", "n", "{静|しず}かな{住宅街|じゅうたくがい}", "A quiet residential area"],
-["town", "3", "{目印|めじるし}", "landmark", "n", "{目印|めじるし}は{赤|あか}い{看板|かんばん}です", "The landmark is a red sign."],
-["town", "2", "{郊外|こうがい}", "suburbs", "n", "{郊外|こうがい}に{住|す}んでいます", "I live in the suburbs."],
-["town", "1", "{界隈|かいわい}", "the neighbourhood around", "n", "この{界隈|かいわい}は{古本屋|ふるほんや}が{多|おお}い", "There are many second-hand bookshops around here."],
-["food", "5", "パン", "bread", "n", "{朝|あさ}はパンを{食|た}べます", "I have bread in the morning."],
-["food", "5", "{牛乳|ぎゅうにゅう}", "milk", "n", "{牛乳|ぎゅうにゅう}を{入|い}れますか", "Do you take milk?"],
-["food", "5", "{塩|しお}", "salt", "n", "{塩|しお}で{食|た}べてください", "Please eat it with salt."],
-["food", "5", "{美味|おい}しい", "delicious", "ai", "とても{美味|おい}しいです", "It's very good."],
-["food", "4", "{苦|にが}い", "bitter", "ai", "このコーヒーは{苦|にが}いです", "This coffee is bitter."],
-["food", "4", "{酸|す}っぱい", "sour", "ai", "{梅干|うめぼ}しは{酸|す}っぱいです", "Pickled plums are sour."],
-["food", "4", "{弁当|べんとう}", "boxed lunch", "n", "{駅弁|えきべん}を{買|か}いましょう", "Let's buy a station bento."],
-["food", "4", "{麺|めん}", "noodles", "n", "{麺|めん}が{好|す}きです", "I love noodles."],
-["food", "3", "{薄味|うすあじ}", "lightly seasoned", "n", "{京都|きょうと}は{薄味|うすあじ}です", "Kyoto food is lightly seasoned."],
-["food", "3", "{食感|しょっかん}", "texture", "n", "{面白|おもしろ}い{食感|しょっかん}ですね", "Interesting texture."],
-["food", "3", "{旬|しゅん}", "in season", "n", "{今|いま}が{旬|しゅん}です", "It's in season now."],
-["food", "3", "{名物|めいぶつ}", "local speciality", "n", "ここの{名物|めいぶつ}は{何|なん}ですか", "What's the local speciality here?"],
-["food", "2", "{絶品|ぜっぴん}", "superb (dish)", "n", "このプリンは{絶品|ぜっぴん}です", "This pudding is superb."],
-["food", "2", "{香|こう}ばしい", "fragrant, toasty", "ai", "{香|こう}ばしい{香|かお}り", "A toasty aroma"],
-["food", "1", "{舌鼓|したつづみ}を{打|う}つ", "to smack your lips (enjoy food)", "v1", "{郷土料理|きょうどりょうり}に{舌鼓|したつづみ}を{打|う}ちました", "We savoured the local cuisine."],
-["transport", "5", "{車|くるま}", "car", "n", "{車|くるま}で{行|い}きます", "I'll go by car."],
-["transport", "5", "{自転車|じてんしゃ}", "bicycle", "n", "{自転車|じてんしゃ}を{借|か}りたいです", "I'd like to rent a bike."],
-["transport", "5", "{歩|ある}く", "to walk", "v1", "{駅|えき}まで{歩|ある}きます", "I'll walk to the station."],
-["transport", "5", "{乗|の}る", "to ride, get on", "v1", "{次|つぎ}の{電車|でんしゃ}に{乗|の}ります", "I'll take the next train."],
-["transport", "5", "{降|お}りる", "to get off", "v2", "{次|つぎ}で{降|お}ります", "I'm getting off at the next stop."],
-["transport", "4", "{運転|うんてん}", "driving", "vn", "{日本|にほん}で{運転|うんてん}できますか", "Can I drive in Japan?"],
-["transport", "4", "{駐車場|ちゅうしゃじょう}", "parking lot", "n", "{駐車場|ちゅうしゃじょう}はありますか", "Is there parking?"],
-["transport", "4", "{時刻表|じこくひょう}", "timetable", "n", "{時刻表|じこくひょう}を{見|み}ます", "I'll check the timetable."],
-["transport", "3", "{始発|しはつ}", "first train", "n", "{始発|しはつ}で{帰|かえ}ります", "I'll go home on the first train."],
-["transport", "3", "{快速|かいそく}", "rapid train", "n", "{快速|かいそく}は{速|はや}いです", "The rapid is faster."],
-["transport", "3", "{渋滞|じゅうたい}", "traffic jam", "n", "{道|みち}が{渋滞|じゅうたい}しています", "The roads are jammed."],
-["transport", "3", "{車両|しゃりょう}", "train car", "n", "{女性専用|じょせいせんよう}{車両|しゃりょう}", "Women-only car"],
-["transport", "2", "{経由|けいゆ}", "via", "n", "{名古屋|なごや}{経由|けいゆ}で{行|い}きます", "I'll go via Nagoya."],
-["transport", "2", "{振替輸送|ふりかえゆそう}", "alternative transport (during disruption)", "n", "{振替輸送|ふりかえゆそう}を{行|おこな}っています", "Alternative transport is running."],
-["transport", "1", "{見合|みあ}わせ", "suspension (of service)", "n", "{運転|うんてん}を{見合|みあ}わせています", "Service is suspended."],
-["money", "5", "レジ", "cash register, checkout", "n", "レジはどこですか", "Where's the checkout?"],
-["money", "5", "いくら", "how much", "n", "これはいくらですか", "How much is this?"],
-["money", "5", "{売|う}る", "to sell", "v1", "どこで{売|う}っていますか", "Where do they sell it?"],
-["money", "4", "{払|はら}う", "to pay", "v1", "カードで{払|はら}います", "I'll pay by card."],
-["money", "4", "{領収書|りょうしゅうしょ}", "receipt (formal)", "n", "{領収書|りょうしゅうしょ}をください", "A receipt, please."],
-["money", "4", "{返品|へんぴん}", "return (an item)", "vn", "{返品|へんぴん}できますか", "Can I return this?"],
-["money", "4", "{取|と}り{替|か}える", "to swap (for another)", "v2", "サイズを{取|と}り{替|か}えられますか", "Can I swap the size?"],
-["money", "3", "{在庫|ざいこ}", "stock", "n", "{在庫|ざいこ}はありますか", "Do you have it in stock?"],
-["money", "3", "{手数料|てすうりょう}", "fee, commission", "n", "{手数料|てすうりょう}はかかりますか", "Is there a fee?"],
-["money", "3", "{値下|ねさ}げ", "price cut", "vn", "{値下|ねさ}げしています", "It's been marked down."],
-["money", "3", "{半額|はんがく}", "half price", "n", "{夜|よる}は{半額|はんがく}になります", "It's half price in the evening."],
-["money", "3", "{福袋|ふくぶくろ}", "lucky bag", "n", "{正月|しょうがつ}に{福袋|ふくぶくろ}を{買|か}いました", "I bought a lucky bag at New Year."],
-["money", "2", "{物価|ぶっか}", "cost of living", "n", "{東京|とうきょう}は{物価|ぶっか}が{高|たか}いです", "Tokyo is expensive to live in."],
-["money", "2", "{円安|えんやす}", "weak yen", "n", "{円安|えんやす}で{買|か}い{物|もの}が{安|やす}いです", "Shopping's cheap with the weak yen."],
-["money", "1", "{散財|さんざい}", "splurging", "vn", "{旅行|りょこう}で{散財|さんざい}しました", "I splurged on the trip."],
-["verbs", "5", "{読|よ}む", "to read", "v1", "{漫画|まんが}を{読|よ}みます", "I read manga."],
-["verbs", "5", "{書|か}く", "to write", "v1", "ここに{名前|なまえ}を{書|か}いてください", "Please write your name here."],
-["verbs", "5", "{寝|ね}る", "to sleep", "v2", "{早|はや}く{寝|ね}ます", "I'll go to bed early."],
-["verbs", "5", "{起|お}きる", "to wake up", "v2", "{六時|ろくじ}に{起|お}きました", "I woke up at six."],
-["verbs", "5", "{教|おし}える", "to teach, tell", "v2", "{道|みち}を{教|おし}えてください", "Please tell me the way."],
-["verbs", "5", "{入|はい}る", "to enter", "v1", "{入|はい}ってもいいですか", "May I come in?"],
-["verbs", "4", "{届|とど}く", "to arrive (delivery)", "v1", "{荷物|にもつ}が{届|とど}きました", "The package arrived."],
-["verbs", "4", "{手伝|てつだ}う", "to help", "v1", "{手伝|てつだ}いましょうか", "Shall I help?"],
-["verbs", "4", "{泊|と}まる", "to stay overnight", "v1", "{旅館|りょかん}に{泊|と}まります", "I'm staying at a ryokan."],
-["verbs", "3", "{迷|まよ}う", "to get lost; to hesitate", "v1", "どれにするか{迷|まよ}っています", "I can't decide which."],
-["verbs", "3", "{諦|あきら}める", "to give up", "v2", "{諦|あきら}めないで", "Don't give up."],
-["verbs", "3", "{比|くら}べる", "to compare", "v2", "{値段|ねだん}を{比|くら}べます", "I'll compare prices."],
-["verbs", "2", "{見逃|みのが}す", "to miss (seeing)", "v1", "{最終回|さいしゅうかい}を{見逃|みのが}しました", "I missed the finale."],
-["verbs", "2", "{振|ふ}り{込|こ}む", "to transfer (money)", "v1", "{銀行|ぎんこう}に{振|ふ}り{込|こ}みます", "I'll transfer it to the bank."],
-["verbs", "1", "{賄|まかな}う", "to cover (costs), manage", "v1", "バイト{代|だい}で{旅費|りょひ}を{賄|まかな}います", "I cover travel costs with part-time pay."],
-["adj", "5", "{暑|あつ}い", "hot (weather)", "ai", "{今日|きょう}は{暑|あつ}いです", "It's hot today."],
-["adj", "5", "{寒|さむ}い", "cold (weather)", "ai", "{外|そと}は{寒|さむ}いです", "It's cold outside."],
-["adj", "5", "{難|むずか}しい", "difficult", "ai", "{漢字|かんじ}は{難|むずか}しいです", "Kanji are hard."],
-["adj", "5", "{簡単|かんたん}", "easy", "ana", "{簡単|かんたん}な{日本語|にほんご}でお{願|ねが}いします", "In simple Japanese, please."],
-["adj", "5", "{面白|おもしろ}い", "interesting, funny", "ai", "この{番組|ばんぐみ}は{面白|おもしろ}いです", "This show is funny."],
-["adj", "4", "{賑|にぎ}やか", "lively", "ana", "{賑|にぎ}やかな{町|まち}ですね", "It's a lively town."],
-["adj", "4", "{丁寧|ていねい}", "polite, careful", "ana", "{丁寧|ていねい}に{説明|せつめい}してくれました", "They explained carefully."],
-["adj", "4", "{汚|きたな}い", "dirty", "ai", "{部屋|へや}が{汚|きたな}いです", "The room is dirty."],
-["adj", "3", "{適当|てきとう}", "suitable; careless", "ana", "{適当|てきとう}でいいよ", "Whatever's fine."],
-["adj", "3", "{贅沢|ぜいたく}", "luxurious", "ana", "{贅沢|ぜいたく}な{時間|じかん}でした", "It was a luxurious time."],
-["adj", "3", "{地味|じみ}", "plain, low-key", "ana", "{地味|じみ}な{色|いろ}が{好|す}きです", "I like subdued colours."],
-["adj", "3", "{派手|はで}", "flashy", "ana", "{派手|はで}なシャツですね", "That's a flashy shirt."],
-["adj", "2", "{心地|ここち}よい", "pleasant, comfortable", "ai", "{心地|ここち}よい{風|かぜ}", "A pleasant breeze"],
-["adj", "2", "{厳|きび}しい", "strict, harsh", "ai", "{規則|きそく}が{厳|きび}しいです", "The rules are strict."],
-["adj", "1", "{趣|おもむき}がある", "tasteful, full of character", "v1", "{趣|おもむき}がある{町並|まちな}み", "A street with real character"],
-["adv", "5", "すぐ", "right away", "adv", "すぐ{行|い}きます", "I'll go right away."],
-["adv", "5", "{少|すこ}し", "a little", "adv", "{少|すこ}し{待|ま}ってください", "Please wait a little."],
-["adv", "5", "{全部|ぜんぶ}", "all", "n", "{全部|ぜんぶ}でいくらですか", "How much for everything?"],
-["adv", "5", "それから", "and then", "conj", "それから{京都|きょうと}に{行|い}きました", "Then I went to Kyoto."],
-["adv", "4", "{特|とく}に", "especially", "adv", "{特|とく}にないです", "Nothing in particular."],
-["adv", "4", "{必|かなら}ず", "without fail", "adv", "{必|かなら}ず{連絡|れんらく}します", "I'll definitely contact you."],
-["adv", "4", "ちゃんと", "properly", "adv", "ちゃんと{寝|ね}てください", "Get proper sleep."],
-["adv", "4", "なかなか", "quite; (not) easily", "adv", "なかなか{来|こ}ないですね", "It's taking a while to come."],
-["adv", "3", "わざわざ", "going to the trouble", "adv", "わざわざありがとうございます", "Thank you for going out of your way."],
-["adv", "3", "さすがに", "as you'd expect, even so", "adv", "さすがに{疲|つか}れました", "Unsurprisingly, I'm tired."],
-["adv", "3", "ところで", "by the way", "conj", "ところで、{明日|あした}は{暇|ひま}？", "By the way, are you free tomorrow?"],
-["adv", "3", "むしろ", "rather", "adv", "むしろ{安|やす}いと{思|おも}います", "If anything, I think it's cheap."],
-["adv", "2", "いよいよ", "at last", "adv", "いよいよ{明日|あした}{出発|しゅっぱつ}です", "We finally leave tomorrow."],
-["adv", "2", "あいにく", "unfortunately", "adv", "あいにく{満席|まんせき}です", "Unfortunately we're full."],
-["adv", "1", "{概|がい}して", "generally", "adv", "{概|がい}して{親切|しんせつ}な{人|ひと}が{多|おお}い", "People are generally kind."],
-["emo", "5", "{楽|たの}しみ", "looking forward to", "n", "{旅行|りょこう}が{楽|たの}しみです", "I'm looking forward to the trip."],
-["emo", "5", "{大好|だいす}き", "love (a thing)", "ana", "{日本|にほん}が{大好|だいす}きです", "I love Japan."],
-["emo", "4", "{困|こま}る", "to be in trouble", "v1", "{困|こま}っています", "I'm in a bit of trouble."],
-["emo", "4", "{驚|おどろ}く", "to be surprised", "v1", "{安|やす}さに{驚|おどろ}きました", "I was surprised how cheap it was."],
-["emo", "4", "{怒|おこ}る", "to get angry", "v1", "{怒|おこ}らないでください", "Please don't be angry."],
-["emo", "4", "{泣|な}く", "to cry", "v1", "{映画|えいが}で{泣|な}きました", "I cried at the movie."],
-["emo", "4", "{笑|わら}う", "to laugh", "v1", "みんな{笑|わら}っていました", "Everyone was laughing."],
-["emo", "3", "{退屈|たいくつ}", "bored", "ana", "{退屈|たいくつ}な{会議|かいぎ}", "A boring meeting"],
-["emo", "3", "{落|お}ち{込|こ}む", "to feel down", "v1", "{少|すこ}し{落|お}ち{込|こ}んでいます", "I'm feeling a bit down."],
-["emo", "3", "{気|き}まずい", "awkward", "ai", "{気|き}まずい{雰囲気|ふんいき}", "An awkward atmosphere"],
-["emo", "3", "{照|て}れる", "to get bashful", "v2", "{褒|ほ}められて{照|て}れました", "I got shy when complimented."],
-["emo", "2", "{感激|かんげき}", "deeply moved", "vn", "{本物|ほんもの}に{会|あ}えて{感激|かんげき}しました", "I was thrilled to meet them in person."],
-["emo", "2", "もどかしい", "frustrating (can't express)", "ai", "{言|い}いたいことが{言|い}えなくてもどかしい", "It's frustrating not being able to say what I mean."],
-["emo", "2", "{虚|むな}しい", "empty, futile", "ai", "{虚|むな}しい{気持|きも}ち", "An empty feeling"],
-["emo", "1", "{感慨深|かんがいぶか}い", "deeply moving (reflective)", "ai", "{十年|じゅうねん}ぶりの{日本|にほん}は{感慨深|かんがいぶか}いです", "Japan after ten years is very moving."],
-["anime", "5", "{漫画|まんが}{家|か}", "manga artist", "n", "{好|す}きな{漫画家|まんがか}は{誰|だれ}ですか", "Who's your favourite manga artist?"],
-["anime", "4", "{続|つづ}き", "continuation, sequel", "n", "{続|つづ}きが{気|き}になる", "I need to know what happens next."],
-["anime", "4", "{字幕|じまく}", "subtitles", "n", "{字幕|じまく}なしで{見|み}たいです", "I want to watch without subtitles."],
-["anime", "4", "{吹|ふ}き{替|か}え", "dub", "n", "{吹|ふ}き{替|か}え{版|ばん}", "Dubbed version"],
-["anime", "3", "{新作|しんさく}", "new work/season", "n", "{新作|しんさく}が{発表|はっぴょう}されました", "A new season was announced."],
-["anime", "3", "{再放送|さいほうそう}", "rerun", "n", "{再放送|さいほうそう}を{見|み}ました", "I watched the rerun."],
-["anime", "3", "{配信|はいしん}", "streaming", "vn", "{配信|はいしん}で{見|み}られます", "You can stream it."],
-["anime", "3", "{録画|ろくが}", "recording (TV)", "vn", "{録画|ろくが}しておきます", "I'll record it."],
-["anime", "3", "オタク", "otaku, superfan", "n", "アニメオタクです", "I'm an anime otaku."],
-["anime", "3", "{神|かみ}", "god-tier (slang)", "n", "この{作画|さくが}は{神|かみ}", "This animation is god-tier."],
-["anime", "3", "{作画|さくが}", "animation quality", "n", "{作画|さくが}がきれい", "The animation looks great."],
-["anime", "2", "{名言|めいげん}", "famous line", "n", "この{名言|めいげん}が{好|す}き", "I love this famous line."],
-["anime", "2", "{黒幕|くろまく}", "mastermind", "n", "{黒幕|くろまく}は{誰|だれ}だ？", "Who's the mastermind?"],
-["anime", "2", "{覚醒|かくせい}", "awakening (power-up)", "vn", "{主人公|しゅじんこう}が{覚醒|かくせい}した", "The protagonist awakened."],
-["anime", "1", "{勧善懲悪|かんぜんちょうあく}", "good triumphing over evil", "n", "{勧善懲悪|かんぜんちょうあく}の{物語|ものがたり}", "A story where good beats evil"],
+["hobby", "2", "{美品|びひん}", "near mint", "n", "{美品|びひん}がいいです", "I'd like a near-mint one."],
+["hobby", "3", "{傷|きず}", "scratch, damage", "n", "{傷|きず}ありでも{大丈夫|だいじょうぶ}です", "Played condition is fine."],
+["hobby", "3", "{英語版|えいごばん}", "English version", "n", "{英語版|えいごばん}はありますか", "Do you have the English version?"],
+["hobby", "3", "ポケモンカード", "Pokémon cards (ポケカ for short)", "n", "ポケモンカードを{集|あつ}めています", "I collect Pokémon cards."],
+["hobby", "3", "プロモ", "promo card", "n", "プロモカードはもらえますか", "Do I get a promo card?"],
+["hobby", "4", "カラオケ", "karaoke", "n", "カラオケに{行|い}きませんか", "Want to go to karaoke?"],
+["hobby", "3", "ガチャ", "capsule toy; random draw", "n", "ガチャを{回|まわ}しました", "I did a gacha pull."],
+["hobby", "3", "パック", "pack (of cards)", "n", "パックを{五|ご}パックください", "Five packs, please."],
+["hobby", "3", "ボックス", "box (of packs)", "n", "ボックスはまだありますか", "Do you still have boxes?"],
+["hobby", "3", "レア", "rare (card)", "n", "レアが{出|で}ました！", "I pulled a rare!"],
 ["hobby", "5", "{音楽|おんがく}", "music", "n", "{音楽|おんがく}を{聞|き}くのが{好|す}きです", "I like listening to music."],
 ["hobby", "5", "{料理|りょうり}", "cooking", "vn", "{料理|りょうり}が{趣味|しゅみ}です", "Cooking is my hobby."],
 ["hobby", "5", "{散歩|さんぽ}", "a walk", "vn", "{公園|こうえん}を{散歩|さんぽ}しました", "I took a walk in the park."],
@@ -1515,6 +1772,12 @@ const VOC=[
 ["home", "3", "{文房具|ぶんぼうぐ}", "stationery", "n", "{日本|にほん}の{文房具|ぶんぼうぐ}は{人気|にんき}です", "Japanese stationery is popular."],
 ["home", "2", "{有給|ゆうきゅう}", "paid leave", "n", "{有給|ゆうきゅう}を{取|と}って{旅行|りょこう}します", "I'm taking paid leave to travel."],
 ["home", "1", "{稟議|りんぎ}", "formal approval process", "n", "{稟議|りんぎ}が{通|とお}りました", "The proposal got approved."],
+["home", "4", "アパート", "apartment (small, low-rise)", "n", "{駅|えき}の{近|ちか}くのアパートに{住|す}んでいます", "I live in an apartment near the station."],
+["home", "3", "マンション", "condo, apartment building", "n", "マンションの{十階|じゅっかい}です", "It's on the 10th floor of the apartment building."],
+["home", "3", "アルバイト", "part-time job (from German Arbeit)", "vn", "{大学|だいがく}のときアルバイトをしていました", "I had a part-time job in college."],
+["home", "4", "エアコン", "air conditioner", "n", "エアコンをつけてもいいですか", "May I turn on the AC?"],
+["home", "4", "パソコン", "computer (PC)", "n", "パソコンで{仕事|しごと}をします", "I work on a computer."],
+["home", "3", "オフィス", "office", "n", "オフィスは{渋谷|しぶや}にあります", "The office is in Shibuya."],
 ["clothes", "5", "{服|ふく}", "clothes", "n", "{服|ふく}を{買|か}いに{行|い}きます", "I'm going clothes shopping."],
 ["clothes", "5", "{靴|くつ}", "shoes", "n", "{靴|くつ}を{脱|ぬ}いでください", "Please take off your shoes."],
 ["clothes", "5", "{帽子|ぼうし}", "hat", "n", "{帽子|ぼうし}をかぶります", "I put on a hat."],
@@ -1535,6 +1798,23 @@ const VOC=[
 ["clothes", "2", "{乾燥肌|かんそうはだ}", "dry skin", "n", "{乾燥肌|かんそうはだ}{用|よう}のクリーム", "Cream for dry skin"],
 ["clothes", "2", "{着物|きもの}レンタル", "kimono rental", "n", "{着物|きもの}レンタルで{京都|きょうと}を{歩|ある}きます", "We'll walk Kyoto in rented kimono."],
 ["clothes", "1", "{粋|いき}", "stylish, chic (Edo style)", "ana", "{粋|いき}な{着|き}こなし", "A chic way of wearing it"],
+["clothes", "3", "カット", "haircut", "vn", "カットでお{願|ねが}いします", "A cut, please."],
+["clothes", "3", "カラー", "hair color; color", "n", "カットとカラーでお{願|ねが}いします", "A cut and color, please."],
+["clothes", "2", "{毛先|けさき}", "ends (of hair)", "n", "{毛先|けさき}だけ{切|き}ってください", "Just trim the ends, please."],
+["clothes", "2", "{整|ととの}える", "to tidy up, trim", "v2", "{毛先|けさき}を{整|ととの}えるくらいでお{願|ねが}いします", "Just tidy the ends, please."],
+["clothes", "3", "{前髪|まえがみ}", "bangs", "n", "{前髪|まえがみ}を{作|つく}りたいです", "I'd like bangs."],
+["clothes", "3", "{長|なが}さ", "length", "n", "この{長|なが}さでお{願|ねが}いします", "This length, please."],
+["clothes", "2", "{全体的|ぜんたいてき}", "overall", "ana", "{全体的|ぜんたいてき}に{短|みじか}くしてください", "Short all over, please."],
+["clothes", "3", "{量|りょう}", "amount, volume", "n", "{量|りょう}を{減|へ}らしてください", "Please thin it out."],
+["clothes", "2", "レイヤー", "layers (haircut)", "n", "レイヤーを{入|い}れてください", "Please add layers."],
+["clothes", "3", "シャンプー", "shampoo", "vn", "シャンプーもお{願|ねが}いします", "Shampoo too, please."],
+["clothes", "3", "ワックス", "hair wax", "n", "ワックスなしで{大丈夫|だいじょうぶ}です", "No wax, thanks."],
+["clothes", "4", "Tシャツ", "T-shirt", "n", "このTシャツのMはありますか", "Do you have this T-shirt in medium?"],
+["clothes", "3", "ジーンズ", "jeans", "n", "ジーンズを{試着|しちゃく}したいです", "I'd like to try on the jeans."],
+["clothes", "3", "スカート", "skirt", "n", "{短|みじか}いスカートです", "It's a short skirt."],
+["clothes", "3", "ワンピース", "dress (one-piece)", "n", "このワンピース、かわいいですね", "This dress is cute."],
+["clothes", "3", "メイク", "makeup", "vn", "メイクを{直|なお}してきます", "I'll go fix my makeup."],
+["clothes", "3", "ファッション", "fashion", "n", "{原宿|はらじゅく}のファッションが{好|す}きです", "I like Harajuku fashion."],
 ["onsen", "5", "お{風呂|ふろ}", "bath", "n", "お{風呂|ふろ}に{入|はい}ります", "I take a bath."],
 ["onsen", "5", "お{祭|まつ}り", "festival", "n", "{夏|なつ}のお{祭|まつ}りに{行|い}きます", "I'm going to a summer festival."],
 ["onsen", "4", "{温泉|おんせん}", "hot spring", "n", "{温泉|おんせん}に{入|はい}りたいです", "I want to soak in a hot spring."],
@@ -1555,6 +1835,22 @@ const VOC=[
 ["onsen", "2", "{源泉|げんせん}かけ{流|なが}し", "pure, free-flowing spring water", "n", "{源泉|げんせん}かけ{流|なが}しの{温泉|おんせん}", "A hot spring with pure source water"],
 ["onsen", "2", "{参道|さんどう}", "approach to a shrine", "n", "{参道|さんどう}にお{店|みせ}が{並|なら}んでいます", "Shops line the shrine approach."],
 ["onsen", "1", "{侘|わ}び{寂|さ}び", "beauty in simplicity and age", "n", "{侘|わ}び{寂|さ}びを{感|かん}じる{庭|にわ}", "A garden with a sense of wabi-sabi"],
+["onsen", "3", "チェックイン", "check-in", "vn", "チェックインは{何時|なんじ}からですか", "What time is check-in?"],
+["onsen", "3", "チェックアウト", "checkout", "vn", "チェックアウトお{願|ねが}いします", "Check-out, please."],
+["onsen", "2", "レイトチェックアウト", "late checkout", "n", "レイトチェックアウトはできますか", "Can I check out late?"],
+["onsen", "3", "{禁煙|きんえん}", "non-smoking", "n", "{禁煙|きんえん}の{部屋|へや}はありますか", "Do you have a non-smoking room?"],
+["onsen", "3", "ツイン", "twin room", "n", "ツインの{部屋|へや}でお{願|ねが}いします", "A twin room, please."],
+["onsen", "3", "ダブル", "double (room)", "n", "ダブルの{部屋|へや}は{空|あ}いていますか", "Is a double room available?"],
+["onsen", "2", "{和室|わしつ}", "Japanese-style room", "n", "{和室|わしつ}に{泊|と}まりたいです", "I'd like to stay in a Japanese-style room."],
+["onsen", "5", "タオル", "towel", "n", "タオルを{追加|ついか}でもらえますか", "Could I get an extra towel?"],
+["onsen", "3", "{枕|まくら}", "pillow", "n", "{枕|まくら}をもう{一|ひと}つもらえますか", "Could I get another pillow?"],
+["onsen", "3", "{毛布|もうふ}", "blanket", "n", "{毛布|もうふ}が{欲|ほ}しいです", "I'd like a blanket."],
+["onsen", "4", "{歯|は}ブラシ", "toothbrush", "n", "{歯|は}ブラシはありますか", "Do you have toothbrushes?"],
+["onsen", "3", "{朝食|ちょうしょく}", "breakfast", "n", "{朝食|ちょうしょく}は{何時|なんじ}からですか", "What time does breakfast start?"],
+["onsen", "3", "フロント", "front desk", "n", "フロントに{電話|でんわ}してください", "Please call the front desk."],
+["onsen", "3", "ロビー", "lobby", "n", "ロビーで{待|ま}っています", "I'll wait in the lobby."],
+["onsen", "3", "スリッパ", "slippers", "n", "ここでスリッパを{脱|ぬ}いでください", "Please take off your slippers here."],
+["onsen", "3", "ボディソープ", "body wash", "n", "ボディソープはどれですか", "Which one is the body wash?"],
 ["tech", "5", "{電話|でんわ}", "phone, call", "vn", "{後|あと}で{電話|でんわ}します", "I'll call you later."],
 ["tech", "5", "{写真|しゃしん}を{撮|と}る", "to take a photo", "v1", "{写真|しゃしん}を{撮|と}ってもらえますか", "Could you take our photo?"],
 ["tech", "4", "{充電|じゅうでん}", "charging", "vn", "{充電|じゅうでん}できる{場所|ばしょ}はありますか", "Is there somewhere to charge?"],
@@ -1574,7 +1870,13 @@ const VOC=[
 ["tech", "2", "{通信量|つうしんりょう}", "data usage", "n", "{通信量|つうしんりょう}が{足|た}りません", "I'm out of data."],
 ["tech", "2", "{文字化|もじば}け", "garbled text", "vn", "メールが{文字化|もじば}けしています", "The email text is garbled."],
 ["tech", "2", "{不具合|ふぐあい}", "glitch, defect", "n", "アプリに{不具合|ふぐあい}があります", "The app has a glitch."],
-["tech", "1", "{脆弱性|ぜいじゃくせい}", "(security) vulnerability", "n", "{脆弱性|ぜいじゃくせい}が{見|み}つかりました", "A vulnerability was found."]
+["tech", "1", "{脆弱性|ぜいじゃくせい}", "(security) vulnerability", "n", "{脆弱性|ぜいじゃくせい}が{見|み}つかりました", "A vulnerability was found."],
+["tech", "3", "パスワード", "password", "n", "Wi-Fiのパスワードは{何|なん}ですか", "What's the Wi-Fi password?"],
+["tech", "4", "スマホ", "smartphone", "n", "スマホの{充電|じゅうでん}が{切|き}れました", "My phone died."],
+["tech", "3", "アプリ", "app", "n", "このアプリで{予約|よやく}できます", "You can book with this app."],
+["tech", "3", "ダウンロード", "download", "vn", "アプリをダウンロードしてください", "Please download the app."],
+["tech", "3", "バッテリー", "battery", "n", "バッテリーがもうすぐ{切|き}れます", "My battery's almost dead."],
+["tech", "3", "ログイン", "log in", "vn", "ログインできません", "I can't log in."]
 ];
 /* ---------- Tango (単語): vocabulary lists by category and JLPT level ---------- */
 const VID=v=>"v:"+plain(v[2]);
@@ -1584,7 +1886,7 @@ const vWords=l=>VOC.filter(v=>v[0]===l&&(!S.vLv||+v[1]===S.vLv));
 const lvBadge=n=>`<span class="jl n${n}">N${n}</span>`;
 function renderTango(){
  const V=$("#v-tango");
- V.innerHTML=`<h2>単語 Tango · word lists</h2><p class="mute small">${VOC.length} high-frequency words in ${Object.keys(VLIST).length} lists. Add words to your reviews, mark ones you know, or take a quick quiz. JLPT levels are estimates (there's no official list since 2010).</p>
+ V.innerHTML=`<h2>単語 Tango · word lists</h2><p class="mute small">${VOC.length} high-frequency words in ${VGROUPS.reduce((n,g)=>n+g[2].length,0)} lists. Add words to your reviews, mark ones you know, or take a quick quiz. JLPT levels are estimates (there's no official list since 2010).</p>
  <div class="row" style="margin:0 0 6px">${[0,5,4,3,2,1].map(n=>`<button class="obc${(S.vLv||0)===n?" on":""}" data-vlv="${n}" aria-pressed="${(S.vLv||0)===n}">${n?"N"+n:"All levels"}</button>`).join("")}</div>`+
  VGROUPS.map(g=>`<h3>${esc(g[1])}</h3><div class="vgrid">${g[2].map(([id,name])=>{const all=VOC.filter(v=>v[0]===id),ws=vWords(id);if(!ws.length)return"";
   const inR=ws.filter(v=>S.items[VID(v)]).length,kn=ws.filter(v=>S.vKnown[VID(v)]).length,sc=S.vq[id],lv=[5,4,3,2,1].map(n=>[n,all.filter(v=>+v[1]===n).length]).filter(x=>x[1]);
@@ -1763,15 +2065,16 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-ob]");if(!
 /* random full orders in reviews: unlocked once you have studied 3+ phrases in that place's theme */
 function orderPlaces(){return Object.keys(OB).filter(k=>Object.keys(S.items).filter(id=>ITEM[id]&&ITEM[id].tag===OB[k].tag).length>=3)}
 function orderCard(o){
- const it={id:"_order",tag:OB[o.pk].tag,jp:o.jp,en:o.en,cas:"",tb:"",ord:OB[o.pk].name};
- T.innerHTML=head("speak","Order this in Japanese")+`<span class="tag">🧩 ${esc(OB[o.pk].name)}</span><p class="prompt">${esc(o.en)}</p><p class="mute small">${o.pk==="konbini"?"You're at the register. Reply to the clerk with all of these.":"Say the whole order out loud, then type it. Include every option."}</p>${ansBox()}<div id="rev"></div></div></div>`;
+ const M=o.bk?BL[o.bk]:OB[o.pk];
+ const it={id:"_order",tag:M.tag,jp:o.jp,en:o.en,cas:"",tb:"",ord:o.bk?"":M.name,bld:o.bk?M.name:""};
+ T.innerHTML=head("speak",o.bk?"Say this in Japanese":"Order this in Japanese")+`<span class="tag">🧩 ${esc(M.name)}</span><p class="prompt">${esc(o.en)}</p><p class="mute small">${o.pk==="konbini"?"You're at the register. Reply to the clerk with all of these.":o.bk?"Say it all out loud, then type it. Include every part.":"Say the whole order out loud, then type it. Include every option."}</p>${ansBox()}<div id="rev"></div></div></div>`;
  const inp=$("#ai");inp.focus();romajiInput(inp);
  const done=res=>{const af=$("#af");if(af)af.remove();const idk=$("#idk");if(idk)idk.parentElement.remove();
   const again=res.v!=="correct";
   $("#rev").innerHTML=`<div class="verdict ${res.v}"><b>${{correct:"Correct",close:"Close",wrong:"Not yet"}[res.v]}</b>${res.you?"You typed: "+esc(res.you)+"<br>":""}${esc(res.fb||"")}${res.nat?"<br>Natural: "+esc(res.nat):""}</div><div class="jp" id="rj" style="margin-top:12px">${ruby(o.jp)}</div><div class="row" style="margin-top:4px"><button id="rp">▶ Play</button><button id="ra">Show readings</button></div>${again?'<p class="small mute" style="margin-top:14px">Say it out loud twice. This order comes back later in this session until you get it right.</p>':""}<div class="row"><button class="pri" id="nx">${again?"Got it, show me again later":"Next"}</button></div>`;
   seenK(o.jp);say(o.jp);$("#rp").onclick=()=>say(o.jp);$("#ra").onclick=()=>$("#rj").classList.toggle("allr");
   $("#nx").onclick=()=>{if(again)Q.splice(Math.min(Q.length,3+Math.floor(Math.random()*3)),0,{kind:"order",o});next()};$("#nx").focus()};
- $("#idk").onclick=()=>done({v:"wrong",fb:o.pk==="konbini"?"No problem. One short reply per thing the clerk asks.":"No problem. Build it in your head: item first, then each change + で."});
+ $("#idk").onclick=()=>done({v:"wrong",fb:o.bk?"No problem. Build it one short sentence at a time.":o.pk==="konbini"?"No problem. One short reply per thing the clerk asks.":"No problem. Build it in your head: item first, then each change + で."});
  $("#af").onsubmit=async e=>{e.preventDefault();
   if(justComposed(inp))return;if(S.romaji)inp.value=convert(inp.value,true);if(!norm(inp.value))return;
   $("#af").querySelector("button").disabled=true;$("#idk").disabled=true;
@@ -1782,6 +2085,332 @@ function orderCard(o){
   $("#sy").onclick=()=>done({v:"correct",fb:"Self-marked.",you:typed});$("#sn").onclick=()=>done({v:"close",fb:"Self-marked.",you:typed});
  };
 }
+
+/* ---------- sentence builders: reservations, trains, directions, taxi, hotel, pharmacy, haircut, TCG, self-intro ---------- */
+/* option: [chip label, jp, english sentence?]; group: {en, one?, req? (always one picked), wrap?:[jpPre,jpPost,enPre,enPost,enPreForOne?]}
+   a builder without compose joins one short sentence per group */
+const blCap=s=>s?s[0].toUpperCase()+s.slice(1):s,blList=a=>a.length<3?a.join(" and "):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+function blPart(g,xs){
+ if(!xs.length)return null;
+ if(g.wrap){const w=g.wrap;return [w[0]+xs.map(x=>x[1]).join("と")+w[1],((xs.length===1&&w[4])||w[2])+blList(xs.map(x=>x[0]))+w[3]]}
+ return xs.map(x=>[x[1],x[2]||blCap(x[0])+"."]);
+}
+function blJoin(parts){parts=parts.filter(Boolean);if(!parts.length)return null;
+ return {jp:parts.map(p=>p[0]).join("。")+"。",en:parts.map(p=>blCap(p[1])).join(" ")}}
+const blRest=(B,p,from)=>B.groups.map((g,gi)=>gi>=from?blPart(g,p(gi)):null).filter(Boolean).flatMap(x=>Array.isArray(x[0])?x:[x]);
+const STN=[["Tokyo","{東京|とうきょう}"],["Shinagawa","{品川|しながわ}"],["Nagoya","{名古屋|なごや}"],["Kyoto","{京都|きょうと}"],["Shin-Osaka","{新大阪|しんおおさか}"],["Hiroshima","{広島|ひろしま}"]];
+const BL={
+resv:{name:"Reservation",tag:"resv",
+ hint:"Date の time に、people で、seat を予約したいです. Extras go in their own short sentences. Phone or counter both work.",
+ groups:[
+  {en:"Date",one:1,o:[["today","{今日|きょう}"],["tomorrow","{明日|あした}"],["day after tomorrow","{明後日|あさって}","the day after tomorrow"],["this Saturday","{今週|こんしゅう}の{土曜日|どようび}"],["Dec 20","12{月|がつ}20{日|はつか}","on Dec 20"]]},
+  {en:"Time",one:1,o:[["6:00 pm","18{時|じ}"],["6:30 pm","18{時半|じはん}"],["7:00 pm","19{時|じ}"],["8:00 pm","20{時|じ}"]]},
+  {en:"People",one:1,o:[["1","1{名|めい}"],["2","2{名|めい}"],["3","3{名|めい}"],["4","4{名|めい}"]]},
+  {en:"Seat",one:1,o:[["counter","カウンター{席|せき}","counter seats"],["table","テーブル{席|せき}","a table"],["private room","{個室|こしつ}","a private room"]]},
+  {en:"Food",one:1,o:[["course menu","コースでお{願|ねが}いします","The set course, please."],["à la carte","{席|せき}だけの{予約|よやく}でお{願|ねが}いします","Just the table; we'll order from the menu."]]},
+  {en:"Requests",o:[["birthday","{誕生日|たんじょうび}のお{祝|いわ}いです","It's a birthday celebration."],["food allergy","{食物|しょくもつ}アレルギーがあります","I have a food allergy."],["English menu?","{英語|えいご}のメニューはありますか","Do you have an English menu?"],["kids OK?","{子|こ}ども{連|づ}れでも{大丈夫|だいじょうぶ}ですか","Is it OK to bring kids?"]]}],
+ compose(p){
+  const [d,t,n,s]=[0,1,2,3].map(i=>p(i)[0]),a=[];
+  if(t)a.push((d?d[1]+"の":"")+t[1]+"に");else if(d)a.push(d[1]+(/月/.test(d[1])?"に":""));
+  if(n)a.push(n[1]+"で");if(s)a.push(s[1]+"を");
+  let jp=a.join("、");if(jp&&!/[にでを]$/.test(jp))jp+="、";jp+="{予約|よやく}したいです";
+  const en="I'd like to "+(s?"book "+s[2]:"make a reservation")+(n?" for "+n[0]+(n[0]==="1"?" person":" people"):"")+(d?" "+(d[2]||d[0]):"")+(t?" at "+t[0]:"")+".";
+  return blJoin([[jp,en],...blRest(this,p,4)]);
+ }},
+train:{name:"Train tickets",tag:"train",
+ hint:"Counter style: from から to まで、which train、ticket type を how many、seat で お願いします. Same words work at the ticket machine's help call.",
+ groups:[
+  {en:"From",one:1,o:STN},
+  {en:"To",one:1,o:STN},
+  {en:"When",one:1,o:[["next train","{次|つぎ}の{新幹線|しんかんせん}で","on the next train"],["around 10 am","10{時|じ}ごろの{新幹線|しんかんせん}で","on a train around 10 am"],["tomorrow morning","{明日|あした}の{朝|あさ}の{新幹線|しんかんせん}で","tomorrow morning"]]},
+  {en:"Trip",one:1,o:[["one-way","{片道|かたみち}"],["round trip","{往復|おうふく}"]]},
+  {en:"Car",one:1,o:[["reserved","{指定席|していせき}"],["non-reserved","{自由席|じゆうせき}"],["Green Car","グリーン{車|しゃ}"]]},
+  {en:"Tickets",one:1,o:[["1","1{枚|まい}"],["2","2{枚|まい}"],["3","3{枚|まい}"],["4","4{枚|まい}"]]},
+  {en:"Seat",one:1,o:[["window","{窓側|まどがわ}","a window seat"],["aisle","{通路側|つうろがわ}","an aisle seat"],["together","{隣同士|となりどうし}の{席|せき}","seats together"]]}],
+ compose(p){
+  const [f,t0,w,tr,car,c,se]=[0,1,2,3,4,5,6].map(i=>p(i)[0]),t=t0===f?null:t0,a=[];
+  if(f||t)a.push((f?f[1]+"から":"")+(t?t[1]+"まで":""));
+  if(w)a.push(w[1]);
+  const noun=(tr?tr[1]+(car?"の":""):"")+(car?car[1]:"");
+  if(noun&&c)a.push(noun+"を"+c[1]);else if(noun)a.push(noun+(se?"":"で"));else if(c)a.push(c[1]);
+  if(se)a.push(se[1]+"で");
+  if(!a.length)return null;
+  const words=[tr&&tr[0],car&&car[0]+(car[0]==="Green Car"?"":" seat")].filter(Boolean).join(" "),many=c&&c[0]!=="1";
+  const en=(c?c[0]+" ":"")+(words?words+" ":"")+(many?"tickets":"ticket")+(f?" from "+f[0]:"")+(t?" to "+t[0]:"")+(w?", "+w[2]:"")+(se?", "+se[2]:"")+", please.";
+  return {jp:a.join("、")+"お{願|ねが}いします。",en:blCap(en)};
+ },
+ fix(sel){if(sel.g[0].length||sel.g[1].length){const a=Math.floor(Math.random()*STN.length);let b=Math.floor(Math.random()*(STN.length-1));if(b>=a)b++;sel.g[0]=[a];sel.g[1]=[b]}}},
+dir:{name:"Directions",tag:"dir",
+ hint:"Start with すみません. “Getting there” is used by “how do I get there” and “how long”.",
+ groups:[
+  {en:"Place",one:1,req:1,o:[["station","{駅|えき}","the station","a station"],["konbini","コンビニ","the konbini","a konbini"],["restroom","トイレ","the restroom","a restroom"],["ATM","ATM","the ATM","an ATM"],["taxi stand","タクシー{乗|の}り{場|ば}","the taxi stand","a taxi stand"],["bus stop","バス{停|てい}","the bus stop","a bus stop"]]},
+  {en:"Ask",one:1,req:1,o:[["where is it?"],["any nearby?"],["how do I get there?"],["how long?"],["is it far?"],["can I walk?"]]},
+  {en:"Getting there",one:1,o:[["on foot","{歩|ある}いて"],["by train","{電車|でんしゃ}で"],["by bus","バスで"],["by taxi","タクシーで"]]}],
+ compose(p){
+  const P=p(0)[0],q=p(1)[0],m=p(2)[0];if(!P||!q)return null;
+  const k=this.groups[1].o.indexOf(q),M=m&&(k===2||k===3)?m:null,X=P[1];
+  const J=[X+"はどこですか","この{近|ちか}くに"+X+"はありますか",X+"まで"+(M?M[1]:"")+"どうやって{行|い}けばいいですか",X+"まで"+(M?M[1]:"")+"どのくらいかかりますか","ここから"+X+"まで{遠|とお}いですか",X+"まで{歩|ある}いて{行|い}けますか"][k];
+  const E=["Where is "+P[2]+"?","Is there "+P[3]+" near here?","How do I get to "+P[2]+(M?" "+M[0]:"")+"?","How long does it take to get to "+P[2]+(M?" "+M[0]:"")+"?","Is "+P[2]+" far from here?","Can I walk to "+P[2]+"?"][k];
+  return {jp:"すみません、"+J+"。",en:"Excuse me. "+E};
+ },
+ fix(sel){const k=sel.g[1][0];if(k!==2&&k!==3)sel.g[2]=[]}},
+taxi:{name:"Taxi",tag:"dir",
+ hint:"Destination + までお願いします. If it's hard to say, show the address: この住所までお願いします.",
+ groups:[
+  {en:"Go to",one:1,wrap:["","までお{願|ねが}いします","To ",", please."],o:[["Tokyo Station","{東京駅|とうきょうえき}"],["this address","この{住所|じゅうしょ}"],["the airport","{空港|くうこう}"],["Shibuya Station","{渋谷駅|しぶやえき}"]]},
+  {en:"Stop on the way",one:1,wrap:["{途中|とちゅう}で","に{寄|よ}ってもらえますか","Could we stop at "," on the way?"],o:[["a konbini","コンビニ"],["an ATM","ATM"]]},
+  {en:"Trunk",one:1,o:[["open the trunk","トランクを{開|あ}けてもらえますか","Could you open the trunk?"]]},
+  {en:"Speed",one:1,o:[["I'm in a hurry","{急|いそ}いでいます","I'm in a hurry."],["no rush","ゆっくりで{大丈夫|だいじょうぶ}です","No rush."]]},
+  {en:"Drop me",one:1,o:[["here is fine","ここで{大丈夫|だいじょうぶ}です","Here is fine."],["at the next light","{次|つぎ}の{信号|しんごう}で{止|と}めてください","Please stop at the next light."],["at the entrance","{入口|いりぐち}の{前|まえ}でお{願|ねが}いします","In front of the entrance, please."]]},
+  {en:"Pay",one:1,o:[["card OK?","カードで{払|はら}えますか","Can I pay by card?"],["IC card OK?","{交通系|こうつうけい}ICで{払|はら}えますか","Can I pay with a transit IC card?"],["cash","{現金|げんきん}でお{願|ねが}いします","Cash, please."]]},
+  {en:"Receipt",one:1,o:[["receipt","{領収書|りょうしゅうしょ}お{願|ねが}いします","A receipt, please."]]}]},
+hotel:{name:"Hotel",tag:"hotel",
+ hint:"One short request per thing. 〜てもらえますか = could you…? 〜できますか = can I…?",
+ groups:[
+  {en:"Front desk",one:1,o:[["check in","チェックインお{願|ねが}いします","Check-in, please."],["check out","チェックアウトお{願|ねが}いします","Check-out, please."]]},
+  {en:"Room",one:1,wrap:["","は{空|あ}いていますか","Do you have a "," available?"],o:[["non-smoking","{禁煙|きんえん}の{部屋|へや}"],["twin","ツインの{部屋|へや}"],["double","ダブルの{部屋|へや}"],["Japanese-style","{和室|わしつ}"]].map(x=>[x[0]+" room",x[1]])},
+  {en:"Timing",one:1,o:[["early check-in","{早|はや}めにチェックインできますか","Can I check in early?"],["late checkout","レイトチェックアウトはできますか","Can I check out late?"]]},
+  {en:"Luggage",one:1,o:[["keep bags till check-in","チェックインまで{荷物|にもつ}を{預|あず}かってもらえますか","Could you keep my bags until check-in?"],["keep bags after checkout","チェックアウトの{後|あと}、{荷物|にもつ}を{預|あず}かってもらえますか","Could you keep my bags after checkout?"]]},
+  {en:"Extra",wrap:["","を{追加|ついか}でもらえますか","Could I get an extra ","?"],o:[["towel","タオル"],["pillow","{枕|まくら}"],["blanket","{毛布|もうふ}"],["toothbrush","{歯|は}ブラシ"]]},
+  {en:"Ask",o:[["Wi-Fi password","Wi-Fiのパスワードを{教|おし}えてもらえますか","Could you tell me the Wi-Fi password?"],["breakfast time","{朝食|ちょうしょく}は{何時|なんじ}からですか","What time does breakfast start?"],["nearest konbini","{一番|いちばん}{近|ちか}いコンビニはどこですか","Where's the nearest konbini?"]]}]},
+pharm:{name:"Pharmacy",tag:"help",
+ hint:"Xに効く薬 = medicine that works on X. Then answer the pharmacist's questions in short sentences.",
+ groups:[
+  {en:"For",one:1,wrap:["","に{効|き}く{薬|くすり}はありますか","Do you have something for ","?"],o:[["a headache","{頭痛|ずつう}"],["a cold","{風邪|かぜ}"],["a stomachache","{腹痛|ふくつう}"],["a fever","{熱|ねつ}"],["a cough","{咳|せき}"],["phlegm","{痰|たん}"],["hay fever","{花粉症|かふんしょう}"],["motion sickness","{乗|の}り{物|もの}{酔|よ}い"],["a sore throat","{喉|のど}の{痛|いた}み"],["a runny nose","{鼻水|はなみず}"],["a stuffy nose","{鼻|はな}づまり"],["nausea","{吐|は}き{気|け}"],["diarrhea","{下痢|げり}"],["constipation","{便秘|べんぴ}"],["heartburn","{胸|むね}やけ"],["a hangover","{二日酔|ふつかよ}い"],["a toothache","{歯|は}の{痛|いた}み"],["itchy eyes","{目|め}のかゆみ"],["bug bites","{虫刺|むしさ}され"],["sore muscles","{筋肉痛|きんにくつう}"],["period cramps","{生理痛|せいりつう}"]]},
+  {en:"Since",one:1,o:[["since this morning","{今朝|けさ}からです","Since this morning."],["since yesterday","{昨日|きのう}からです","Since yesterday."],["for 3 days","{三日|みっか}{前|まえ}からです","For three days now."]]},
+  {en:"Allergies",one:1,o:[["none","アレルギーはありません","I have no allergies."],["drug allergy","{薬|くすり}のアレルギーがあります","I have a drug allergy."],["aspirin","アスピリンのアレルギーがあります","I'm allergic to aspirin."]]},
+  {en:"Form",one:1,wrap:["","がいいです","I'd prefer ","."],o:[["tablets","{錠剤|じょうざい}"],["powder","{粉薬|こなぐすり}"],["capsules","カプセル"],["cream","{塗|ぬ}り{薬|ぐすり}"]]},
+  {en:"Drowsy",one:1,o:[["non-drowsy","{眠|ねむ}くならないものがいいです","I'd like one that won't make me drowsy."],["drowsy is OK","{眠|ねむ}くなっても{大丈夫|だいじょうぶ}です","It's fine if it makes me drowsy."]]},
+  {en:"Ask",o:[["how often?","{一日|いちにち}{何回|なんかい}{飲|の}めばいいですか","How many times a day should I take it?"],["before or after meals?","{食前|しょくぜん}ですか、{食後|しょくご}ですか","Before or after meals?"]]}]},
+hair:{name:"Haircut",tag:"",
+ hint:"〜でお願いします / 〜てください. A photo helps: この写真みたいにしてください.",
+ groups:[
+  {en:"Service",one:1,o:[["cut","カットでお{願|ねが}いします","A cut, please."],["cut + color","カットとカラーでお{願|ねが}いします","A cut and color, please."],["just a trim","{毛先|けさき}を{整|ととの}えるくらいでお{願|ねが}いします","Just a trim on the ends, please."]]},
+  {en:"Length",one:1,o:[["1 cm off","1センチくらい{切|き}ってください","About 1 cm off, please."],["3 cm off","3センチくらい{切|き}ってください","About 3 cm off, please."],["to shoulders","{肩|かた}くらいの{長|なが}さにしてください","Shoulder length, please."],["short overall","{全体的|ぜんたいてき}に{短|みじか}くしてください","Short all over, please."]]},
+  {en:"Bangs",one:1,o:[["to eyebrows","{前髪|まえがみ}は{眉|まゆ}くらいでお{願|ねが}いします","Bangs at eyebrow length, please."],["leave as is","{前髪|まえがみ}はそのままで{大丈夫|だいじょうぶ}です","Leave the bangs as they are."],["add bangs","{前髪|まえがみ}を{作|つく}りたいです","I'd like bangs."]]},
+  {en:"Extras",o:[["thin it out","{量|りょう}を{減|へ}らしてください","Please thin it out."],["layers","レイヤーを{入|い}れてください","Please add layers."],["like this photo","この{写真|しゃしん}みたいにしてください","Like this photo, please."]]},
+  {en:"Shampoo",one:1,o:[["yes","シャンプーもお{願|ねが}いします","Shampoo too, please."],["no","シャンプーなしで{大丈夫|だいじょうぶ}です","No shampoo, thanks."]]},
+  {en:"Styling",one:1,o:[["no product","ワックスなしで{大丈夫|だいじょうぶ}です","No styling product, thanks."]]}]},
+tcg:{name:"TCG shop",tag:"tcg",
+ hint:"Card の rarity, then what you want. Rarities are read as letters: SAR = エスエーアール.",
+ groups:[
+  {en:"Card",one:1,o:[["Pikachu","ピカチュウ"],["Charizard","リザードン"],["Mewtwo","ミュウツー"],["Gengar","ゲンガー"],["this card","このカード"]]},
+  {en:"Rarity",one:1,o:[["AR","AR"],["SR","SR"],["SAR","SAR"],["UR","UR"],["promo","プロモ"]]},
+  {en:"Copies",one:1,o:[["2","2{枚|まい}"],["3","3{枚|まい}"],["4","4{枚|まい}"]]},
+  {en:"I want to",one:1,req:1,o:[["ask if in stock"],["ask the price"],["buy it"],["have it held"],["sell it to the shop"],["see the card"]]},
+  {en:"Condition",one:1,o:[["near mint only","{美品|びひん}がいいです","I'd like one in near-mint condition."],["played is OK","{傷|きず}ありでも{大丈夫|だいじょうぶ}です","Played condition is fine."],["English version?","{英語版|えいごばん}はありますか","Do you have the English version?"]]}],
+ compose(p){
+  const [c,r,n,a]=[0,1,2,3].map(i=>p(i)[0]),k=this.groups[3].o.indexOf(a);
+  const thisC=c&&c[0]==="this card",X=thisC?"このカード":c?c[1]+(r?"の"+r[1]:""):r?r[1]:"これ";
+  const xe=thisC?"this card":c?"the "+c[0]+(r?" "+r[0]:""):r?"the "+r[0]:"this",N=n?n[1]:"",ne=n?n[0]+" of ":"";
+  const J=[X+(N?"の{在庫|ざいこ}は"+N:"は")+"ありますか",X+(N?"、"+N+"で":"は")+"いくらですか",X+(N?"を"+N:"、")+"お{願|ねが}いします",X+"を"+(N?N:"")+"{取|と}り{置|お}きできますか",X+"を"+(N?N:"")+"{買|か}い{取|と}ってもらえますか",X+"を{見|み}せてもらえますか"][k];
+  const E=["Do you have "+ne+xe+"?","How much "+(n?"for "+ne+xe:"is "+xe)+"?","I'll take "+ne+xe+", please.","Can you hold "+ne+xe+" for me?","Would you buy "+ne+xe.replace(/^the /,"my ")+"?","Could I see "+xe+"?"][k];
+  return blJoin([[J,E],...blRest(this,p,4)]);
+ },
+ fix(sel){if(!sel.g[0].length)sel.g[0]=[Math.floor(Math.random()*4)]}},
+intro:{name:"Self-intro",tag:"talk",
+ hint:"Short sentences, each ending in です or ます. Finish with よろしくお願いします.",
+ groups:[
+  {en:"Start",one:1,o:[["nice to meet you","はじめまして","Nice to meet you."]]},
+  {en:"From",one:1,wrap:["","から{来|き}ました","I'm from ","."],o:[["the US","アメリカ"],["the UK","イギリス"],["Canada","カナダ"],["Australia","オーストラリア"],["Singapore","シンガポール"]]},
+  {en:"Live in",one:1,wrap:["","に{住|す}んでいます","I live in ","."],o:[["New York","ニューヨーク"],["Los Angeles","ロサンゼルス"],["San Francisco","サンフランシスコ"],["London","ロンドン"],["Toronto","トロント"]]},
+  {en:"Work",one:1,o:[["IT","IT{関係|かんけい}の{仕事|しごと}をしています","I work in IT."],["engineer","エンジニアをしています","I'm an engineer."],["office worker","{会社員|かいしゃいん}です","I work at a company."],["teacher","{教師|きょうし}をしています","I'm a teacher."],["nurse","{看護師|かんごし}をしています","I'm a nurse."],["student","{学生|がくせい}です","I'm a student."]]},
+  {en:"Hobbies",wrap:["{趣味|しゅみ}は","です","My hobbies are ",".","My hobby is "],o:[["anime","アニメ"],["games","ゲーム"],["cooking","{料理|りょうり}"],["travel","{旅行|りょこう}"],["Pokémon cards","ポケモンカード"],["music","{音楽|おんがく}"]]},
+  {en:"Japanese",one:1,o:[["4 yrs in high school","{高校|こうこう}で4{年間|ねんかん}{日本語|にほんご}を{勉強|べんきょう}しました","I studied Japanese for four years in high school."],["relearning","{今|いま}、{日本語|にほんご}を{勉強|べんきょう}し{直|なお}しています","I'm relearning Japanese now."],["self-study","{独学|どくがく}で{日本語|にほんご}を{勉強|べんきょう}しています","I'm teaching myself Japanese."],["just started","{日本語|にほんご}を{勉強|べんきょう}し{始|はじ}めたばかりです","I just started learning Japanese."]]},
+  {en:"Why Japan",one:1,o:[["anime got me hooked","アニメがきっかけで{日本|にほん}に{興味|きょうみ}を{持|も}ちました","Anime got me interested in Japan."],["love the food","{日本|にほん}の{食|た}べ{物|もの}が{大好|だいす}きです","I love Japanese food."],["here on a trip","{旅行|りょこう}で{来|き}ました","I'm here on a trip."],["here for work","{仕事|しごと}で{来|き}ました","I'm here for work."]]},
+  {en:"Close",one:1,o:[["yoroshiku","よろしくお{願|ねが}いします","Nice to meet you (glad to know you)."],["humble close","まだまだですが、よろしくお{願|ねが}いします","I still have a lot to learn, but glad to know you."]]}],
+ fix(sel){sel.g[0]=[0]}}
+};
+function blCompose(bk,sel){
+ const B=BL[bk],p=gi=>(sel.g[gi]||[]).map(i=>B.groups[gi].o[i]);
+ if(B.compose)return B.compose(p);
+ return blJoin(blRest(B,p,0));
+}
+function blEmpty(bk){return {g:BL[bk].groups.map(g=>g.req?[0]:[])}}
+function blRandom(bk){
+ const B=BL[bk],r=Math.random,sel={g:[]};
+ B.groups.forEach((g,gi)=>{const pick=()=>Math.floor(r()*g.o.length);
+  if(g.req)sel.g[gi]=[pick()];else if(g.one)sel.g[gi]=r()<.45?[pick()]:[];else sel.g[gi]=g.o.map((_,i)=>i).filter(()=>r()<.25).slice(0,2)});
+ /* a mouthful, not a novel: at most 3 optional groups */
+ let n=0;sel.g.forEach((x,gi)=>{if(B.groups[gi].req||!x.length)return;if(++n>3)sel.g[gi]=[]});
+ if(!n){const gs=B.groups.map((g,gi)=>gi).filter(gi=>!B.groups[gi].req),gi=gs[Math.floor(r()*gs.length)];sel.g[gi]=[Math.floor(r()*B.groups[gi].o.length)]}
+ if(B.fix)B.fix(sel);
+ return sel;
+}
+function mountBL(el,bk){
+ let sel=blEmpty(bk);
+ const chip=(on,attr,label)=>`<button type="button" class="obc${on?" on":""}" ${attr} aria-pressed="${!!on}">${label}</button>`;
+ const draw=()=>{
+  const B=BL[bk],out=blCompose(bk,sel);
+  el.innerHTML=`<div class="ob">`+B.groups.map((g,gi)=>`<div class="obg"><span class="lab">${esc(g.en)}${g.one?"":" · any"}</span>${g.o.map((o,oi)=>chip((sel.g[gi]||[]).includes(oi),`data-blg="${gi}" data-blo="${oi}"`,esc(o[0]))).join("")}</div>`).join("")+
+   `<div class="obout">${out?`<div class="jp" style="font-size:22px">${ruby(out.jp)}</div><p class="en" style="margin:6px 0 0">${esc(out.en)}</p>`:'<p class="mute">Pick something above.</p>'}<div class="row" style="margin-top:10px"><button type="button" data-bla="play"${out?"":" disabled"}>▶ Play</button><button type="button" data-bla="rand">🎲 Random</button><button type="button" data-bla="clear">Clear</button></div></div>`+
+   `<p class="small mute" style="margin:8px 0 0">${ruby(B.hint)}</p></div>`;
+  if(out)seenK(out.jp);
+ };
+ el.onclick=e=>{const b=e.target.closest("button");if(!b||!el.contains(b))return;const d=b.dataset;
+  if(d.blg!=null){const gi=+d.blg,oi=+d.blo,g=BL[bk].groups[gi],cur=sel.g[gi]||[];
+   if(g.req)sel.g[gi]=[oi];else if(g.one)sel.g[gi]=cur.includes(oi)?[]:[oi];else sel.g[gi]=cur.includes(oi)?cur.filter(x=>x!==oi):[...cur,oi]}
+  else if(d.bla==="play"){const o=blCompose(bk,sel);if(o)say(o.jp);return}
+  else if(d.bla==="rand"){sel=blRandom(bk);draw();const o=blCompose(bk,sel);if(o)say(o.jp);return}
+  else if(d.bla==="clear")sel=blEmpty(bk);
+  else return;
+  draw()};
+ draw();
+}
+/* Builders tab: orders + every sentence builder */
+let bTab="resv";
+function renderBuild(){
+ const V=$("#v-build"),keys=[...Object.keys(BL),"order"],nm=k=>k==="order"?"Orders (café, food, bar…)":BL[k].name;
+ V.innerHTML=`<h1 class="ltitle">Builders</h1><p class="mute small">Tap options and a full, natural sentence builds itself. ▶ plays it; 🎲 gives you a random one to say out loud. Once you've studied 3+ phrases in a theme, random ones also show up in your reviews.</p><div class="obtabs" style="margin-top:12px">${keys.map(k=>`<button type="button" class="obc${k===bTab?" on":""}" data-bt="${k}" aria-pressed="${k===bTab}">${esc(nm(k))}</button>`).join("")}</div><div id="bwrap"></div>`;
+ V.querySelectorAll("[data-bt]").forEach(b=>b.onclick=()=>{bTab=b.dataset.bt;renderBuild()});
+ const w=$("#bwrap");if(bTab==="order")mountOB(w,"coffee");else mountBL(w,bTab);
+}
+/* random builder cards in reviews: theme builders unlock at 3+ studied phrases in their theme; the haircut builder at 20 phrases overall */
+function buildKeys(){const n=Object.keys(S.items);return Object.keys(BL).filter(k=>BL[k].tag?n.filter(id=>ITEM[id]&&ITEM[id].tag===BL[k].tag).length>=3:n.length>=20)}
+
+/* ---------- roleplay: Claude plays the staff or local, the learner types replies ---------- */
+/* each: id, name, tag (phrase theme), who (Claude's role), scene (for the prompt), tasks (mission pool; 3–4 are picked) */
+const RP=[
+{id:"konbini",name:"Konbini checkout",tag:"konbini",who:"the convenience-store clerk",scene:"At a konbini register. The learner brings a bento and a drink to the counter.",
+ tasks:["Get your bento heated up","Say you don't need a bag","Ask for chopsticks","Pay with your transit IC card","Pay by card","Say you don't need the receipt","Ask where the ATM is","Buy a coffee from the machine (ask for a small hot one)"]},
+{id:"cafe",name:"Café",tag:"coffee",who:"the café barista",scene:"At a café counter. The barista greets the learner and takes the order.",
+ tasks:["Order an iced latte, medium size","Ask for oat milk","Ask for less ice","Say it's for here, not to go","Order a hot coffee to go","Add a slice of cake","Ask what they recommend","Ask if they have decaf"]},
+{id:"restaurant",name:"Restaurant",tag:"food",who:"the restaurant server",scene:"A casual Japanese restaurant. The server greets the learner at the entrance.",
+ tasks:["Say there are 2 people","Ask for an English menu","Ask what they recommend","Order the fried chicken set meal","Ask for a large portion of rice","Say you can't eat green onions","Ask for some water","Ask for the check, paid separately"]},
+{id:"ramen",name:"Ramen shop",tag:"food",who:"the ramen shop staff member",scene:"A small ramen shop. The learner bought a meal ticket and hands it over at the counter.",
+ tasks:["Ask for firm noodles","Ask for a rich flavour","Ask for less oil","Add a seasoned egg","Order extra noodles (kaedama) partway through","Ask if you can pay by card","Ask for a paper apron"]},
+{id:"izakaya",name:"Izakaya",tag:"cafe",who:"the izakaya server",scene:"A lively izakaya in the evening. The server shows the learner to a seat and takes drink orders.",
+ tasks:["Order a draft beer to start","Ask what's good to eat","Order a highball, strong","Ask if there's an all-you-can-drink plan","Order another round of the same","Ask about the table charge (otōshi)","Ask what time last order is"]},
+{id:"resv",name:"Reserving a table (phone)",tag:"resv",who:"the restaurant staff member answering the phone",scene:"A phone call to a restaurant. Staff answer with the restaurant name.",
+ tasks:["Book for 2 people on Dec 20 at 7 pm","Ask for counter seats","Ask for the set course","Say it's a birthday","Mention a food allergy","Ask if kids are OK","Give your name for the booking","Ask if they have an English menu"]},
+{id:"hotel",name:"Hotel front desk",tag:"hotel",who:"the hotel front-desk clerk",scene:"At a hotel front desk in the afternoon.",
+ tasks:["Check in (you have a reservation)","Ask what time breakfast is","Ask for the Wi-Fi password","Ask them to keep your bags after checkout","Ask for late checkout","Ask for an extra towel","Ask where the nearest konbini is","Ask if you can check in early"]},
+{id:"train",name:"Shinkansen ticket counter",tag:"train",who:"the JR ticket-counter clerk",scene:"At a JR ticket counter (midori no madoguchi) at Tokyo Station.",
+ tasks:["Buy 2 tickets to Kyoto","Ask for reserved seats","Ask for a window seat","Ask for seats together","Ask for the next train","Buy a round trip","Ask which platform it leaves from","Ask how long it takes"]},
+{id:"dir",name:"Asking directions",tag:"dir",who:"a friendly local passer-by",scene:"On a street near a station. The learner stops a local to ask for help; the local answers.",
+ tasks:["Ask where the station is","Ask how long it takes on foot","Ask if there's a konbini nearby","Ask which exit to use","Ask if you can walk there","Thank them politely"]},
+{id:"taxi",name:"Taxi",tag:"dir",who:"the taxi driver",scene:"The learner gets into a taxi. The driver asks where to.",
+ tasks:["Go to Tokyo Station","Show an address and ask to go there","Ask to stop at a konbini on the way","Ask to open the trunk","Say you're in a hurry","Ask to stop here","Ask if you can pay by card","Ask for a receipt"]},
+{id:"pharm",name:"Pharmacy",tag:"help",who:"the pharmacist",scene:"At a drugstore pharmacy counter.",
+ tasks:["Ask for medicine for a headache","Say it started yesterday","Say you have no allergies","Ask for something non-drowsy","Ask how many times a day to take it","Ask for something for a sore throat","Ask if it's OK after meals"]},
+{id:"hair",name:"Hair salon",tag:"",who:"the hairstylist",scene:"At a hair salon. The stylist seats the learner and asks what they'd like.",
+ tasks:["Ask for a cut","Ask for about 3 cm off","Ask to keep the bangs as they are","Ask for it a bit shorter overall","Show a photo and ask for this style","Say no shampoo","Say no styling product"]},
+{id:"tcg",name:"Pokémon card shop",tag:"tcg",who:"the card-shop clerk",scene:"At a Pokémon card shop in Akihabara with singles in a glass showcase.",
+ tasks:["Ask if they have the Pikachu SAR","Ask to see a card in the showcase","Ask about the card's condition","Ask the price","Ask if it can be cheaper for two","Ask them to hold it until tomorrow","Ask when the next restock is","Ask if the box is tax-free"]},
+{id:"shop",name:"Clothes shop",tag:"shop",who:"the shop assistant",scene:"In a clothing shop in Shibuya.",
+ tasks:["Say you're just looking","Ask to try it on","Ask for a bigger size","Ask if there are other colours","Ask if it's tax-free","Ask how much it is","Say you'll take it"]},
+{id:"talk",name:"Small talk with a local",tag:"talk",who:"a friendly local sitting next to the learner at an izakaya counter",scene:"At an izakaya counter, the local starts chatting with the learner.",
+ tasks:["Say where you're from","Say what you do for work","Say how long you've studied Japanese","Say why you like Japan","Talk about your hobbies","Ask for a food recommendation nearby","Ask about their hobbies"]},
+{id:"koban",name:"Lost item at a kōban",tag:"help",who:"the police officer at the kōban (police box)",scene:"At a kōban. The learner lost something.",
+ tasks:["Say you lost your wallet","Say where you think you lost it","Say when you lost it","Describe it (black, leather)","Give your phone number","Ask what to do next"]},
+];
+let rpSel="cafe",rpMode="free",rpS=null;
+const rpOK=()=>!!sample;
+function renderRoleplay(){
+ const V=$("#v-rp");
+ if(rpS&&!rpS.over)return rpDraw();
+ V.innerHTML=`<h1 class="ltitle">Roleplay</h1><p class="mute small">Pick a place. Claude plays the staff or local in natural Japanese; you type your replies (romaji is fine). Corrections and new words come at the end, so you can stay in the moment.</p>
+ ${rpOK()?"":'<p class="note">Roleplay needs Claude to play the other person. Open this app inside Claude to use it.</p>'}
+ <div class="obtabs" style="margin-top:12px">${RP.map(r=>`<button type="button" class="obc${r.id===rpSel?" on":""}" data-rps="${r.id}" aria-pressed="${r.id===rpSel}">${esc(r.name)}</button>`).join("")}</div>
+ <h2 style="margin-top:4px">How do you want to play?</h2>
+ <div class="row" role="group" aria-label="Mode"><button type="button" class="obc${rpMode==="free"?" on":""}" data-rpm="free" aria-pressed="${rpMode==="free"}">Freestyle</button><button type="button" class="obc${rpMode==="mission"?" on":""}" data-rpm="mission" aria-pressed="${rpMode==="mission"}">Mission</button></div>
+ <p class="small mute">${rpMode==="free"?"Say whatever you want. End whenever you like.":"You get a checklist of things to do in Japanese. Each ticks off as you manage it."}</p>
+ <div class="row"><button class="pri" id="rpgo"${rpOK()?"":" disabled"}>Start: ${esc(RP.find(r=>r.id===rpSel).name)}</button></div>
+ ${S.rpLog.length?`<h2>Recent</h2>${S.rpLog.slice(-5).reverse().map(l=>`<div class="small" style="margin:4px 0">${esc(l.d)} · ${esc((RP.find(r=>r.id===l.s)||{name:l.s}).name)} · ${l.m==="mission"?`mission ${l.done}/${l.of}`:"freestyle"} · ${l.turns} turns</div>`).join("")}`:""}`;
+ V.querySelectorAll("[data-rps]").forEach(b=>b.onclick=()=>{rpSel=b.dataset.rps;renderRoleplay()});
+ V.querySelectorAll("[data-rpm]").forEach(b=>b.onclick=()=>{rpMode=b.dataset.rpm;renderRoleplay()});
+ $("#rpgo").onclick=()=>rpStart(rpSel,rpMode);
+}
+function rpStart(id,mode){
+ const r=RP.find(x=>x.id===id);
+ rpS={r,mode,lines:[],tasks:mode==="mission"?shuffle(r.tasks.slice()).slice(0,3+Math.floor(Math.random()*2)).map(t=>({t,done:false})):[],busy:true,over:false,ended:false,turns:0};
+ rpDraw();rpTurn();
+}
+function rpLearnerContext(){
+ const known=Object.keys(S.items).filter(id=>ITEM[id]&&S.items[id].reps>0&&ITEM[id].tag!=="grammar"&&ITEM[id].tag!=="jlpt").map(id=>plain(ITEM[id].jp));
+ return `The learner studied Japanese for 4 years in high school (AP score 4) but forgot most of it; now relearning for travel and Japanese media. They speak polite です/ます Japanese. Phrases and words they have studied: ${shuffle(known).slice(0,40).join("、")||"(just starting)"}.`;
+}
+async function rpTurn(){
+ const s=rpS,r=s.r;s.busy=true;rpDraw();
+ const tx=s.lines.map(l=>(l.me?"LEARNER: ":"YOU: ")+(l.me?l.jp:plain(l.jp))).join("\n");
+ const prompt=`You are role-playing ${r.who} in Japan for a Japanese learner. Scene: ${r.scene}
+${rpLearnerContext()}
+Rules: Stay in character and speak only natural Japanese as a real ${r.who} would (staff use standard service keigo such as いらっしゃいませ, 〜でございます, かしこまりました; locals speak friendly, natural Japanese). Keep each line short: 1–2 sentences, simple enough for a returning learner, but use the words real people use, and now and then one useful new word to grow their vocabulary. Respond to what the learner actually said; if it is unclear or wrong, react as a real person would (ask again, guess politely). Never correct their Japanese or switch to English during the roleplay. Do not do the learner's tasks for them.${s.tasks.length?`
+The learner's secret checklist (do not mention it): ${s.tasks.map((t,i)=>i+": "+t.t).join("; ")}. Mark a task done only when the learner's own Japanese clearly accomplished it. Leave room for them to bring up each one (a natural pause or "ほかに何かございますか" is fine).`:""}
+Conversation so far:
+${tx||"(nothing yet: you speak first, opening the scene naturally)"}
+Reply with JSON only: {"jp":"your next line in Japanese, with kanji readings marked like {漢字|かんじ} for every kanji word","en":"English translation","done":[indexes of checklist tasks completed so far, cumulative],"end":true if the scene has naturally finished (goodbye said${s.tasks.length?", or every task is done and you have wrapped up":""}) else false}`;
+ let out=null;
+ try{out=await sample.json(prompt,{modelTier:"quick"})}catch(e){}
+ s.busy=false;
+ if(!out||!out.jp){s.err="Claude didn't answer. Try sending again.";return rpDraw()}
+ s.err="";
+ const line={me:false,jp:String(out.jp),en:String(out.en||"")};s.lines.push(line);
+ if(Array.isArray(out.done))out.done.forEach(i=>{if(s.tasks[+i])s.tasks[+i].done=true});
+ if(out.end)s.ended=true;
+ seenK(line.jp);rpDraw();say(line.jp);
+}
+function rpDraw(){
+ const V=$("#v-rp"),s=rpS,r=s.r;
+ V.innerHTML=`<div class="row" style="margin:0 0 10px"><button id="rpback">← Scenarios</button></div>
+ <div class="card"><div class="ctop speak"><span>🎭 ${esc(r.name)}</span><span>${s.mode==="mission"?`Mission ${s.tasks.filter(t=>t.done).length}/${s.tasks.length}`:"Freestyle"}</span></div><div class="cbody">
+ ${s.tasks.length?`<div class="small" style="margin:0 0 10px"><b>Your mission</b>${s.tasks.map(t=>`<div style="margin:3px 0">${t.done?"✅":"⬜"} ${esc(t.t)}</div>`).join("")}</div>`:""}
+ <div id="rplog">${s.lines.map((l,i)=>`<div class="line ${l.me?"B":"A"}"><span class="who">${l.me?"You":"🗣"}</span><div><div class="t" lang="ja">${l.me?esc(l.jp):ruby(l.jp)}</div>${l.me?"":`<div class="row" style="margin:2px 0 0;gap:6px"><button type="button" class="obc" data-rpp="${i}">▶</button><button type="button" class="obc" data-rpe="${i}" aria-expanded="${!!l.showEn}">${l.showEn?"Hide":"English"}</button></div>${l.showEn?`<div class="e">${esc(l.en)}</div>`:""}`}</div></div>`).join("")}</div>
+ ${s.busy?'<p class="mute">…</p>':""}${s.err?`<p class="note">${esc(s.err)}</p>`:""}
+ ${s.hint?`<p class="note">💡 Try: <span lang="ja">${ruby(s.hint.jp)}</span> <span class="mute">(${esc(s.hint.en)})</span></p>`:""}
+ ${s.ended?'<p class="note">The scene has wrapped up. See how you did.</p>':""}
+ <form class="ans" id="rpf"><input type="text" id="ai" autocomplete="off" autocapitalize="off" spellcheck="false" lang="ja" placeholder="${S.romaji?"type romaji or Japanese":"日本語で"}"${s.busy||s.ended?" disabled":""}>${S.romaji?'<button type="button" class="kk" id="kk" aria-pressed="false">あ</button>':""}<button class="pri"${s.busy||s.ended?" disabled":""}>Send</button></form>
+ <div class="row"><button id="rphint"${s.busy||s.ended?" disabled":""}>💡 Hint</button><button id="rpend" class="${s.ended?"pri":""}"${s.busy?" disabled":""}>Finish & get feedback</button></div>
+ </div></div>`;
+ $("#rpback").onclick=()=>{rpS=null;renderRoleplay()};
+ V.querySelectorAll("[data-rpp]").forEach(b=>b.onclick=()=>say(s.lines[+b.dataset.rpp].jp));
+ V.querySelectorAll("[data-rpe]").forEach(b=>b.onclick=()=>{const l=s.lines[+b.dataset.rpe];l.showEn=!l.showEn;rpDraw()});
+ const inp=$("#ai");if(!s.busy&&!s.ended){inp.focus();romajiInput(inp)}
+ $("#rpf").onsubmit=e=>{e.preventDefault();if(s.busy||s.ended)return;if(justComposed(inp))return;if(S.romaji)inp.value=convert(inp.value,true);const v=inp.value.trim();if(!v)return;
+  s.lines.push({me:true,jp:v});s.turns++;s.hint=null;rpTurn()};
+ $("#rphint").onclick=async()=>{if(s.busy)return;s.busy=true;rpDraw();let h=null;
+  try{h=await sample.json(`A Japanese learner is in a roleplay. Scene: ${r.scene} The other person is ${r.who}. ${rpLearnerContext()}${s.tasks.length?` Their remaining tasks: ${s.tasks.filter(t=>!t.done).map(t=>t.t).join("; ")}.`:""}
+Conversation so far:
+${s.lines.map(l=>(l.me?"LEARNER: ":"OTHER: ")+(l.me?l.jp:plain(l.jp))).join("\n")}
+Suggest the learner's natural next line: polite です/ます, short, the way locals really say it (item + で / お願いします rather than 〜をください). Reply with JSON only: {"jp":"the line, with readings marked like {漢字|かんじ}","en":"English"}`,{modelTier:"quick"})}catch(e){}
+  s.busy=false;s.hint=h&&h.jp?{jp:String(h.jp),en:String(h.en||"")}:null;if(!s.hint)s.err="Couldn't get a hint just now.";rpDraw()};
+ $("#rpend").onclick=rpFinish;
+ const lg=$("#rplog");if(lg&&lg.lastElementChild)lg.lastElementChild.scrollIntoView({block:"nearest"});
+}
+async function rpFinish(){
+ const s=rpS,r=s.r,V=$("#v-rp");s.over=true;
+ const mine=s.lines.filter(l=>l.me);
+ S.rpLog.push({d:ymd(),s:r.id,m:s.mode,done:s.tasks.filter(t=>t.done).length,of:s.tasks.length,turns:s.turns});S.rpLog=S.rpLog.slice(-30);save();
+ if(!mine.length){rpS=null;return renderRoleplay()}
+ V.innerHTML=`<div class="card"><div class="ctop place"><span>🎭 ${esc(r.name)} · feedback</span><span>${ymd()}</span></div><div class="cbody"><p class="mute">Claude is reviewing your Japanese…</p></div></div>`;
+ let f=null;
+ try{f=await sample.json(`You are a friendly Japanese teacher. A learner (polite-first, relearning for travel and media) just did a roleplay. Scene: ${r.scene} The other person was ${r.who}.${s.tasks.length?` Their checklist: ${s.tasks.map(t=>t.t+(t.done?" (done)":" (not done)")).join("; ")}.`:""}
+Transcript:
+${s.lines.map(l=>(l.me?"LEARNER: ":"OTHER: ")+(l.me?l.jp:plain(l.jp))).join("\n")}
+Give feedback on the learner's lines only. Reply with JSON only: {"overall":"one or two encouraging sentences in English on how it went","fixes":[{"you":"what they typed","better":"the natural polite version, readings marked like {漢字|かんじ}","why":"under 15 words"}] (at most 5, only lines that were wrong or unnatural; prefer how locals really say it),"words":[{"jp":"useful word or short phrase from this scene, readings marked like {漢字|かんじ}","en":"meaning"}] (4 to 8 items: words the other person used that the learner may not know, plus words the learner needed but lacked)${s.tasks.length?`,"missed":"if any task was not done, one line showing how to say it in Japanese with readings marked, else empty"`:""}}`,{modelTier:"quick"})}catch(e){}
+ if(!f){V.innerHTML=`<div class="card"><div class="cbody"><p>Claude couldn't review this one. Your conversation:</p>${s.lines.map(l=>`<p lang="ja">${l.me?"You: "+esc(l.jp):ruby(l.jp)}</p>`).join("")}<div class="row"><button class="pri" id="rpnew">New roleplay</button></div></div></div>`;$("#rpnew").onclick=()=>{rpS=null;renderRoleplay()};return}
+ const words=(Array.isArray(f.words)?f.words:[]).slice(0,8).map(w=>({jp:String(w.jp||""),en:String(w.en||"")})).filter(w=>w.jp);
+ const fixes=(Array.isArray(f.fixes)?f.fixes:[]).slice(0,5);
+ const idOf=w=>{const p=plain(w.jp),v=VOC.find(x=>plain(x[2])===p);return v?VID(v):"r:"+p};
+ V.innerHTML=`<div class="card"><div class="ctop place"><span>🎭 ${esc(r.name)} · feedback</span><span>${s.mode==="mission"?`Mission ${s.tasks.filter(t=>t.done).length}/${s.tasks.length}`:`${s.turns} turns`}</span></div><div class="cbody">
+ <p>${esc(String(f.overall||""))}</p>
+ ${s.tasks.length?`<div class="small" style="margin:8px 0">${s.tasks.map(t=>`<div>${t.done?"✅":"⬜"} ${esc(t.t)}</div>`).join("")}</div>${f.missed?`<p class="small">For next time: <span lang="ja">${ruby(String(f.missed))}</span></p>`:""}`:""}
+ <h3>Fixes</h3>${fixes.length?fixes.map(x=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div><div class="small mute">You: ${esc(String(x.you||""))}</div><div class="j" lang="ja">${ruby(String(x.better||""))}</div><div class="small mute">${esc(String(x.why||""))}</div></div></div>`).join(""):"<p>Nothing to fix. Nice.</p>"}
+ <h3>New words</h3>${words.map((w,i)=>{const id=idOf(w),inR=!!S.items[id];return `<div class="drow"><button data-rws="${i}" aria-label="Play">▶</button><div><div class="j" lang="ja">${ruby(w.jp)}</div><div class="small mute">${esc(w.en)}</div></div><button data-rwa="${i}" style="white-space:nowrap;min-width:max-content;padding-inline:10px" aria-label="Add to reviews"${inR?" disabled":""}>${inR?"✓":"+ Add"}</button></div>`}).join("")||"<p class='mute'>None this time.</p>"}
+ ${words.length>1?'<div class="row"><button id="rwall">+ Add all to reviews</button></div>':""}
+ <p class="small mute">Tap a word for its reading.</p>
+ <div class="row"><button class="pri" id="rpagain">Play it again</button><button id="rpnew">New roleplay</button></div></div></div>`;
+ seenK(...words.map(w=>w.jp),...fixes.map(x=>String(x.better||"")));
+ const add=w=>{const id=idOf(w);if(id.startsWith("r:")){S.rpw[id]={jp:w.jp,en:w.en};registerRP(id)}vAdd(id)};
+ V.querySelectorAll("[data-rws]").forEach(b=>b.onclick=()=>say(words[+b.dataset.rws].jp));
+ V.querySelectorAll("[data-rwa]").forEach(b=>b.onclick=()=>{add(words[+b.dataset.rwa]);save();b.disabled=true;b.textContent="✓"});
+ if($("#rwall"))$("#rwall").onclick=()=>{words.forEach(add);save();V.querySelectorAll("[data-rwa]").forEach(b=>{b.disabled=true;b.textContent="✓"})};
+ $("#rpagain").onclick=()=>rpStart(r.id,s.mode);$("#rpnew").onclick=()=>{rpS=null;renderRoleplay()};
+}
+/* words saved from roleplays become review items, shown as Tango · From roleplays */
+VLIST.rp={name:"From roleplays",group:"Roleplay"};
+function registerRP(id){if(ITEM[id]||!S.rpw[id])return;const w=S.rpw[id];ITEM[id]={id,tag:"vocab",lvl:0,jp:w.jp,en:w.en,cas:"",note:"Saved from a roleplay.",who:"",tb:"",v:{list:"rp",jl:0,pos:"n",ex:"",exen:""}}}
+Object.keys(S.rpw).forEach(registerRP);
 
 /* ---------- grammar: one point a day; its drills join the reviews ---------- */
 /* each: id, title, pattern, how[], use, examples[[jp,en]], drills[[english prompt, answer, hint]] */
@@ -2584,15 +3213,83 @@ function bindTracker(){
 }
 
 /* ---------- kanji tab ---------- */
-let kSort="new",kSel=null;
+let kSort="new",kSel=null,kView=null,kCat="menu",kcSel=null;
+/* kanji by category: Tango lists (+ sign phrases) grouped by where you'd read them */
+const KCATS=[["menu","Menus & food",["food","drinks","eatout"],["konbini"]],["med","Medicine & pharmacy",["body"],["help"]],["train","Trains & getting around",["transport"],["train","air","dir"]],["sign","Signs & notices",[],["sign"]],["shop","Shops & money",["money"],["shop","tcg"]],["hotel","Hotels & onsen",["onsen"],["hotel"]],["time","Numbers, time & dates",["num","time"],[]],["town","Town & sightseeing",["town","nature"],["sight"]],["people","People & self-intro",["people"],["talk"]],["life","Home, work, fashion & tech",["home","clothes","tech"],[]],["media","Feelings, anime & hobbies",["emo","anime","hobby"],["react"]],["core","Core verbs & adjectives",["verbs","adj","adv"],[]]];
+const KJW=/[\u4e00-\u9fff々]/;
+const kcCache={};
+function kcData(id){
+ if(kcCache[id])return kcCache[id];
+ const c=KCATS.find(x=>x[0]===id),words=[];
+ VOC.forEach(v=>{if(c[2].includes(v[0]))words.push({jp:v[2],en:v[3],v})});
+ /* phrase themes add only short phrases (signs, labels), not whole sentences */
+ D.forEach(d=>{if(c[3].includes(d[1])&&plain(d[3]).length<=8&&KJW.test(plain(d[3])))words.push({jp:d[3],en:d[4]})});
+ const by={};
+ words.forEach(w=>{const seen=new Set();for(const ch of plain(w.jp))if(KJW.test(ch)&&ch!=="々"&&!seen.has(ch)){seen.add(ch);(by[ch]=by[ch]||[]).push(w)}});
+ const ks=Object.keys(by).sort((a,b)=>by[b].length-by[a].length);
+ return kcCache[id]={ks,by};
+}
+function renderKanjiCats(V,tabs){
+ const d=kcData(kCat),seenN=d.ks.filter(k=>S.kanji[k]).length;
+ V.innerHTML=tabs+`<p class="mute small">Learn kanji where you'll read them. Most-used first in each group. Tap one for stroke order and the words it's in. ✓ = already seen in the app.</p><div class="obtabs" style="margin:10px 0">${KCATS.map(c=>`<button type="button" class="obc${c[0]===kCat?" on":""}" data-kc="${c[0]}" aria-pressed="${c[0]===kCat}">${esc(c[1])}</button>`).join("")}</div>
+ <h2 style="margin-top:6px">${esc(KCATS.find(c=>c[0]===kCat)[1])}: ${d.ks.length} kanji</h2><div class="row" style="margin:0 0 10px;align-items:center"><button class="pri" id="kquiz">Quiz (10)</button><span class="small mute">${seenN} of ${d.ks.length} seen${S.kq[kCat]?` · Quiz best ${S.kq[kCat].best}/${S.kq[kCat].of} · last ${S.kq[kCat].last}/${S.kq[kCat].of}`:""}</span></div><div id="kdet"></div>
+ <div class="kgrid">${d.ks.map(c=>`<button data-kk="${esc(c)}" aria-pressed="${c===kcSel}" aria-label="${esc(c)}, in ${d.by[c].length} words${S.kanji[c]?", seen":""}">${esc(c)}<small>${S.kanji[c]?"✓ ":""}${d.by[c].length} words</small></button>`).join("")}</div>`;
+ $("#kquiz").onclick=()=>kQuiz(kCat);
+ V.querySelectorAll("[data-kc]").forEach(b=>b.onclick=()=>{kCat=b.dataset.kc;kcSel=null;renderKanji()});
+ V.querySelectorAll("[data-kk]").forEach(b=>b.onclick=()=>{kcSel=b.dataset.kk;renderKanji();$("#kdet").scrollIntoView({block:"nearest"})});
+ if(kcSel&&d.by[kcSel]){const ws=d.by[kcSel];
+  $("#kdet").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ctop read"><span style="font-size:22px">${esc(kcSel)}</span><span>${ws.length} word${ws.length>1?"s":""} in this group</span></div><div class="cbody"><div class="kwrap" id="kwt"><div class="kwbox"></div></div><h3>Words with ${esc(kcSel)}</h3>${ws.map((w,i)=>`<div class="drow"><button data-kcs="${i}" aria-label="Play">▶</button><div><div class="j">${ruby(w.jp)}</div><div class="small mute">${esc(w.en)}</div></div></div>`).join("")}<p class="small mute">Tap a word for its reading.</p></div></div>`;
+  writer(kcSel,$("#kwt .kwbox"));
+  $("#kdet").querySelectorAll("[data-kcs]").forEach(b=>b.onclick=()=>say(ws[+b.dataset.kcs].jp));
+  seenK(...ws.map(w=>w.jp));
+ }
+}
+/* kanji category quiz: 10 questions, mixing reading, meaning and "which kanji is missing" */
+function kQuiz(cat){
+ const V=$("#v-kanji"),d=kcData(cat),name=KCATS.find(c=>c[0]===cat)[1];
+ const pool=[];const seenW=new Set();d.ks.forEach(k=>d.by[k].forEach(w=>{if(!seenW.has(w.jp)){seenW.add(w.jp);pool.push(w)}}));
+ const qs=shuffle(pool.slice()).slice(0,10);let i=0,score=0;const missed=[];
+ const pick=(arr,n,not)=>shuffle(arr.filter(x=>!not(x))).filter((x,j,a)=>a.indexOf(x)===j).slice(0,n);
+ const back=()=>{kView="cat";kCat=cat;renderKanji()};
+ const ask=()=>{
+  if(i>=qs.length)return end();
+  const w=qs[i],P=plain(w.jp),ks=[...P].filter(c=>KJW.test(c)&&c!=="々"),t=["read","mean","fill"][Math.floor(Math.random()*3)];
+  let label,prompt,choices;
+  if(t==="read"){label="How do you read it?";prompt=`<div class="jp huge" lang="ja">${esc(P)}</div>`;
+   const R=kana(w.jp),near=pool.map(x=>kana(x.jp)).filter(r=>Math.abs(r.length-R.length)<=2),others=pick(near.length>=4?near:pool.map(x=>kana(x.jp)),3,r=>r===R);choices=shuffle([[true,kana(w.jp)],...others.map(r=>[false,r])])}
+  else if(t==="mean"){label="What does it mean?";prompt=`<div class="jp huge" lang="ja">${esc(P)}</div>`;
+   const others=pick(pool.map(x=>x.en),3,e=>e===w.en);choices=shuffle([[true,w.en],...others.map(e=>[false,e])])}
+  else{label="Which kanji is missing?";const k=ks[Math.floor(Math.random()*ks.length)];
+   prompt=`<div class="jp huge" lang="ja">${esc(P.replace(k,"＿"))}</div><p class="mute">${esc(kana(w.jp))} · ${esc(w.en)}</p>`;
+   const others=pick(d.ks,3,c=>c===k||P.includes(c));choices=shuffle([[true,k],...others.map(c=>[false,c])])}
+  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="kback">← ${esc(name)}</button></div><div class="bar" aria-hidden="true"><i style="width:${Math.round(i/qs.length*100)}%"></i></div><div class="card"><div class="ctop place"><span>${esc(name)} kanji · ${label}</span><span>${i+1} / ${qs.length}</span></div><div class="cbody">${prompt}<div class="opts">${choices.map((c,j)=>`<button data-c="${j}"${t==="fill"?' style="font-size:26px"':""}>${esc(c[1])}</button>`).join("")}</div><div id="rev"></div></div></div>`;
+  $("#kback").onclick=back;
+  V.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const box=b.parentElement;if(box.dataset.done)return;box.dataset.done=1;const ok=choices[+b.dataset.c][0];
+   box.querySelectorAll("button").forEach(x=>{if(choices[+x.dataset.c][0])x.classList.add("right")});if(!ok){b.classList.add("bad");missed.push(w)}else score++;
+   $("#rev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not yet"}</b><span lang="ja">${esc(P)}</span> (${esc(kana(w.jp))}) = ${esc(w.en)}${!ok&&w.v?"<br>Added to your reviews until you get it right.":""}</div><div class="row"><button class="pri" id="knx">${i+1<qs.length?"Next":"See score"}</button><button id="krp">▶ Play</button></div>`;
+   seenK(w.jp);say(w.jp);$("#krp").onclick=()=>say(w.jp);$("#knx").onclick=()=>{i++;ask()};$("#knx").focus()});
+ };
+ const end=()=>{
+  const prev=S.kq[cat];S.kq[cat]={best:Math.max(score,prev?prev.best:0),last:score,of:qs.length,date:ymd()};
+  missed.forEach(w=>{if(!w.v)return;const id=VID(w.v);if(S.items[id]){S.items[id].due=Date.now();S.items[id].relearn=true}else{vAdd(id);S.items[id].relearn=true}delete S.vKnown[id]});
+  save();
+  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="kback">← ${esc(name)}</button></div><div class="card"><div class="ctop place"><span>${esc(name)} kanji quiz</span><span>${ymd()}</span></div><div class="cbody"><p class="jp">${score} / ${qs.length}</p><p class="mute">Best ${S.kq[cat].best}/${qs.length}</p>${missed.length?`<p><b>Missed:</b></p>${missed.map(w=>`<div lang="ja" style="margin:4px 0">${ruby(w.jp)} <span class="mute">${esc(w.en)}</span></div>`).join("")}<p class="small mute">Words from Tango are now in your reviews until you get them right.</p>`:"<p>Perfect.</p>"}<div class="row"><button class="pri" id="kagain">Another quiz</button><button id="kdone">Done</button></div></div></div>`;
+  $("#kback").onclick=back;$("#kdone").onclick=back;$("#kagain").onclick=()=>kQuiz(cat);
+ };
+ ask();
+}
 function renderKanji(){
  const V=$("#v-kanji");const ks=Object.keys(S.kanji);
- if(!ks.length){V.innerHTML='<h2>Kanji you’ve seen</h2><p class="mute">Every kanji the app shows you in lessons, reviews, the placement test and dialogues collects here. None yet. Start a session.</p>';return}
+ if(kView===null)kView=ks.length?"seen":"cat";
+ const tabs=`<div class="row" role="group" aria-label="Kanji view" style="margin:0 0 6px"><button type="button" class="obc${kView==="seen"?" on":""}" data-kv="seen" aria-pressed="${kView==="seen"}">Seen (${ks.length})</button><button type="button" class="obc${kView==="cat"?" on":""}" data-kv="cat" aria-pressed="${kView==="cat"}">By category</button></div>`;
+ const bindTabs=()=>V.querySelectorAll("[data-kv]").forEach(b=>b.onclick=()=>{kView=b.dataset.kv;renderKanji()});
+ if(kView==="cat"){renderKanjiCats(V,tabs);bindTabs();return}
+ if(!ks.length){V.innerHTML=tabs+'<h2>Kanji you’ve seen</h2><p class="mute">Every kanji the app shows you in lessons, reviews, the placement test and dialogues collects here. None yet. Start a session, or learn by category.</p>';bindTabs();return}
  ks.sort(kSort==="most"?(a,b)=>S.kanji[b].n-S.kanji[a].n:kSort==="old"?(a,b)=>S.kanji[a].f.localeCompare(S.kanji[b].f):(a,b)=>S.kanji[b].f.localeCompare(S.kanji[a].f));
- V.innerHTML=`<h2>Kanji you’ve seen: ${ks.length}</h2><p class="mute small">Everything shown in lessons, reviews, the placement test and dialogues (not the Phrases list). Tap one to see the words it appeared in.</p>
+ V.innerHTML=tabs+`<h2>Kanji you’ve seen: ${ks.length}</h2><p class="mute small">Everything shown in lessons, reviews, the placement test and dialogues (not the Phrases list). Tap one to see the words it appeared in.</p>
  <div class="filters"><select id="ksort" aria-label="Sort kanji"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="most">Most seen</option></select></div>
  <div id="kdet"></div><div class="kgrid">${ks.map(c=>`<button data-k="${esc(c)}" aria-pressed="${c===kSel}" aria-label="${esc(c)}, seen ${S.kanji[c].n} times">${esc(c)}<small>×${S.kanji[c].n}</small></button>`).join("")}</div>`;
- $("#ksort").value=kSort;$("#ksort").onchange=e=>{kSort=e.target.value;renderKanji()};
+ bindTabs();$("#ksort").value=kSort;$("#ksort").onchange=e=>{kSort=e.target.value;renderKanji()};
  V.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{kSel=b.dataset.k;renderKanji();$("#kdet").scrollIntoView({block:"nearest"})});
  if(kSel&&S.kanji[kSel]){const e=S.kanji[kSel];
   $("#kdet").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ctop read"><span style="font-size:22px">${esc(kSel)}</span><span>first seen ${esc(e.f)} · seen ×${e.n}</span></div><div class="cbody"><div class="kwrap" id="kwt"><div class="kwbox"></div></div><h3>Words it appeared in</h3>${e.w.length?e.w.map(w=>{const x=S.kw[w]||{};return `<div class="drow"><button data-say="${esc(x.r||w)}" aria-label="Play">▶</button><div><div class="j"><ruby class="on">${esc(w)}<rt>${esc(x.r||"")}</rt></ruby></div>${(()=>{const L=lexOf(w);return L?`<div class="wbw">${L[0]!==w?`<span class="as">in ${esc(L[0])}</span> `:""}${posHTML(L[3])}</div>`:""})()}<div class="m">in: ${esc(x.p||"")}</div></div><span></span></div>`}).join(""):'<p class="mute">Seen on its own; no word reading recorded yet.</p>'}</div></div>`;
@@ -2618,6 +3315,8 @@ GRAMMAR QUIZ SCORES: ${Object.keys(S.gScores).map(id=>id+" best "+S.gScores[id].
 REAL JAPANESE INPUT: ${inpSummary()}
 JLPT MINI MOCK SCORES: ${Object.keys(S.jScores).map(l=>"N"+l+" best "+S.jScores[l].best+"/"+S.jScores[l].of+", last "+S.jScores[l].last).join("; ")||"none yet"}
 CULTURE READ: ${S.cDone.map(id=>C.find(c=>c.id===id).title).join("; ")||"none yet"}
+ROLEPLAYS: ${S.rpLog.slice(-8).map(l=>l.d+" "+((RP.find(r=>r.id===l.s)||{}).name||l.s)+(l.m==="mission"?" mission "+l.done+"/"+l.of:" freestyle")).join("; ")||"none yet"}
+KANJI QUIZ SCORES: ${Object.keys(S.kq).map(c=>(KCATS.find(x=>x[0]===c)||[0,c])[1]+" best "+S.kq[c].best+"/"+S.kq[c].of+", last "+S.kq[c].last).join("; ")||"none yet"}
 KANJI SEEN (${Object.keys(S.kanji).length}): ${Object.keys(S.kanji).join("")||"none"}`;
 }
 function renderTutor(){
@@ -2662,9 +3361,9 @@ function renderTutor(){
 /* ---------- tabs ---------- */
 function show(t){
  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.t===t));
- ["today","deck","tango","media","library","kanji","tutor"].forEach(v=>$("#v-"+v).classList.toggle("hidden",v!==t));
+ ["today","deck","tango","media","library","build","rp","kanji","tutor"].forEach(v=>$("#v-"+v).classList.toggle("hidden",v!==t));
  if(t==="today"&&!["session","listen","grammar","culture"].includes(phase))home();
- if(t==="deck")renderDeck();if(t==="tango")renderTango();if(t==="kanji")renderKanji();if(t==="library")renderLibrary();if(t==="media")renderMedia();if(t==="tutor")renderTutor();
+ if(t==="deck")renderDeck();if(t==="tango")renderTango();if(t==="kanji")renderKanji();if(t==="library")renderLibrary();if(t==="build")renderBuild();if(t==="rp")renderRoleplay();if(t==="media")renderMedia();if(t==="tutor")renderTutor();
 }
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>show(b.dataset.t));
 document.addEventListener("click",e=>{if(e.target.closest("[data-home]")){if(typeof stopSpeech==="function")stopSpeech();phase="home";show("today")}});
@@ -2685,7 +3384,7 @@ if(window.claude&&claude.use){
    const snap=await db.doc("progress/main").get();
    if(snap.metadata&&snap.metadata.fromCache){clearTimeout(timer);return}
    clearTimeout(timer);
-   if(snap.exists){const r=snap.data();if(r.savedAt>S.savedAt){try{S=Object.assign(S,JSON.parse(r.state));applyScheme();S.gScores=S.gScores||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.kanji=S.kanji||{};S.kw=S.kw||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};Object.keys(S.items).forEach(registerConj);Object.keys(S.items).forEach(registerJ);localStorage.setItem(KEY,JSON.stringify(S));renderBoard();if(phase==="home")home()}catch(e){}}}
+   if(snap.exists){const r=snap.data();if(r.savedAt>S.savedAt){try{S=Object.assign(S,JSON.parse(r.state));applyScheme();S.gScores=S.gScores||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.kanji=S.kanji||{};S.kw=S.kw||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];Object.keys(S.rpw).forEach(registerRP);Object.keys(S.items).forEach(registerConj);Object.keys(S.items).forEach(registerJ);localStorage.setItem(KEY,JSON.stringify(S));renderBoard();if(phase==="home")home()}catch(e){}}}
    remoteReady=true;$("#sync").textContent="Progress syncs to your Claude account · tutor can read it.";
    if(S.savedAt&&(!snap.exists||S.savedAt>snap.data().savedAt))pushRemote();
   }catch(e){clearTimeout(timer)}
