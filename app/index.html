@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mainichi Japanese</title>
-<meta name="claude:search" content="A daily Japanese practice app built on spaced repetition and active recall, with word-type labels, animated kanji stroke order you can trace, and a choice of two alternating Japanese voices. Learners hear real spoken phrases, type them in Japanese, read station and shop signs, listen to short generated dialogues, and tap options in sentence builders that assemble full requests for restaurants, trains, taxis, hotels, pharmacies and more. Styled like a Japanese train station name board, with a deck browser, real-media picks and a progress summary for a tutor.">
+<meta name="claude:search" content="A daily Japanese practice app built on spaced repetition and active recall, with word-type labels, animated kanji stroke order you can trace, kanji sorted by JLPT level with common compound words, and a choice of two alternating Japanese voices. Learners hear real spoken phrases, type them in Japanese, read station and shop signs, listen to short generated dialogues, and tap options in sentence builders that assemble full requests for restaurants, trains, taxis, hotels, pharmacies and more. Styled like a Japanese train station name board, with a deck browser, real-media picks and a progress summary for a tutor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -2459,8 +2459,8 @@ Give feedback on the learner's lines only. Reply with JSON only: {"overall":"one
  $("#rpagain").onclick=()=>rpStart(r.id,s.mode);$("#rpnew").onclick=()=>{rpS=null;renderRoleplay()};
 }
 /* words saved from roleplays become review items, shown as Tango · From roleplays */
-VLIST.rp={name:"From roleplays",group:"Roleplay"};
-function registerRP(id){if(ITEM[id]||!S.rpw[id])return;const w=S.rpw[id];ITEM[id]={id,tag:"vocab",lvl:0,jp:w.jp,en:w.en,cas:"",note:"Saved from a roleplay.",who:"",tb:"",v:{list:"rp",jl:0,pos:"n",ex:"",exen:""}}}
+VLIST.rp={name:"From roleplays",group:"Roleplay"};VLIST.kj={name:"From the Kanji tab",group:"Kanji"};
+function registerRP(id){if(ITEM[id]||!S.rpw[id])return;const w=S.rpw[id];ITEM[id]={id,tag:"vocab",lvl:0,jp:w.jp,en:w.en,cas:"",note:w.src==="kanji"?"Saved from the Kanji tab.":"Saved from a roleplay.",who:"",tb:"",v:{list:w.src==="kanji"?"kj":"rp",jl:0,pos:"n",ex:"",exen:""}}}
 Object.keys(S.rpw).forEach(registerRP);
 
 /* ---------- grammar: one point a day; its drills join the reviews ---------- */
@@ -3268,6 +3268,44 @@ let kSort="new",kSel=null,kView=null,kCat="menu",kcSel=null;
 /* kanji by category: Tango lists (+ sign phrases) grouped by where you'd read them */
 const KCATS=[["menu","Menus & food",["food","drinks","eatout"],["konbini"]],["med","Medicine & pharmacy",["body"],["help"]],["train","Trains & getting around",["transport"],["train","air","dir"]],["sign","Signs & notices",[],["sign"]],["shop","Shops & money",["money"],["shop","tcg"]],["hotel","Hotels & onsen",["onsen"],["hotel"]],["time","Numbers, time & dates",["num","time"],[]],["town","Town & sightseeing",["town","nature"],["sight"]],["people","People & self-intro",["people"],["talk"]],["life","Home, work, fashion & tech",["home","clothes","tech"],[]],["media","Feelings, anime & hobbies",["emo","anime","hobby"],["react"]],["core","Core verbs & adjectives",["verbs","adj","adv"],[]]];
 const KJW=/[\u4e00-\u9fff々]/;
+/* JLPT kanji levels: Jonathan Waller's lists (tanos.co.uk, CC BY). Written by tools/kanjicombo.py */
+const KLV={"5":"日一国人年大十二本中長出三時行見月後前生五間上東四今金九入学高円子外八六下来気小七山話女北午百書先名川千水半男西電校語土木聞食車何南万毎白天母火右読友左休父雨","4":"会同事自社発者地業方新場員立開手力問代明動京目通言理体田主題意不作用度強公持野以思家世多正安院心界教文元重近考画海売知道集別物使品計死特私始朝運終台広住真有口少町料工建空急止送切転研足究楽起着店病質待試族銀早映親験英医仕去味写字答夜音注帰古歌買悪図週室歩風紙黒花春赤青館屋色走秋夏習駅洋旅服夕借曜飲肉貸堂鳥飯勉冬昼茶弟牛魚兄犬妹姉漢","3":"政議民連対部合市内相定回選米実関決全表戦経最現調化当約首法性要制治務成期取都和機平加受続進数記初指権支産点報済活原共得解交資予向際勝面告反判認参利組信在件側任引求所次昨論官増係感情投示変打直両式確果容必演歳争談能位置流格疑過局放常状球職与供役構割費付由説難優夫収断石違消神番規術備宅害配警育席訪乗残想声念助労例然限追商葉伝働形景落好退頭負渡失差末守若種美命福望非観察段横深申様財港識呼達良候程満敗値突光路科積他処太客否師登易速存飛殺号単座破除完降責捕危給苦迎園具辞因馬愛富彼未舞亡冷適婦寄込顔類余王返妻背熱宿薬険頼覚船途許抜便留罪努精散静婚喜浮絶幸押倒等老曲払庭徒勤遅居雑招困欠更刻賛抱犯恐息遠戻願絵越欲痛笑互束似列探逃遊迷夢君閉緒折草暮酒悲晴掛到寝暗盗吸陽御歯忘雪吹娘誤洗慣礼窓昔貧怒泳祖杯疲皆鳴腹煙眠怖耳頂箱晩寒髪忙才靴恥偶偉猫幾","2":"党協総区領県設改府査委軍団各島革村勢減再税営比防補境導副算輸述線農州武象域額欧担準賞辺造被技低復移個門課脳極含蔵量型況針専谷史階管兵接細効丸湾録省旧橋岸周材戸央券編捜竹超並療採森競介根販歴将幅般貿講林装諸劇河航鉄児禁印逆換久短油暴輪占植清倍均億圧芸署伸停爆陸玉波帯延羽固則乱普測豊厚齢囲卒略承順岩練軽了庁城患層版令角絡損募裏仏績築貨混昇池血温季星永著誌庫刊像香坂底布寺宇巨震希触依籍汚枚複郵仲栄札板骨傾届巻燃跡包駐弱紹雇替預焼簡章臓律贈照薄群秒奥詰双刺純翌快片敬悩泉皮漁荒貯硬埋柱祭袋筆訓浴童宝封胸砂塩賢腕兆床毛緑尊祝柔殿濃液衣肩零幼荷泊黄甘臣浅掃雲掘捨軟沈凍乳恋紅郊腰炭踊冊勇械菜珍卵湖喫干虫刷湯溶鉱涙匹孫鋭枝塗軒毒叫拝氷乾棒祈拾粉糸綿汗銅湿瓶咲召缶隻脂蒸肌耕鈍泥隅灯辛磨麦姓筒鼻粒詞胃畳机膚濯塔沸灰菓帽枯涼舟貝符憎皿肯燥畜挟曇滴伺","1":"氏統保第結派案策基価提挙応企検藤沢裁証援施井護展態鮮視条幹独宮率衛張監環審義訴株姿閣衆評影松撃佐核整融製票渉響推請器士討攻崎督授催及憲離激摘系批郎健盟従修隊織拡故振弁就異献厳維浜遺塁邦素遣抗模雄益緊標宣昭廃伊江僚吉盛皇臨踏壊債興源儀創障継筋闘葬避司康善逮迫惑崩紀聴脱級博締救執房撤削密措志載陣我為抑幕染奈傷択秀徴弾償功拠秘拒刑塚致繰尾描鈴盤項喪伴養懸街契掲躍棄邸縮還属慮枠恵露沖緩節需射購揮充貢鹿却端賃獲郡併徹貴衝焦奪災浦析譲称納樹挑誘紛至宗促慎控智握宙俊銭渋銃操携診託撮誕侵括謝駆透津壁稲仮裂敏是排裕堅訳芝綱典賀扱顧弘看訟戒祉誉歓奏勧騒閥甲縄郷揺免既薦隣華範隠徳哲杉釈己妥威豪熊滞微隆症暫忠倉彦肝喚沿妙唱阿索誠襲懇俳柄驚麻李浩剤瀬趣陥斎貫仙慰序旬兼聖旨即柳舎偽較覇詳抵脅茂犠旗距雅飾網竜詩繁翼潟敵魅嫌斉敷擁圏酸罰滅礎腐脚潮梅尽僕桜滑孤炎賠句鋼頑鎖彩摩励縦輝蓄軸巡稼瞬砲噴誇祥牲秩帝宏唆阻泰賄撲堀菊絞縁唯膨矢耐塾漏慶猛芳懲剣彰棋丁恒揚冒之倫陳憶潜梨仁克岳概拘墓黙須偏雰遇諮狭卓亀糧簿炉牧殊殖艦輩穴奇慢鶴謀暖昌拍朗寛覆胞泣隔浄没暇肺貞靖鑑飼陰銘随烈尋稿丹啓也丘棟壌漫玄粘悟舗妊熟旭恩騰往豆遂狂岐陛緯培衰艇屈径淡抽披廷錦准暑磯奨浸剰胆繊駒虚霊帳悔諭惨虐翻墜沼据肥徐糖搭盾脈滝軌俵妨擦鯨荘諾雷漂懐勘栽拐駄添冠斜鏡聡浪亜覧詐壇勲魔酬紫曙紋卸奮欄逸涯拓眼獄尚彫穏顕巧矛垣欺釣萩粛栗愚嘉遭架鬼庶稚滋幻煮姫誓把践呈疎仰剛疾征砕謡嫁謙后嘆菌鎌巣頻琴班棚潔酷宰廊寂辰霞伏碁俗漠邪晶墨鎮洞履劣那殴娠奉憂朴亭淳怪鳩酔惜穫佳潤悼乏該赴桑桂髄虎盆晋穂壮堤飢傍疫累痴搬晃癒桐寸郭尿凶吐宴鷹賓虜陶鐘憾猪紘磁弥昆粗訂芽庄傘敦騎寧循忍怠如寮祐鵬鉛珠凝苗獣哀跳匠垂蛇澄縫僧眺亘呉凡憩媛溝恭刈睡錯伯笹穀陵霧魂弊妃舶餓窮掌麗綾臭悦刃縛暦宜盲粋辱毅轄猿弦稔窒炊洪摂飽冗桃狩朱渦紳枢碑鍛刀鼓裸猶塊旋弓幣膜扇腸槽慈楊伐駿漬糾亮墳坪紺娯椿舌羅峡俸厘峰圭醸蓮弔乙汁尼遍衡薫猟羊款閲偵喝敢胎酵憤豚遮扉硫赦窃泡瑞又慨紡恨肪扶戯伍忌濁奔斗蘭迅肖鉢朽殻享秦茅藩沙輔媒鶏禅嘱胴迭挿嵐椎絹陪剖譜郁悠淑帆暁傑楠笛玲奴錠拳翔遷拙侍尺峠篤肇渇叔雌亨堪叙酢吟逓嶺甚喬崇漆岬癖愉寅礁乃洲屯樺槙姻巌擬塀唇睦閑胡幽峻曹詠卑侮鋳抹尉槻隷禍蝶酪茎帥逝汽琢匿襟蛍蕉寡琉痢庸朋坑藍賊搾畔遼唄孔橘漱呂拷嬢苑巽杜渓翁廉謹瞳湧欣窯褒醜升殉煩巴禎劾堕租稜桟倭婿慕斐罷矯某囚魁虹鴻泌於赳漸蚊葵厄藻禄孟嫡尭嚇巳凸暢韻霜硝勅芹杏棺儒鳳馨慧愁楼彬匡眉欽薪褐賜嵯綜繕栓翠鮎榛凹艶惣蔦錬隼渚衷逐斥稀芙詔皐雛惟佑耀黛渥憧宵妄惇脩甫酌蚕嬉蒼暉頒只肢檀凱彗謄梓丑嗣叶汐絢朔伽畝抄爽黎惰蛮冴旺萌偲壱瑠允侯蒔鯉弧遥舜瑛附彪卯但綺芋茜凌皓洸毬婆緋鯛怜邑倣碧啄穣酉悌倹柚繭亦詢采紗賦眸玖弐錘諄倖痘笙侃裟洵爾耗昴銑莞伶碩宥滉晏伎朕迪綸且竣晨吏燦麿頌箇楓琳梧哉澪匁晟衿凪梢丙颯茄勺恕蕗瑚遵瞭燎虞柊侑謁斤嵩捺蓉茉袈燿誼冶栞墾勁菖旦椋叡紬胤凜亥爵脹麟莉汰瑶瑳耶椰絃丞璃奎塑昂柾熙菫諒鞠崚濫捷"};
+const KLVL={};Object.entries(KLV).forEach(([n,s])=>{for(const c of s)KLVL[c]=+n});
+let kLv="all";
+const lvName=l=>l?"N"+l:"N1+";
+/* a word's level: Tango's own, else the hardest of its kanji (0 = a kanji off the lists) */
+const wLv=w=>{if(w.v&&+w.v[1])return +w.v[1];const ls=[...plain(w.jp)].filter(c=>KJW.test(c)&&c!=="々").map(c=>KLVL[c]||0);return !ls.length?5:ls.includes(0)?0:Math.min(...ls)};
+/* with a level picked, words of that level or easier */
+const lvWordOk=l=>kLv==="all"||(l&&l>=kLv);
+const lvKanjiOk=c=>kLv==="all"||KLVL[c]===kLv;
+function lvChips(counts,noAll){return `<div class="obtabs" role="group" aria-label="JLPT level" style="margin:6px 0 10px">${(noAll?[]:["all"]).concat([5,4,3,2,1]).map(l=>`<button type="button" class="obc${kLv===l?" on":""}" data-klv="${l}" aria-pressed="${kLv===l}">${l==="all"?"All":"N"+l}${counts?` <small>${counts[l]||0}</small>`:""}</button>`).join("")}</div>`}
+function bindLv(V){V.querySelectorAll("[data-klv]").forEach(b=>b.onclick=()=>{const v=b.dataset.klv;kLv=v==="all"?"all":+v;kcSel=null;kSel=null;renderKanji()})}
+/* common compound words for each kanji (JMdict, CC BY-SA 4.0), loaded the first time a kanji is opened */
+let KCMB=null;
+async function kcmbLoad(){if(KCMB)return KCMB;try{const r=await fetch("kanji/combos.json");if(!r.ok)throw 0;KCMB=await r.json()}catch(e){return null}return KCMB}
+/* every app word with a kanji: Tango first, then short phrases */
+let KAPP=null;
+function kApp(ch){
+ if(!KAPP){KAPP={};const add=w=>{const seen=new Set();for(const c of plain(w.jp))if(KJW.test(c)&&c!=="々"&&!seen.has(c)){seen.add(c);(KAPP[c]=KAPP[c]||[]).push(w)}};
+  VOC.forEach(v=>add({jp:v[2],en:v[3],v}));D.forEach(d=>{if(plain(d[3]).length<=8)add({jp:d[3],en:d[4],d:d[0]})})}
+ return KAPP[ch]||[];
+}
+const kwId=w=>w.v?VID(w.v):w.d?w.d:"r:"+plain(w.jp);
+/* "More words with X": app words first, then common compounds; level-filtered; + adds to reviews */
+function kCombos(ch,have){
+ const box=$("#kcmb");if(!box)return;
+ box.innerHTML='<p class="mute small">Loading common words…</p>';
+ kcmbLoad().then(C=>{
+  if(!document.body.contains(box))return;
+  const H=new Set(have),list=[];
+  kApp(ch).forEach(w=>{const p=plain(w.jp);if(!H.has(p)){H.add(p);list.push({...w,lv:wLv(w),app:1})}});
+  ((C||{})[ch]||[]).forEach(x=>{if(!H.has(x[0])){H.add(x[0]);list.push({jp:`{${x[0]}|${x[1]}}`,en:x[2],lv:x[3]})}});
+  const shown=list.filter(w=>lvWordOk(w.lv)).slice(0,24);
+  box.innerHTML=`<h3>More words with ${esc(ch)}</h3>${!C?'<p class="mute small">Couldn’t load the dictionary. Check your connection and open the kanji again.</p>':""}${shown.length?shown.map((w,i)=>{const id=kwId(w),inR=!!S.items[id];return `<div class="drow"><button data-kws="${i}" aria-label="Play">▶</button><div><div class="j">${ruby(w.jp)}</div><div class="small mute">${esc(w.en)} · <span class="tag" style="margin:0">${lvName(w.lv)}</span>${w.app?" · in the app":""}</div></div><button type="button" data-kwa="${i}" style="min-width:max-content"${inR?" disabled":""} aria-label="Add ${esc(plain(w.jp))} to reviews">${inR?"✓":"+ Add"}</button></div>`}).join("")+'<p class="small mute">Tap a word for its reading. <b>+ Add</b> puts it in your reviews.</p>':`<p class="mute small">${list.length?"No words at "+(kLv==="all"?"this level":"N"+kLv+" or easier")+". Pick All to see them.":"No common compounds found."}</p>`}`;
+  box.querySelectorAll("[data-kws]").forEach(b=>b.onclick=()=>say(shown[+b.dataset.kws].jp));
+  box.querySelectorAll("[data-kwa]").forEach(b=>b.onclick=()=>{const w=shown[+b.dataset.kwa],id=kwId(w);if(id.startsWith("r:")&&!w.v){S.rpw[id]={jp:w.jp,en:w.en,src:"kanji"};registerRP(id)}vAdd(id);seenK(w.jp);save();b.disabled=true;b.textContent="✓"});
+ });
+}
 const kcCache={};
 function kcData(id){
  if(kcCache[id])return kcCache[id];
@@ -3281,18 +3319,21 @@ function kcData(id){
  return kcCache[id]={ks,by};
 }
 function renderKanjiCats(V,tabs){
- const d=kcData(kCat),seenN=d.ks.filter(k=>S.kanji[k]).length;
+ const d0=kcData(kCat),cnt={all:d0.ks.length};d0.ks.forEach(k=>{const l=KLVL[k];if(l)cnt[l]=(cnt[l]||0)+1});
+ const d={ks:d0.ks.filter(lvKanjiOk),by:d0.by},seenN=d.ks.filter(k=>S.kanji[k]).length;
  V.innerHTML=tabs+`<p class="mute small">Learn kanji where you'll read them. Most-used first in each group. Tap one for stroke order and the words it's in. ✓ = already seen in the app.</p><div class="obtabs" style="margin:10px 0">${KCATS.map(c=>`<button type="button" class="obc${c[0]===kCat?" on":""}" data-kc="${c[0]}" aria-pressed="${c[0]===kCat}">${esc(c[1])}</button>`).join("")}</div>
- <h2 style="margin-top:6px">${esc(KCATS.find(c=>c[0]===kCat)[1])}: ${d.ks.length} kanji</h2><div class="row" style="margin:0 0 10px;align-items:center"><button class="pri" id="kquiz">Quiz (10)</button><span class="small mute">${seenN} of ${d.ks.length} seen${S.kq[kCat]?` · Quiz best ${S.kq[kCat].best}/${S.kq[kCat].of} · last ${S.kq[kCat].last}/${S.kq[kCat].of}`:""}</span></div><div id="kdet"></div>
- <div class="kgrid">${d.ks.map(c=>`<button data-kk="${esc(c)}" aria-pressed="${c===kcSel}" aria-label="${esc(c)}, in ${d.by[c].length} words${S.kanji[c]?", seen":""}">${esc(c)}<small>${S.kanji[c]?"✓ ":""}${d.by[c].length} words</small></button>`).join("")}</div>`;
- $("#kquiz").onclick=()=>kQuiz(kCat);
+ ${lvChips(cnt)}<h2 style="margin-top:6px">${esc(KCATS.find(c=>c[0]===kCat)[1])}: ${d.ks.length} kanji${kLv==="all"?"":" at N"+kLv}</h2><div class="row" style="margin:0 0 10px;align-items:center"><button class="pri" id="kquiz">Quiz (10)</button><span class="small mute">${seenN} of ${d.ks.length} seen${S.kq[kCat]?` · Quiz best ${S.kq[kCat].best}/${S.kq[kCat].of} · last ${S.kq[kCat].last}/${S.kq[kCat].of}`:""}</span></div><div id="kdet"></div>
+ <div class="kgrid">${d.ks.map(c=>`<button data-kk="${esc(c)}" aria-pressed="${c===kcSel}" aria-label="${esc(c)}, ${lvName(KLVL[c]||0)}, in ${d.by[c].length} words${S.kanji[c]?", seen":""}">${esc(c)}<small>${S.kanji[c]?"✓ ":""}${lvName(KLVL[c]||0)} · ${d.by[c].length}</small></button>`).join("")}</div>${d.ks.length?"":'<p class="mute">No kanji at this level in this group. Pick another level or All.</p>'}`;
+ bindLv(V);
+ $("#kquiz").onclick=()=>kQuiz(kCat);$("#kquiz").disabled=!d0.ks.length;
  V.querySelectorAll("[data-kc]").forEach(b=>b.onclick=()=>{kCat=b.dataset.kc;kcSel=null;renderKanji()});
  V.querySelectorAll("[data-kk]").forEach(b=>b.onclick=()=>{kcSel=b.dataset.kk;renderKanji();$("#kdet").scrollIntoView({block:"nearest"})});
  if(kcSel&&d.by[kcSel]){const ws=d.by[kcSel];
-  $("#kdet").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ctop read"><span style="font-size:22px">${esc(kcSel)}</span><span>${ws.length} word${ws.length>1?"s":""} in this group</span></div><div class="cbody"><div class="kwrap" id="kwt"><div class="kwbox"></div></div><h3>Words with ${esc(kcSel)}</h3>${ws.map((w,i)=>`<div class="drow"><button data-kcs="${i}" aria-label="Play">▶</button><div><div class="j">${ruby(w.jp)}</div><div class="small mute">${esc(w.en)}</div></div></div>`).join("")}<p class="small mute">Tap a word for its reading.</p></div></div>`;
+  const wsF=ws.filter(w=>lvWordOk(wLv(w)));
+  $("#kdet").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ctop read"><span style="font-size:22px">${esc(kcSel)}</span><span>${lvName(KLVL[kcSel]||0)} · ${ws.length} word${ws.length>1?"s":""} in this group</span></div><div class="cbody"><div class="kwrap" id="kwt"><div class="kwbox"></div></div><h3>Words with ${esc(kcSel)}</h3>${wsF.map((w,i)=>`<div class="drow"><button data-kcs="${i}" aria-label="Play">▶</button><div><div class="j">${ruby(w.jp)}</div><div class="small mute">${esc(w.en)} · <span class="tag" style="margin:0">${lvName(wLv(w))}</span></div></div></div>`).join("")||`<p class="mute small">None at N${kLv} or easier in this group.</p>`}<div id="kcmb"></div></div></div>`;
   writer(kcSel,$("#kwt .kwbox"));
-  $("#kdet").querySelectorAll("[data-kcs]").forEach(b=>b.onclick=()=>say(ws[+b.dataset.kcs].jp));
-  seenK(...ws.map(w=>w.jp));
+  $("#kdet").querySelectorAll("[data-kcs]").forEach(b=>b.onclick=()=>say(wsF[+b.dataset.kcs].jp));
+  seenK(...wsF.map(w=>w.jp));kCombos(kcSel,ws.map(w=>plain(w.jp)));
  }
 }
 /* kanji category quiz: 10 questions, mixing reading, meaning and "which kanji is missing" */
@@ -3330,21 +3371,38 @@ function kQuiz(cat){
  ask();
 }
 function renderKanji(){
- const V=$("#v-kanji");const ks=Object.keys(S.kanji);
+ const V=$("#v-kanji");let ks=Object.keys(S.kanji);
  if(kView===null)kView=ks.length?"seen":"cat";
- const tabs=`<div class="row" role="group" aria-label="Kanji view" style="margin:0 0 6px"><button type="button" class="obc${kView==="seen"?" on":""}" data-kv="seen" aria-pressed="${kView==="seen"}">Seen (${ks.length})</button><button type="button" class="obc${kView==="cat"?" on":""}" data-kv="cat" aria-pressed="${kView==="cat"}">By category</button></div>`;
+ const tabs=`<div class="row" role="group" aria-label="Kanji view" style="margin:0 0 6px"><button type="button" class="obc${kView==="seen"?" on":""}" data-kv="seen" aria-pressed="${kView==="seen"}">Seen (${ks.length})</button><button type="button" class="obc${kView==="cat"?" on":""}" data-kv="cat" aria-pressed="${kView==="cat"}">By category</button><button type="button" class="obc${kView==="jlpt"?" on":""}" data-kv="jlpt" aria-pressed="${kView==="jlpt"}">By JLPT level</button></div>`;
  const bindTabs=()=>V.querySelectorAll("[data-kv]").forEach(b=>b.onclick=()=>{kView=b.dataset.kv;renderKanji()});
  if(kView==="cat"){renderKanjiCats(V,tabs);bindTabs();return}
+ if(kView==="jlpt"){renderKanjiLv(V,tabs);bindTabs();return}
  if(!ks.length){V.innerHTML=tabs+'<h2>Kanji you’ve seen</h2><p class="mute">Every kanji the app shows you in lessons, reviews, the placement test and dialogues collects here. None yet. Start a session, or learn by category.</p>';bindTabs();return}
+ const kAll=ks.length,cnt={all:kAll};ks.forEach(k=>{const l=KLVL[k];if(l)cnt[l]=(cnt[l]||0)+1});
+ ks=ks.filter(lvKanjiOk);
  ks.sort(kSort==="most"?(a,b)=>S.kanji[b].n-S.kanji[a].n:kSort==="old"?(a,b)=>S.kanji[a].f.localeCompare(S.kanji[b].f):(a,b)=>S.kanji[b].f.localeCompare(S.kanji[a].f));
- V.innerHTML=tabs+`<h2>Kanji you’ve seen: ${ks.length}</h2><p class="mute small">Everything shown in lessons, reviews, the placement test and dialogues (not the Phrases list). Tap one to see the words it appeared in.</p>
+ V.innerHTML=tabs+lvChips(cnt)+`<h2>Kanji you’ve seen: ${ks.length}${kLv==="all"?"":" at N"+kLv}</h2><p class="mute small">Everything shown in lessons, reviews, the placement test and dialogues (not the Phrases list). Tap one to see the words it appeared in.</p>
  <div class="filters"><select id="ksort" aria-label="Sort kanji"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="most">Most seen</option></select></div>
- <div id="kdet"></div><div class="kgrid">${ks.map(c=>`<button data-k="${esc(c)}" aria-pressed="${c===kSel}" aria-label="${esc(c)}, seen ${S.kanji[c].n} times">${esc(c)}<small>×${S.kanji[c].n}</small></button>`).join("")}</div>`;
- bindTabs();$("#ksort").value=kSort;$("#ksort").onchange=e=>{kSort=e.target.value;renderKanji()};
+ <div id="kdet"></div><div class="kgrid">${ks.map(c=>`<button data-k="${esc(c)}" aria-pressed="${c===kSel}" aria-label="${esc(c)}, seen ${S.kanji[c].n} times">${esc(c)}<small>${lvName(KLVL[c]||0)} · ×${S.kanji[c].n}</small></button>`).join("")}</div>${ks.length?"":`<p class="mute">None seen at N${kLv} yet. Try By JLPT level to learn them.</p>`}`;
+ bindTabs();bindLv(V);$("#ksort").value=kSort;$("#ksort").onchange=e=>{kSort=e.target.value;renderKanji()};
  V.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{kSel=b.dataset.k;renderKanji();$("#kdet").scrollIntoView({block:"nearest"})});
  if(kSel&&S.kanji[kSel]){const e=S.kanji[kSel];
-  $("#kdet").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ctop read"><span style="font-size:22px">${esc(kSel)}</span><span>first seen ${esc(e.f)} · seen ×${e.n}</span></div><div class="cbody"><div class="kwrap" id="kwt"><div class="kwbox"></div></div><h3>Words it appeared in</h3>${e.w.length?e.w.map(w=>{const x=S.kw[w]||{};return `<div class="drow"><button data-say="${esc(x.r||w)}" aria-label="Play">▶</button><div><div class="j"><ruby class="on">${esc(w)}<rt>${esc(x.r||"")}</rt></ruby></div>${(()=>{const L=lexOf(w);return L?`<div class="wbw">${L[0]!==w?`<span class="as">in ${esc(L[0])}</span> `:""}${posHTML(L[3])}</div>`:""})()}<div class="m">in: ${esc(x.p||"")}</div></div><span></span></div>`}).join(""):'<p class="mute">Seen on its own; no word reading recorded yet.</p>'}</div></div>`;
-  writer(kSel,$("#kwt .kwbox"));$("#kdet").querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>say(b.dataset.say))}
+  $("#kdet").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ctop read"><span style="font-size:22px">${esc(kSel)}</span><span>first seen ${esc(e.f)} · seen ×${e.n}</span></div><div class="cbody"><div class="kwrap" id="kwt"><div class="kwbox"></div></div><h3>Words it appeared in</h3>${e.w.length?e.w.map(w=>{const x=S.kw[w]||{};return `<div class="drow"><button data-say="${esc(x.r||w)}" aria-label="Play">▶</button><div><div class="j"><ruby class="on">${esc(w)}<rt>${esc(x.r||"")}</rt></ruby></div>${(()=>{const L=lexOf(w);return L?`<div class="wbw">${L[0]!==w?`<span class="as">in ${esc(L[0])}</span> `:""}${posHTML(L[3])}</div>`:""})()}<div class="m">in: ${esc(x.p||"")}</div></div><span></span></div>`}).join(""):'<p class="mute">Seen on its own; no word reading recorded yet.</p>'}<div id="kcmb"></div></div></div>`;
+  writer(kSel,$("#kwt .kwbox"));$("#kdet").querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>say(b.dataset.say));kCombos(kSel,e.w)}
+}
+/* every kanji on one JLPT list, in the list's order (commonest first) */
+function renderKanjiLv(V,tabs){
+ if(kLv==="all")kLv=5;
+ const ks=[...KLV[kLv]],seenN=ks.filter(k=>S.kanji[k]).length,cnt={};[5,4,3,2,1].forEach(l=>cnt[l]=KLV[l].length);
+ V.innerHTML=tabs+lvChips(cnt,true)+`<h2>JLPT N${kLv}: ${ks.length} kanji</h2><p class="mute small">${seenN} of ${ks.length} seen. Commonest first. Tap one for stroke order and words. Words are N${kLv} or easier.</p><div id="kdet"></div>
+ <div class="kgrid">${ks.map(c=>`<button data-kl="${esc(c)}" aria-pressed="${c===kSel}" aria-label="${esc(c)}${S.kanji[c]?", seen":""}">${esc(c)}<small>${S.kanji[c]?"✓":"&nbsp;"}</small></button>`).join("")}</div>
+ <p class="small mute">JLPT levels from Jonathan Waller’s JLPT Resources (tanos.co.uk), CC BY. Words from JMdict (EDRDG), CC BY-SA 4.0.</p>`;
+ bindLv(V);
+ V.querySelectorAll("[data-kl]").forEach(b=>b.onclick=()=>{kSel=b.dataset.kl;renderKanji();$("#kdet").scrollIntoView({block:"nearest"})});
+ if(kSel&&ks.includes(kSel)){
+  $("#kdet").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ctop read"><span style="font-size:22px">${esc(kSel)}</span><span>N${kLv}${S.kanji[kSel]?" · seen ×"+S.kanji[kSel].n:""}</span></div><div class="cbody"><div class="kwrap" id="kwt"><div class="kwbox"></div></div><div id="kcmb"></div></div></div>`;
+  writer(kSel,$("#kwt .kwbox"));kCombos(kSel,[]);
+ }
 }
 
 /* ---------- tutor + settings ---------- */
