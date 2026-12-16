@@ -1,5 +1,6 @@
 /* The original single-file app, being split into modules and React components piece by piece. */
 import { $ } from "./lib/dom";
+import { renderQuiz } from "./quiz/bridge";
 import { VLIST } from "./tango/lists";
 import { renderTango } from "./tango/bridge";
 import { C } from "./data/culture";
@@ -1569,82 +1570,6 @@ function startCulture(c,fromLib){
  if(fromLib)$("#back").onclick=renderLibrary;
  showCultureLesson(V.querySelector(".lesson-host"),c,{today:!fromLib,onDone:home});
 }
-/* ---------- Quiz tab: everything you already know, mixed ---------- */
-let qzN=10,qzT={w:1,k:1,g:1,p:1,c:1};
-const QZT={w:"Words",k:"Kanji",g:"Grammar",p:"Phrases",c:"Culture"};
-function qzPools(){
- const ids=Object.keys(S.items).filter(id=>ITEM[id]);
- const isW=id=>ITEM[id].tag==="vocab"||id.startsWith("v:")||id.startsWith("r:");
- const words=[...new Set([...ids.filter(id=>isW(id)&&statusOf(id)==="known"),...Object.keys(S.vKnown).filter(id=>ITEM[id])])];
- const phrases=ids.filter(id=>!isW(id)&&statusOf(id)==="known"&&!ITEM[id].conj&&!ITEM[id].mcq&&D.some(d=>d[0]===id));
- const kanji=Object.keys(S.kanji).filter(k=>kApp(k).length);
- const gram=S.gDone.filter(id=>G.some(g=>g.id===id&&g.dr&&g.dr.length));
- const cult=S.cDone.filter(id=>C.some(c=>c.id===id));
- return {w:words,k:kanji,g:gram,p:phrases,c:cult};
-}
-function renderQuiz(){
- const V=$("#v-quiz"),P=qzPools(),tot=Object.keys(QZT).filter(t=>qzT[t]).reduce((a,t)=>a+P[t].length,0);
- const chip=(on,attr,label)=>`<button type="button" class="obc${on?" on":""}" ${attr} aria-pressed="${!!on}">${label}</button>`;
- V.innerHTML=`<h1 class="ltitle">Quiz</h1><p class="mute small">A mixed quiz on what you already know: words and phrases at 7+ day intervals (or marked known in Tango), kanji you've seen, grammar lessons you've learned and culture lessons you've read. Miss one and it goes back to reviews (grammar and culture lessons go back to "not done").</p>
- <h3>Include</h3><div class="obtabs" role="group" aria-label="Include">${Object.keys(QZT).map(t=>chip(qzT[t],`data-qzt="${t}"`,`${QZT[t]} <small>${P[t].length}</small>`)).join("")}</div>
- <h3>Length</h3><div class="obtabs" role="group" aria-label="Length">${[10,20,30].map(n=>chip(qzN===n,`data-qzn="${n}"`,n+" questions")).join("")}</div>
- <div class="row" style="margin-top:14px;align-items:center"><button class="pri" id="qzgo"${tot?"":" disabled"}>Start quiz</button><span class="small mute">${tot?tot+" known things to draw from":"Nothing known yet in these types. Keep reviewing, read culture lessons or learn grammar."}</span></div>
- ${S.kqz?`<p class="small mute">Last quiz ${esc(S.kqz.date)}: ${S.kqz.last}/${S.kqz.of} · best ${S.kqz.best}/${S.kqz.bof||S.kqz.of}</p>`:""}
- <p class="small mute">Words, kanji and culture are multiple choice. Phrases and grammar are typed${sample?" and checked by Claude":"; you check them yourself against the answer"}.</p>`;
- V.querySelectorAll("[data-qzt]").forEach(b=>b.onclick=()=>{qzT[b.dataset.qzt]=qzT[b.dataset.qzt]?0:1;renderQuiz()});
- V.querySelectorAll("[data-qzn]").forEach(b=>b.onclick=()=>{qzN=+b.dataset.qzn;renderQuiz()});
- $("#qzgo").onclick=()=>runQuiz(P);
-}
-function qzMake(P){
- const bag=[];Object.keys(QZT).forEach(t=>{if(qzT[t])P[t].forEach(x=>bag.push([t,x]))});
- const qs=shuffle(bag).slice(0,qzN);
- const allW=VOC.map(v=>({jp:v[2],en:v[3]}));
- const pick=(arr,n,not)=>shuffle(arr.filter(x=>!not(x))).filter((x,j,a)=>a.indexOf(x)===j).slice(0,n);
- return qs.map(([t,x])=>{
-  if(t==="w"){const it=ITEM[x],m=Math.random()<.5?"mean":"read";
-   if(m==="mean"||!KJW.test(plain(it.jp))){const o=pick(allW.map(w=>w.en),3,e=>e===it.en);return {t,id:x,kind:"mc",label:"What does it mean?",prompt:`<div class="jp huge" lang="ja">${ruby(it.jp)}</div>`,choices:shuffle([[1,it.en],...o.map(e=>[0,e])]),jp:it.jp,ex:`${plain(it.jp)} = ${it.en}`}}
-   const R=kana(it.jp),o=pick(allW.map(w=>kana(w.jp)).filter(r=>Math.abs(r.length-R.length)<=2),3,r=>r===R);return {t,id:x,kind:"mc",label:"How do you read it?",prompt:`<div class="jp huge" lang="ja">${esc(plain(it.jp))}</div>`,choices:shuffle([[1,R],...o.map(r=>[0,r])]),jp:it.jp,ex:`${plain(it.jp)} = ${R} (${it.en})`}}
-  if(t==="k"){const ws=kApp(x),w=ws[Math.floor(Math.random()*ws.length)],P0=plain(w.jp);
-   if(Math.random()<.5&&P0.length>1){const o=pick(Object.keys(S.kanji).concat([...KLV[5]+KLV[4]]),3,c=>c===x||P0.includes(c));return {t,id:x,w,kind:"mc",label:"Which kanji is missing?",prompt:`<div class="jp huge" lang="ja">${esc(P0.replace(x,"＿"))}</div><p class="mute">${esc(kana(w.jp))} · ${esc(w.en)}</p>`,choices:shuffle([[1,x],...o.map(c=>[0,c])]),big:1,jp:w.jp,ex:`${P0} (${kana(w.jp)}) = ${w.en}`}}
-   const R=kana(w.jp),o=pick(allW.map(v=>kana(v.jp)).filter(r=>Math.abs(r.length-R.length)<=2),3,r=>r===R);return {t,id:x,w,kind:"mc",label:"How do you read it?",prompt:`<div class="jp huge" lang="ja">${esc(P0)}</div><p class="mute">${esc(w.en)}</p>`,choices:shuffle([[1,R],...o.map(r=>[0,r])]),jp:w.jp,ex:`${P0} = ${R}`}}
-  if(t==="c"){const c=C.find(y=>y.id===x),ord=shuffle(c.q[1].map((_,j)=>j));return {t,id:x,kind:"mc",label:c.title,prompt:`<p class="prompt">${esc(c.q[0])}</p>`,choices:ord.map(j=>[j===c.q[2]?1:0,c.q[1][j]]),ex:c.title+": "+c.q[1][c.q[2]]}}
-  if(t==="g"){const g=G.find(y=>y.id===x),d=g.dr[Math.floor(Math.random()*g.dr.length)];return {t,id:x,kind:"type",label:plain(g.title),prompt:`<p class="prompt">${esc(d[0])}</p><p class="mute small">Use: ${esc(plain(g.pattern))}</p>`,it:{id:"_qz",jp:d[1],en:d[0],cas:"",tb:""},jp:d[1]}}
-  const it=ITEM[x];return {t,id:x,kind:"type",label:"Say it in Japanese",prompt:`<p class="prompt">${ruby(it.en)}</p>`,it,jp:it.jp};
- });
-}
-function runQuiz(P){
- const V=$("#v-quiz"),qs=qzMake(P);let i=0,score=0;const missed=[];
- const ask=()=>{
-  if(i>=qs.length)return end();const q=qs[i];
-  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="qzx"><i class="ic i-arrow-left"></i>Quit</button></div><div class="bar" aria-hidden="true"><i style="width:${Math.round(i/qs.length*100)}%"></i></div><div class="card"><div class="ctop place"><span>${esc(QZT[q.t])} · ${esc(q.label)}</span><span>${i+1} / ${qs.length}</span></div><div class="cbody">${q.prompt}${q.kind==="mc"?`<div class="opts">${q.choices.map((c,j)=>`<button data-qc="${j}"${q.big?' style="font-size:26px"':""}>${esc(c[1])}</button>`).join("")}</div>`:ansBox()}<div id="rev"></div></div></div>`;
-  $("#qzx").onclick=renderQuiz;
-  const after=(ok,html)=>{if(ok)score++;else missed.push(q);
-   $("#rev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not yet · back to reviews"}</b>${html}</div><div class="row"><button class="pri" id="qzn">${i+1<qs.length?"Next":"See score"}</button>${q.jp?'<button id="qzp"><i class="ic i-volume-2"></i>Play</button>':""}</div>`;
-   if(q.jp){seenK(q.jp);say(q.jp);$("#qzp").onclick=()=>say(q.jp)}
-   $("#qzn").onclick=()=>{i++;ask()};$("#qzn").focus()};
-  if(q.kind==="mc"){V.querySelectorAll("[data-qc]").forEach(b=>b.onclick=()=>{const box=b.parentElement;if(box.dataset.done)return;box.dataset.done=1;const ok=!!q.choices[+b.dataset.qc][0];
-   box.querySelectorAll("button").forEach(x=>{if(q.choices[+x.dataset.qc][0])x.classList.add("right")});if(!ok)b.classList.add("bad");after(ok,esc(q.ex))});return}
-  const inp=$("#ai");inp.focus();romajiInput(inp);
-  const show=res=>{const af=$("#af");if(af)af.remove();const idk=$("#idk");if(idk)idk.parentElement.remove();
-   if(res){after(res.v==="correct",`${res.you?"You typed: "+esc(res.you)+"<br>":""}${esc(res.fb||"")}${res.nat?"<br>Natural: "+esc(res.nat):""}<div class="jp" style="margin-top:8px">${ruby(q.jp)}</div>`);return}
-   $("#rev").innerHTML=`<div class="verdict"><b>Check yourself</b>Answer:<div class="jp" style="margin-top:6px">${ruby(q.jp)}</div></div><div class="row"><button class="pri" id="qzy">I got it</button><button id="qzm">I missed it</button></div>`;
-   $("#qzy").onclick=()=>after(true,"");$("#qzm").onclick=()=>after(false,"")};
-  $("#idk").onclick=()=>show({v:"wrong",fb:"No problem."});
-  $("#af").onsubmit=async e=>{e.preventDefault();if(justComposed(inp))return;if(S.romaji)inp.value=convert(inp.value,true);if(!inp.value.trim())return;
-   const typed=inp.value;$("#rev").innerHTML='<p class="mute">Checking…</p>';const r=await judge(q.it,"say",typed);if(r)r.you=typed;show(r&&r.v==="close"?{...r,v:"wrong"}:r)};
- };
- const end=()=>{
-  missed.forEach(q=>{
-   if(q.t==="w"||q.t==="p"){const id=q.id;if(S.items[id]){S.items[id].due=Date.now();S.items[id].ivl=0;S.items[id].relearn=true}delete S.vKnown[id]}
-   else if(q.t==="k"&&q.w){const id=kwId(q.w);if(ITEM[id]||q.w.v){if(S.items[id]){S.items[id].due=Date.now();S.items[id].ivl=0;S.items[id].relearn=true}else{vAdd(id);S.items[id].relearn=true}}}
-   else if(q.t==="g")S.gDone=S.gDone.filter(x=>x!==q.id);
-   else if(q.t==="c")S.cDone=S.cDone.filter(x=>x!==q.id)});
-  const pv=S.kqz;S.kqz={last:score,of:qs.length,best:Math.max(score,pv?pv.best:0),bof:qs.length,date:ymd()};save();
-  V.innerHTML=`<div class="card"><div class="ctop place"><span>Known quiz</span><span>${ymd()}</span></div><div class="cbody"><p class="jp">${score} / ${qs.length}</p>${missed.length?`<p><b>Back to review:</b></p>${missed.map(q=>`<div style="margin:4px 0"><span class="tag" style="margin:0">${esc(QZT[q.t])}</span> ${q.jp?`<span lang="ja">${ruby(q.jp)}</span>`:esc(q.ex||"")}</div>`).join("")}<p class="small mute">Words and phrases are due again now. Missed grammar and culture lessons show as not done in Lessons and Culture.</p>`:"<p>Perfect. All still known.</p>"}<div class="row"><button class="pri" id="qza">Another quiz</button><button id="qzd">Done</button></div></div></div>`;
-  $("#qza").onclick=()=>runQuiz(qzPools());$("#qzd").onclick=renderQuiz;
- };
- ask();
-}
 /* ---------- culture tab: read as many as you like ---------- */
 let gLv=0;
 function phraseLessonsHTML(){
@@ -1891,7 +1816,9 @@ document.addEventListener("keydown",e=>{const r=e.target.closest&&e.target.close
  if(phase==="session"&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&/^[1-4]$/.test(e.key)){const b=document.querySelector(`[data-g="${e.key}"]`);if(b)b.click()}});
 
 /* what the React parts call back into (see react/legacyHooks.js) */
-H.say=say;H.seenK=seenK;H.registerRP=registerRP;H.cultureOpened=()=>{phase="home"};
+H.say=say;H.seenK=seenK;H.registerRP=registerRP;
+H.ITEM=ITEM;H.G=G;H.romajiInput=romajiInput;H.justComposed=justComposed;H.convert=convert;H.judge=judge;H.hasClaude=()=>!!sample;
+H.cultureOpened=()=>{phase="home"};
 H.cultureRead=c=>{if(c.id===plan().c)S.cLast=ymd();logLesson("c:"+c.id)};
 renderBoard();home();
 
