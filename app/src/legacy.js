@@ -1,5 +1,7 @@
 /* The original single-file app, being split into modules and React components piece by piece. */
+import { RP } from "./data/roleplays";
 import { $ } from "./lib/dom";
+import { renderRoleplay } from "./roleplay/bridge";
 import { renderBuild, mountOB, closeOrderBuilder } from "./builders/bridge";
 import { OB, OBCOUNT, OBFOR, obCompose, obRandom, obEmpty } from "./builders/orders";
 import { BL, blCompose, blEmpty, blRandom } from "./builders/sentences";
@@ -355,145 +357,7 @@ function orderCard(o){
 /* random builder cards in reviews: theme builders unlock at 3+ studied phrases in their theme; the haircut builder at 20 phrases overall */
 function buildKeys(){const n=Object.keys(S.items);return Object.keys(BL).filter(k=>BL[k].tag?n.filter(id=>ITEM[id]&&ITEM[id].tag===BL[k].tag).length>=3:n.length>=20)}
 
-/* ---------- roleplay: Claude plays the staff or local, the learner types replies ---------- */
-/* each: id, name, tag (phrase theme), who (Claude's role), scene (for the prompt), tasks (mission pool; 3–4 are picked) */
-const RP=[
-{id:"konbini",name:"Konbini checkout",tag:"konbini",who:"the convenience-store clerk",scene:"At a konbini register. The learner brings a bento and a drink to the counter.",
- tasks:["Get your bento heated up","Say you don't need a bag","Ask for chopsticks","Pay with your transit IC card","Pay by card","Say you don't need the receipt","Ask where the ATM is","Buy a coffee from the machine (ask for a small hot one)"]},
-{id:"cafe",name:"Café",tag:"coffee",who:"the café barista",scene:"At a café counter. The barista greets the learner and takes the order.",
- tasks:["Order an iced latte, medium size","Ask for oat milk","Ask for less ice","Say it's for here, not to go","Order a hot coffee to go","Add a slice of cake","Ask what they recommend","Ask if they have decaf"]},
-{id:"restaurant",name:"Restaurant",tag:"food",who:"the restaurant server",scene:"A casual Japanese restaurant. The server greets the learner at the entrance.",
- tasks:["Say there are 2 people","Ask for an English menu","Ask what they recommend","Order the fried chicken set meal","Ask for a large portion of rice","Say you can't eat green onions","Ask for some water","Ask for the check, paid separately"]},
-{id:"ramen",name:"Ramen shop",tag:"food",who:"the ramen shop staff member",scene:"A small ramen shop. The learner bought a meal ticket and hands it over at the counter.",
- tasks:["Ask for firm noodles","Ask for a rich flavor","Ask for less oil","Add a seasoned egg","Order extra noodles (kaedama) partway through","Ask if you can pay by card","Ask for a paper apron"]},
-{id:"izakaya",name:"Izakaya",tag:"cafe",who:"the izakaya server",scene:"A lively izakaya in the evening. The server shows the learner to a seat and takes drink orders.",
- tasks:["Order a draft beer to start","Ask what's good to eat","Order a highball, strong","Ask if there's an all-you-can-drink plan","Order another round of the same","Ask about the table charge (otōshi)","Ask what time last order is"]},
-{id:"resv",name:"Reserving a table (phone)",tag:"resv",who:"the restaurant staff member answering the phone",scene:"A phone call to a restaurant. Staff answer with the restaurant name.",
- tasks:["Book for 2 people on Dec 20 at 7 pm","Ask for counter seats","Ask for the set course","Say it's a birthday","Mention a food allergy","Ask if kids are OK","Give your name for the booking","Ask if they have an English menu"]},
-{id:"hotel",name:"Hotel front desk",tag:"hotel",who:"the hotel front-desk clerk",scene:"At a hotel front desk in the afternoon.",
- tasks:["Check in (you have a reservation)","Ask what time breakfast is","Ask for the Wi-Fi password","Ask them to keep your bags after checkout","Ask for late checkout","Ask for an extra towel","Ask where the nearest konbini is","Ask if you can check in early"]},
-{id:"train",name:"Shinkansen ticket counter",tag:"train",who:"the JR ticket-counter clerk",scene:"At a JR ticket counter (midori no madoguchi) at Tokyo Station.",
- tasks:["Buy 2 tickets to Kyoto","Ask for reserved seats","Ask for a window seat","Ask for seats together","Ask for the next train","Buy a round trip","Ask which platform it leaves from","Ask how long it takes"]},
-{id:"dir",name:"Asking directions",tag:"dir",who:"a friendly local passer-by",scene:"On a street near a station. The learner stops a local to ask for help; the local answers.",
- tasks:["Ask where the station is","Ask how long it takes on foot","Ask if there's a konbini nearby","Ask which exit to use","Ask if you can walk there","Thank them politely"]},
-{id:"taxi",name:"Taxi",tag:"dir",who:"the taxi driver",scene:"The learner gets into a taxi. The driver asks where to.",
- tasks:["Go to Tokyo Station","Show an address and ask to go there","Ask to stop at a konbini on the way","Ask to open the trunk","Say you're in a hurry","Ask to stop here","Ask if you can pay by card","Ask for a receipt"]},
-{id:"pharm",name:"Pharmacy",tag:"help",who:"the pharmacist",scene:"At a drugstore pharmacy counter.",
- tasks:["Ask for medicine for a headache","Say it started yesterday","Say you have no allergies","Ask for something non-drowsy","Ask how many times a day to take it","Ask for something for a sore throat","Ask if it's OK after meals"]},
-{id:"hair",name:"Hair salon",tag:"",who:"the hairstylist",scene:"At a hair salon. The stylist seats the learner and asks what they'd like.",
- tasks:["Ask for a cut","Ask for about 3 cm off","Ask to keep the bangs as they are","Ask for it a bit shorter overall","Show a photo and ask for this style","Say no shampoo","Say no styling product"]},
-{id:"tcg",name:"Pokémon card shop",tag:"tcg",who:"the card-shop clerk",scene:"At a Pokémon card shop in Akihabara with singles in a glass showcase.",
- tasks:["Ask if they have the Pikachu SAR","Ask to see a card in the showcase","Ask about the card's condition","Ask the price","Ask if it can be cheaper for two","Ask them to hold it until tomorrow","Ask when the next restock is","Ask if the box is tax-free"]},
-{id:"shop",name:"Clothes shop",tag:"shop",who:"the shop assistant",scene:"In a clothing shop in Shibuya.",
- tasks:["Say you're just looking","Ask to try it on","Ask for a bigger size","Ask if there are other colors","Ask if it's tax-free","Ask how much it is","Say you'll take it"]},
-{id:"talk",name:"Small talk with a local",tag:"talk",who:"a friendly local sitting next to the learner at an izakaya counter",scene:"At an izakaya counter, the local starts chatting with the learner.",
- tasks:["Say where you're from","Say what you do for work","Say how long you've studied Japanese","Say why you like Japan","Talk about your hobbies","Ask for a food recommendation nearby","Ask about their hobbies"]},
-{id:"koban",name:"Lost item at a kōban",tag:"help",who:"the police officer at the kōban (police box)",scene:"At a kōban. The learner lost something.",
- tasks:["Say you lost your wallet","Say where you think you lost it","Say when you lost it","Describe it (black, leather)","Give your phone number","Ask what to do next"]},
-];
-let rpSel="cafe",rpMode="free",rpS=null;
-const rpOK=()=>!!sample;
-function renderRoleplay(){
- const V=$("#v-rp");
- if(rpS&&!rpS.over)return rpDraw();
- V.innerHTML=`<h1 class="ltitle">Roleplay</h1><p class="mute small">Pick a place. Claude plays the staff or local in natural Japanese; you type your replies (romaji is fine). Corrections and new words come at the end, so you can stay in the moment.</p>
- ${rpOK()?"":'<p class="note">Roleplay needs Claude to play the other person. Open this app inside Claude to use it.</p>'}
- <div class="obtabs" style="margin-top:12px">${RP.map(r=>`<button type="button" class="obc${r.id===rpSel?" on":""}" data-rps="${r.id}" aria-pressed="${r.id===rpSel}">${esc(r.name)}</button>`).join("")}</div>
- <h2 style="margin-top:4px">How do you want to play?</h2>
- <div class="row" role="group" aria-label="Mode"><button type="button" class="obc${rpMode==="free"?" on":""}" data-rpm="free" aria-pressed="${rpMode==="free"}">Freestyle</button><button type="button" class="obc${rpMode==="mission"?" on":""}" data-rpm="mission" aria-pressed="${rpMode==="mission"}">Mission</button></div>
- <p class="small mute">${rpMode==="free"?"Say whatever you want. End whenever you like.":"You get a checklist of things to do in Japanese. Each ticks off as you manage it."}</p>
- <div class="row"><button class="pri" id="rpgo"${rpOK()?"":" disabled"}>Start: ${esc(RP.find(r=>r.id===rpSel).name)}</button></div>
- ${S.rpLog.length?`<h2>Recent</h2>${S.rpLog.slice(-5).reverse().map(l=>`<div class="small" style="margin:4px 0">${esc(l.d)} · ${esc((RP.find(r=>r.id===l.s)||{name:l.s}).name)} · ${l.m==="mission"?`mission ${l.done}/${l.of}`:"freestyle"} · ${l.turns} turns</div>`).join("")}`:""}`;
- V.querySelectorAll("[data-rps]").forEach(b=>b.onclick=()=>{rpSel=b.dataset.rps;renderRoleplay()});
- V.querySelectorAll("[data-rpm]").forEach(b=>b.onclick=()=>{rpMode=b.dataset.rpm;renderRoleplay()});
- $("#rpgo").onclick=()=>rpStart(rpSel,rpMode);
-}
-function rpStart(id,mode){
- const r=RP.find(x=>x.id===id);
- rpS={r,mode,lines:[],tasks:mode==="mission"?shuffle(r.tasks.slice()).slice(0,3+Math.floor(Math.random()*2)).map(t=>({t,done:false})):[],busy:true,over:false,ended:false,turns:0};
- rpDraw();rpTurn();
-}
-function rpLearnerContext(){
- const known=Object.keys(S.items).filter(id=>ITEM[id]&&S.items[id].reps>0&&ITEM[id].tag!=="grammar"&&ITEM[id].tag!=="jlpt").map(id=>plain(ITEM[id].jp));
- return `The learner studied Japanese for 4 years in high school (AP score 4) but forgot most of it; now relearning for travel and Japanese media. They speak polite です/ます Japanese. Phrases and words they have studied: ${shuffle(known).slice(0,40).join("、")||"(just starting)"}.`;
-}
-async function rpTurn(){
- const s=rpS,r=s.r;s.busy=true;rpDraw();
- const tx=s.lines.map(l=>(l.me?"LEARNER: ":"YOU: ")+(l.me?l.jp:plain(l.jp))).join("\n");
- const prompt=`You are role-playing ${r.who} in Japan for a Japanese learner. Scene: ${r.scene}
-${rpLearnerContext()}
-Rules: Stay in character and speak only natural Japanese as a real ${r.who} would (staff use standard service keigo such as いらっしゃいませ, 〜でございます, かしこまりました; locals speak friendly, natural Japanese). Keep each line short: 1–2 sentences, simple enough for a returning learner, but use the words real people use, and now and then one useful new word to grow their vocabulary. Respond to what the learner actually said; if it is unclear or wrong, react as a real person would (ask again, guess politely). Never correct their Japanese or switch to English during the roleplay. Do not do the learner's tasks for them.${s.tasks.length?`
-The learner's secret checklist (do not mention it): ${s.tasks.map((t,i)=>i+": "+t.t).join("; ")}. Mark a task done only when the learner's own Japanese clearly accomplished it. Leave room for them to bring up each one (a natural pause or "ほかに何かございますか" is fine).`:""}
-Conversation so far:
-${tx||"(nothing yet: you speak first, opening the scene naturally)"}
-Reply with JSON only: {"jp":"your next line in Japanese, with kanji readings marked like {漢字|かんじ} for every kanji word","en":"English translation","done":[indexes of checklist tasks completed so far, cumulative],"end":true if the scene has naturally finished (goodbye said${s.tasks.length?", or every task is done and you have wrapped up":""}) else false}`;
- let out=null;
- try{out=await sample.json(prompt,{modelTier:"quick"})}catch(e){}
- s.busy=false;
- if(!out||!out.jp){s.err="Claude didn't answer. Try sending again.";return rpDraw()}
- s.err="";
- const line={me:false,jp:String(out.jp),en:String(out.en||"")};s.lines.push(line);
- if(Array.isArray(out.done))out.done.forEach(i=>{if(s.tasks[+i])s.tasks[+i].done=true});
- if(out.end)s.ended=true;
- seenK(line.jp);rpDraw();say(line.jp);
-}
-function rpDraw(){
- const V=$("#v-rp"),s=rpS,r=s.r;
- V.innerHTML=`<div class="row" style="margin:0 0 10px"><button id="rpback"><i class="ic i-arrow-left"></i>Scenarios</button></div>
- <div class="card"><div class="ctop speak"><span><i class="ic i-drama"></i>${esc(r.name)}</span><span>${s.mode==="mission"?`Mission ${s.tasks.filter(t=>t.done).length}/${s.tasks.length}`:"Freestyle"}</span></div><div class="cbody">
- ${s.tasks.length?`<div class="small" style="margin:0 0 10px"><b>Your mission</b>${s.tasks.map(t=>`<div style="margin:3px 0">${t.done?'<i class="ic i-square-check-big" style="color:var(--ok)" aria-label="done"></i>':'<i class="ic i-square" aria-label="to do"></i>'} ${esc(t.t)}</div>`).join("")}</div>`:""}
- <div id="rplog">${s.lines.map((l,i)=>`<div class="line ${l.me?"B":"A"}"><span class="who">${l.me?"You":'<i class="ic i-user-round" style="width:16px;height:16px"></i>'}</span><div><div class="t" lang="ja">${l.me?esc(l.jp):ruby(l.jp)}</div>${l.me?"":`<div class="row" style="margin:2px 0 0;gap:6px"><button type="button" class="obc" data-rpp="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><button type="button" class="obc" data-rpe="${i}" aria-expanded="${!!l.showEn}">${l.showEn?"Hide":"English"}</button></div>${l.showEn?`<div class="e">${esc(l.en)}</div>`:""}`}</div></div>`).join("")}</div>
- ${s.busy?'<p class="mute">…</p>':""}${s.err?`<p class="note">${esc(s.err)}</p>`:""}
- ${s.hint?`<p class="note"><i class="ic i-lightbulb"></i> Try: <span lang="ja">${ruby(s.hint.jp)}</span> <span class="mute">(${esc(s.hint.en)})</span></p>`:""}
- ${s.ended?'<p class="note">The scene has wrapped up. See how you did.</p>':""}
- <form class="ans" id="rpf"><input type="text" id="ai" autocomplete="off" autocapitalize="off" spellcheck="false" lang="ja" placeholder="${S.romaji?"type romaji or Japanese":"日本語で"}"${s.busy||s.ended?" disabled":""}>${S.romaji?'<button type="button" class="kk" id="kk" aria-pressed="false">あ</button>':""}<button class="pri"${s.busy||s.ended?" disabled":""}>Send</button></form>
- <div class="row"><button id="rphint"${s.busy||s.ended?" disabled":""}>💡 Hint</button><button id="rpend" class="${s.ended?"pri":""}"${s.busy?" disabled":""}>Finish & get feedback</button></div>
- </div></div>`;
- $("#rpback").onclick=()=>{rpS=null;renderRoleplay()};
- V.querySelectorAll("[data-rpp]").forEach(b=>b.onclick=()=>say(s.lines[+b.dataset.rpp].jp));
- V.querySelectorAll("[data-rpe]").forEach(b=>b.onclick=()=>{const l=s.lines[+b.dataset.rpe];l.showEn=!l.showEn;rpDraw()});
- const inp=$("#ai");if(!s.busy&&!s.ended){inp.focus();romajiInput(inp)}
- $("#rpf").onsubmit=e=>{e.preventDefault();if(s.busy||s.ended)return;if(justComposed(inp))return;if(S.romaji)inp.value=convert(inp.value,true);const v=inp.value.trim();if(!v)return;
-  s.lines.push({me:true,jp:v});s.turns++;s.hint=null;rpTurn()};
- $("#rphint").onclick=async()=>{if(s.busy)return;s.busy=true;rpDraw();let h=null;
-  try{h=await sample.json(`A Japanese learner is in a roleplay. Scene: ${r.scene} The other person is ${r.who}. ${rpLearnerContext()}${s.tasks.length?` Their remaining tasks: ${s.tasks.filter(t=>!t.done).map(t=>t.t).join("; ")}.`:""}
-Conversation so far:
-${s.lines.map(l=>(l.me?"LEARNER: ":"OTHER: ")+(l.me?l.jp:plain(l.jp))).join("\n")}
-Suggest the learner's natural next line: polite です/ます, short, the way locals really say it (item + で / お願いします rather than 〜をください). Reply with JSON only: {"jp":"the line, with readings marked like {漢字|かんじ}","en":"English"}`,{modelTier:"quick"})}catch(e){}
-  s.busy=false;s.hint=h&&h.jp?{jp:String(h.jp),en:String(h.en||"")}:null;if(!s.hint)s.err="Couldn't get a hint just now.";rpDraw()};
- $("#rpend").onclick=rpFinish;
- const lg=$("#rplog");if(lg&&lg.lastElementChild)lg.lastElementChild.scrollIntoView({block:"nearest"});
-}
-async function rpFinish(){
- const s=rpS,r=s.r,V=$("#v-rp");s.over=true;
- const mine=s.lines.filter(l=>l.me);
- S.rpLog.push({d:ymd(),s:r.id,m:s.mode,done:s.tasks.filter(t=>t.done).length,of:s.tasks.length,turns:s.turns});S.rpLog=S.rpLog.slice(-30);save();
- if(!mine.length){rpS=null;return renderRoleplay()}
- V.innerHTML=`<div class="card"><div class="ctop place"><span><i class="ic i-drama"></i>${esc(r.name)} · feedback</span><span>${ymd()}</span></div><div class="cbody"><p class="mute">Claude is reviewing your Japanese…</p></div></div>`;
- let f=null;
- try{f=await sample.json(`You are a friendly Japanese teacher. A learner (polite-first, relearning for travel and media) just did a roleplay. Scene: ${r.scene} The other person was ${r.who}.${s.tasks.length?` Their checklist: ${s.tasks.map(t=>t.t+(t.done?" (done)":" (not done)")).join("; ")}.`:""}
-Transcript:
-${s.lines.map(l=>(l.me?"LEARNER: ":"OTHER: ")+(l.me?l.jp:plain(l.jp))).join("\n")}
-Give feedback on the learner's lines only. Reply with JSON only: {"overall":"one or two encouraging sentences in English on how it went","fixes":[{"you":"what they typed","better":"the natural polite version, readings marked like {漢字|かんじ}","why":"under 15 words"}] (at most 5, only lines that were wrong or unnatural; prefer how locals really say it),"words":[{"jp":"useful word or short phrase from this scene, readings marked like {漢字|かんじ}","en":"meaning"}] (4 to 8 items: words the other person used that the learner may not know, plus words the learner needed but lacked)${s.tasks.length?`,"missed":"if any task was not done, one line showing how to say it in Japanese with readings marked, else empty"`:""}}`,{modelTier:"quick"})}catch(e){}
- if(!f){V.innerHTML=`<div class="card"><div class="cbody"><p>Claude couldn't review this one. Your conversation:</p>${s.lines.map(l=>`<p lang="ja">${l.me?"You: "+esc(l.jp):ruby(l.jp)}</p>`).join("")}<div class="row"><button class="pri" id="rpnew">New roleplay</button></div></div></div>`;$("#rpnew").onclick=()=>{rpS=null;renderRoleplay()};return}
- const words=(Array.isArray(f.words)?f.words:[]).slice(0,8).map(w=>({jp:String(w.jp||""),en:String(w.en||"")})).filter(w=>w.jp);
- const fixes=(Array.isArray(f.fixes)?f.fixes:[]).slice(0,5);
- const idOf=w=>{const p=plain(w.jp),v=VOC.find(x=>plain(x[2])===p);return v?VID(v):"r:"+p};
- V.innerHTML=`<div class="card"><div class="ctop place"><span><i class="ic i-drama"></i>${esc(r.name)} · feedback</span><span>${s.mode==="mission"?`Mission ${s.tasks.filter(t=>t.done).length}/${s.tasks.length}`:`${s.turns} turns`}</span></div><div class="cbody">
- <p>${esc(String(f.overall||""))}</p>
- ${s.tasks.length?`<div class="small" style="margin:8px 0">${s.tasks.map(t=>`<div>${t.done?'<i class="ic i-square-check-big" style="color:var(--ok)" aria-label="done"></i>':'<i class="ic i-square" aria-label="to do"></i>'} ${esc(t.t)}</div>`).join("")}</div>${f.missed?`<p class="small">For next time: <span lang="ja">${ruby(String(f.missed))}</span></p>`:""}`:""}
- <h3>Fixes</h3>${fixes.length?fixes.map(x=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div><div class="small mute">You: ${esc(String(x.you||""))}</div><div class="j" lang="ja">${ruby(String(x.better||""))}</div><div class="small mute">${esc(String(x.why||""))}</div></div></div>`).join(""):"<p>Nothing to fix. Nice.</p>"}
- <h3>New words</h3>${words.map((w,i)=>{const id=idOf(w),inR=!!S.items[id];return `<div class="drow"><button data-rws="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j" lang="ja">${ruby(w.jp)}</div><div class="small mute">${esc(w.en)}</div></div><button data-rwa="${i}" style="white-space:nowrap;min-width:max-content;padding-inline:10px" aria-label="Add to reviews"${inR?" disabled":""}>${inR?"✓":"+ Add"}</button></div>`}).join("")||"<p class='mute'>None this time.</p>"}
- ${words.length>1?'<div class="row"><button id="rwall">+ Add all to reviews</button></div>':""}
- <p class="small mute">Tap a word for its reading.</p>
- <div class="row"><button class="pri" id="rpagain">Play it again</button><button id="rpnew">New roleplay</button></div></div></div>`;
- seenK(...words.map(w=>w.jp),...fixes.map(x=>String(x.better||"")));
- const add=w=>{const id=idOf(w);if(id.startsWith("r:")){S.rpw[id]={jp:w.jp,en:w.en};registerRP(id)}vAdd(id)};
- V.querySelectorAll("[data-rws]").forEach(b=>b.onclick=()=>say(words[+b.dataset.rws].jp));
- V.querySelectorAll("[data-rwa]").forEach(b=>b.onclick=()=>{add(words[+b.dataset.rwa]);save();b.disabled=true;b.textContent="✓"});
- if($("#rwall"))$("#rwall").onclick=()=>{words.forEach(add);save();V.querySelectorAll("[data-rwa]").forEach(b=>{b.disabled=true;b.textContent="✓"})};
- $("#rpagain").onclick=()=>rpStart(r.id,s.mode);$("#rpnew").onclick=()=>{rpS=null;renderRoleplay()};
-}
+/* ---------- roleplay: the tab is React (roleplay/); words saved from it become review items ---------- */
 /* words saved from roleplays become review items, shown as Tango · From roleplays */
 VLIST.rp={name:"From roleplays",group:"Roleplay"};VLIST.kj={name:"From the Kanji tab",group:"Kanji"};
 function registerRP(id){if(ITEM[id]||!S.rpw[id])return;const w=S.rpw[id];ITEM[id]={id,tag:"vocab",lvl:0,jp:w.jp,en:w.en,cas:"",note:w.src==="kanji"?"Saved from the Kanji tab.":"Saved from a roleplay.",who:"",tb:"",v:{list:w.src==="kanji"?"kj":"rp",jl:0,pos:"n",ex:"",exen:""}}}
@@ -1439,7 +1303,7 @@ document.addEventListener("keydown",e=>{const r=e.target.closest&&e.target.close
 
 /* what the React parts call back into (see react/legacyHooks.js) */
 H.say=say;H.seenK=seenK;H.registerRP=registerRP;
-H.ITEM=ITEM;H.G=G;H.romajiInput=romajiInput;H.justComposed=justComposed;H.convert=convert;H.judge=judge;H.hasClaude=()=>!!sample;
+H.ITEM=ITEM;H.G=G;H.romajiInput=romajiInput;H.justComposed=justComposed;H.convert=convert;H.judge=judge;H.hasClaude=()=>!!sample;H.claude=()=>sample;
 H.cultureOpened=()=>{phase="home"};
 H.cultureRead=c=>{if(c.id===plan().c)S.cLast=ymd();logLesson("c:"+c.id)};
 renderBoard();home();

@@ -13,4 +13,5 @@ export const H = {
   convert: v => v,       // finish romaji → kana on submit
   judge: async () => null, // check a typed answer: exact match, else Claude when available; null = check yourself
   hasClaude: () => false,  // whether Claude can check typed answers
+  claude: () => null,      // Claude's sample capability ({json(prompt, opts)}), or null outside Claude
 };
