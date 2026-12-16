@@ -172,7 +172,8 @@ export function blRandom(bk){
   if(g.req)sel.g[gi]=[pick()];else if(g.one)sel.g[gi]=r()<.45?[pick()]:[];else sel.g[gi]=g.o.map((_,i)=>i).filter(()=>r()<.25).slice(0,2)});
  /* a mouthful, not a novel: at most 3 optional groups */
  let n=0;sel.g.forEach((x,gi)=>{if(B.groups[gi].req||!x.length)return;if(++n>3)sel.g[gi]=[]});
- if(!n){const gs=B.groups.map((g,gi)=>gi).filter(gi=>!B.groups[gi].req),gi=gs[Math.floor(r()*gs.length)];sel.g[gi]=[Math.floor(r()*B.groups[gi].o.length)]}
+ /* (a builder whose groups are all required, like Counters, has no optional change to add) */
+ if(!n){const gs=B.groups.map((g,gi)=>gi).filter(gi=>!B.groups[gi].req);if(gs.length){const gi=gs[Math.floor(r()*gs.length)];sel.g[gi]=[Math.floor(r()*B.groups[gi].o.length)]}}
  if(B.fix)B.fix(sel);
  return sel;
 }

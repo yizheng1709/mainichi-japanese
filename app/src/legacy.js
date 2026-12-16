@@ -1,5 +1,6 @@
 /* The original single-file app, being split into modules and React components piece by piece. */
 import { $ } from "./lib/dom";
+import { renderBuild, mountOB, closeOrderBuilder } from "./builders/bridge";
 import { OB, OBCOUNT, OBFOR, obCompose, obRandom, obEmpty } from "./builders/orders";
 import { BL, blCompose, blEmpty, blRandom } from "./builders/sentences";
 import { CT, ctW, ctWrong } from "./builders/counters";
@@ -320,38 +321,9 @@ function intro(it){
 /* ---------- Tango (単語): the tab is React (tango/); its words are reviewable items ---------- */
 VOC.forEach(v=>{ITEM[VID(v)]={id:VID(v),tag:"vocab",lvl:+v[1],jp:v[2],en:v[3],cas:"",note:"",who:"",tb:"",v:{list:v[0],jl:+v[1],pos:v[4],ex:v[5],exen:v[6]}}});
 /* ---------- order builder: tap options, the full order builds itself ---------- */
-function mountOB(el,pk){
- let sel=obEmpty(pk);
- const draw=()=>{
-  const P=OB[pk],out=obCompose(pk,sel);
-  const chip=(on,attr,label)=>`<button type="button" class="obc${on?" on":""}" ${attr} aria-pressed="${!!on}">${label}</button>`;
-  el.innerHTML=`<div class="ob"><div class="obtabs">${Object.keys(OB).map(k=>chip(k===pk,`data-obp="${k}"`,esc(OB[k].name))).join("")}</div>`+
-   (P.items?`<div class="obg"><span class="lab">Item</span>${P.items.map((x,i)=>chip(sel.item===i,`data-obi="${i}"`,esc(x[0]))).join("")}</div>`:"")+
-   P.groups.map((g,gi)=>`<div class="obg"><span class="lab">${esc(g.en)}${g.one?"":" · any"}</span>${g.o.map((o,oi)=>chip((sel.g[gi]||[]).includes(oi),`data-obg="${gi}" data-obo="${oi}"`,esc(o[0]))).join("")}</div>`).join("")+
-   (P.count?`<div class="obg"><span class="lab">How many</span>${chip(sel.c<0,'data-obc="-1"',"1")}${OBCOUNT.map((c,i)=>chip(sel.c===i,`data-obc="${i}"`,c[0])).join("")}</div>`:"")+
-   `<div class="obout">${out?`<div class="jp" style="font-size:22px">${ruby(out.jp)}</div><p class="en" style="margin:6px 0 0">${esc(out.en)}</p>`:'<p class="mute">Pick something above.</p>'}<div class="row" style="margin-top:10px"><button type="button" data-oba="play"${out?"":" disabled"}><i class="ic i-volume-2"></i>Play</button><button type="button" data-oba="rand"><i class="ic i-dices"></i>Random order</button><button type="button" data-oba="clear">Clear</button></div></div>`+
-   `<p class="small mute" style="margin:8px 0 0">${pk==="ramen"?"Ramen shops often take the noodle/flavor/oil requests in one breath: かため、こいめ、おおめ. Extra noodles later: {替玉|かえだま}お願いします.":pk==="konbini"?"These are your replies when the clerk asks. You only need the ones that come up.":"Item first, then each change + で. Tap readings on kanji."}</p></div>`;
-  el.querySelectorAll("ruby").length;
-  if(out)seenK(out.jp);
- };
- el.onclick=e=>{const b=e.target.closest("button");if(!b||!el.contains(b))return;const d=b.dataset;
-  if(d.obp){pk=d.obp;sel=obEmpty(pk)}
-  else if(d.obi!=null)sel.item=+d.obi;
-  else if(d.obc!=null)sel.c=+d.obc;
-  else if(d.obg!=null){const gi=+d.obg,oi=+d.obo,g=OB[pk].groups[gi],cur=sel.g[gi]||[];
-   if(g.t==="pre")sel.g[gi]=[oi];
-   else if(g.one)sel.g[gi]=cur.includes(oi)?[]:[oi];
-   else sel.g[gi]=cur.includes(oi)?cur.filter(x=>x!==oi):[...cur,oi]}
-  else if(d.oba==="play"){const o=obCompose(pk,sel);if(o)say(o.jp);return}
-  else if(d.oba==="rand"){sel=obRandom(pk);draw();const o=obCompose(pk,sel);if(o)say(o.jp);return}
-  else if(d.oba==="clear")sel=obEmpty(pk);
-  else return;
-  draw()};
- draw();
-}
 const obBtn=it=>OBFOR[it.id]?`<div class="obbox"><button type="button" class="obopen" data-ob="${OBFOR[it.id]}"><i class="ic i-blocks"></i>Build a full order</button><div class="obwrap"></div></div>`:"";
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ob]");if(!b)return;const w=b.parentElement.querySelector(".obwrap");
- if(w.firstChild){w.innerHTML="";b.setAttribute("aria-expanded","false");return}
+ if(w.firstChild){closeOrderBuilder(w);b.setAttribute("aria-expanded","false");return}
  b.setAttribute("aria-expanded","true");mountOB(w,b.dataset.ob)});
 
 /* random full orders in reviews: unlocked once you have studied 3+ phrases in that place's theme */
@@ -380,65 +352,6 @@ function orderCard(o){
 
 /* ---------- sentence builders: reservations, trains, directions, taxi, hotel, pharmacy, haircut, TCG, self-intro ---------- */
 /* ---------- counters: number readings 1–10 for each counter, with the sound changes ---------- */
-/* the counter chart + a 10-question quiz, under the Counters builder */
-function counterChart(el){
- const ids=Object.keys(CT);let open=null;
- const draw=()=>{el.innerHTML=`<h2 style="margin-top:22px">Counter chart</h2><p class="mute small">Japanese counts things by shape and kind. Tap a counter for 1–10. Watch the sound changes on 1, 3, 6, 8 and 10 (いっぽん, さんぼん, ろっぽん…).</p>
- <div class="row" style="margin:0 0 10px;align-items:center"><button class="pri" id="cquiz">Counter quiz (10)</button><span class="small mute">${S.cq?`Best ${S.cq.best}/${S.cq.of} · last ${S.cq.last}/${S.cq.of}`:""}</span></div>
- ${ids.map(id=>{const c=CT[id];return `<div class="card" style="margin:0 0 8px"><button type="button" class="obc" data-ct="${id}" aria-expanded="${open===id}" style="width:100%;text-align:left;display:flex;gap:10px;align-items:center;border:0;background:none"><span lang="ja" style="font-size:24px;min-width:2.2em">${esc(c.k)}</span><span><b>${esc(c.en)}</b><br><span class="small mute">${esc(c.ex)}</span></span></button>${open===id?`<div class="cbody" style="padding-top:0">${c.r.map((r,i)=>`<div class="drow"><button data-cts="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j">${ruby(ctW(id,i+1))}</div><div class="small mute">${esc(r)}</div></div></div>`).join("")}<p class="small mute">How many? <span lang="ja">${esc(c.q)}</span></p></div>`:""}</div>`}).join("")}`;
-  el.querySelectorAll("[data-ct]").forEach(b=>b.onclick=()=>{open=open===b.dataset.ct?null:b.dataset.ct;draw()});
-  el.querySelectorAll("[data-cts]").forEach(b=>b.onclick=()=>say(ctW(open,+b.dataset.cts+1)));
-  $("#cquiz").onclick=()=>counterQuiz(el,()=>draw());
- };draw();
-}
-function counterQuiz(el,back){
- const items=BL.count.groups[0].o.filter(o=>o[1]&&!/^(これ|この)/.test(o[1])),qs=[];let i=0,score=0;
- for(let j=0;j<10;j++){if(Math.random()<.55){const id=shuffle(Object.keys(CT))[0],n=1+Math.floor(Math.random()*10);qs.push({t:"read",id,n})}else{const o=items[Math.floor(Math.random()*items.length)];qs.push({t:"which",o})}}
- const ask=()=>{if(i>=qs.length)return end();const q=qs[i];let prompt,choices,ans,say1;
-  if(q.t==="read"){const c=CT[q.id];prompt=`<p class="mute">How do you read it? <span class="small">(${esc(c.en)})</span></p><div class="jp huge" lang="ja">${esc(plain(ctW(q.id,q.n)))}</div>`;ans=c.r[q.n-1];choices=shuffle([ans,...ctWrong(q.id,q.n)]);say1=ctW(q.id,q.n)}
-  else{const o=q.o,c=CT[o[2]];prompt=`<p class="mute">Which counter for <b>${esc(o[0])}</b>?</p><div class="jp" lang="ja">${ruby(o[1])}</div>`;ans=c.k;
-   const pool=Object.keys(CT).filter(k=>k!==o[2]&&!(o[2]==="nin"&&k==="mei")&&!(o[2]==="mei"&&k==="nin")).map(k=>CT[k].k);choices=shuffle([ans,...shuffle(pool).slice(0,3)]);say1=o[1].replace(/^.*$/,m=>m)+ctW(o[2],2)}
-  el.innerHTML=`<div class="row" style="margin:22px 0 12px"><button id="cqb"><i class="ic i-arrow-left"></i>Counter chart</button></div><div class="bar" aria-hidden="true"><i style="width:${i*10}%"></i></div><div class="card"><div class="ctop place"><span>Counter quiz</span><span>${i+1} / ${qs.length}</span></div><div class="cbody">${prompt}<div class="opts">${choices.map((c,j)=>`<button data-cc="${j}" lang="ja">${esc(c)}</button>`).join("")}</div><div id="crev"></div></div></div>`;
-  $("#cqb").onclick=back;
-  el.querySelectorAll("[data-cc]").forEach(b=>b.onclick=()=>{const box=b.parentElement;if(box.dataset.done)return;box.dataset.done=1;const ok=choices[+b.dataset.cc]===ans;
-   box.querySelectorAll("button").forEach(x=>{if(choices[+x.dataset.cc]===ans)x.classList.add("right")});if(ok)score++;else b.classList.add("bad");
-   const ex=q.t==="read"?`${esc(plain(ctW(q.id,q.n)))} = ${esc(ans)}`:`${esc(q.o[0])} → ${esc(ans)} (${esc(CT[q.o[2]].en)}): <span lang="ja">${ruby(q.o[1]+ctW(q.o[2],2))}</span>`;
-   $("#crev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not yet"}</b>${ex}</div><div class="row"><button class="pri" id="cqn">${i+1<qs.length?"Next":"See score"}</button><button id="cqp"><i class="ic i-volume-2"></i>Play</button></div>`;
-   say(say1);$("#cqp").onclick=()=>say(say1);$("#cqn").onclick=()=>{i++;ask()};$("#cqn").focus()});
- };
- const end=()=>{const pv=S.cq;S.cq={best:Math.max(score,pv?pv.best:0),last:score,of:qs.length,date:ymd()};save();
-  el.innerHTML=`<div class="card" style="margin-top:22px"><div class="ctop place"><span>Counter quiz</span><span>${ymd()}</span></div><div class="cbody"><p class="jp">${score} / ${qs.length}</p><p class="mute">Best ${S.cq.best}/${qs.length}</p><div class="row"><button class="pri" id="cqa">Another quiz</button><button id="cqd">Back to the chart</button></div></div></div>`;
-  $("#cqa").onclick=()=>counterQuiz(el,back);$("#cqd").onclick=back};
- ask();
-}
-function mountBL(el,bk){
- let sel=blEmpty(bk);
- const chip=(on,attr,label)=>`<button type="button" class="obc${on?" on":""}" ${attr} aria-pressed="${!!on}">${label}</button>`;
- const draw=()=>{
-  const B=BL[bk],out=blCompose(bk,sel);
-  el.innerHTML=`<div class="ob">`+B.groups.map((g,gi)=>`<div class="obg"><span class="lab">${esc(g.en)}${g.one?"":" · any"}</span>${g.o.map((o,oi)=>chip((sel.g[gi]||[]).includes(oi),`data-blg="${gi}" data-blo="${oi}"`,esc(o[0]))).join("")}</div>`).join("")+
-   `<div class="obout">${out?`<div class="jp" style="font-size:22px">${ruby(out.jp)}</div><p class="en" style="margin:6px 0 0">${esc(out.en)}</p>`:'<p class="mute">Pick something above.</p>'}<div class="row" style="margin-top:10px"><button type="button" data-bla="play"${out?"":" disabled"}><i class="ic i-volume-2"></i>Play</button><button type="button" data-bla="rand"><i class="ic i-dices"></i>Random</button><button type="button" data-bla="clear">Clear</button></div></div>`+
-   `<p class="small mute" style="margin:8px 0 0">${ruby(B.hint)}</p></div>`;
-  if(out)seenK(out.jp);
- };
- el.onclick=e=>{const b=e.target.closest("button");if(!b||!el.contains(b))return;const d=b.dataset;
-  if(d.blg!=null){const gi=+d.blg,oi=+d.blo,g=BL[bk].groups[gi],cur=sel.g[gi]||[];
-   if(g.req)sel.g[gi]=[oi];else if(g.one)sel.g[gi]=cur.includes(oi)?[]:[oi];else sel.g[gi]=cur.includes(oi)?cur.filter(x=>x!==oi):[...cur,oi]}
-  else if(d.bla==="play"){const o=blCompose(bk,sel);if(o)say(o.jp);return}
-  else if(d.bla==="rand"){sel=blRandom(bk);draw();const o=blCompose(bk,sel);if(o)say(o.jp);return}
-  else if(d.bla==="clear")sel=blEmpty(bk);
-  else return;
-  draw()};
- draw();
-}
-/* Builders tab: orders + every sentence builder */
-let bTab="resv";
-function renderBuild(){
- const V=$("#v-build"),keys=[...Object.keys(BL),"order"],nm=k=>k==="order"?"Orders (café, food, bar…)":BL[k].name;
- V.innerHTML=`<h1 class="ltitle">Builders</h1><p class="mute small">Tap options and a full, natural sentence builds itself. <i class="ic i-volume-2"></i> plays it; <i class="ic i-dices"></i> gives you a random one to say out loud. Once you've studied 3+ phrases in a theme, random ones also show up in your reviews.</p><div class="obtabs" style="margin-top:12px">${keys.map(k=>`<button type="button" class="obc${k===bTab?" on":""}" data-bt="${k}" aria-pressed="${k===bTab}">${esc(nm(k))}</button>`).join("")}</div><div id="bwrap"></div><div id="bextra"></div>`;
- V.querySelectorAll("[data-bt]").forEach(b=>b.onclick=()=>{bTab=b.dataset.bt;renderBuild()});
- const w=$("#bwrap");if(bTab==="order")mountOB(w,"coffee");else mountBL(w,bTab);if(bTab==="count")counterChart($("#bextra"));
-}
 /* random builder cards in reviews: theme builders unlock at 3+ studied phrases in their theme; the haircut builder at 20 phrases overall */
 function buildKeys(){const n=Object.keys(S.items);return Object.keys(BL).filter(k=>BL[k].tag?n.filter(id=>ITEM[id]&&ITEM[id].tag===BL[k].tag).length>=3:n.length>=20)}
 

@@ -15,7 +15,8 @@
     "test:culture": "node tests/culture.mjs",
     "test:kanjitab": "node tests/kanjitab.mjs",
     "test:tango": "node tests/tango.mjs",
-    "test:quiz": "node tests/quiz.mjs"
+    "test:quiz": "node tests/quiz.mjs",
+    "test:builders": "node tests/builders.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
