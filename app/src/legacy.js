@@ -1,6 +1,8 @@
 /* The original single-file app, being split into modules and React components piece by piece. */
 import { RP } from "./data/roleplays";
 import { $ } from "./lib/dom";
+import { renderTutor } from "./settings/bridge";
+import { SCHEMES, applyScheme } from "./settings/schemes";
 import { renderRoleplay } from "./roleplay/bridge";
 import { renderBuild, mountOB, closeOrderBuilder } from "./builders/bridge";
 import { OB, OBCOUNT, OBFOR, obCompose, obRandom, obEmpty } from "./builders/orders";
@@ -102,14 +104,6 @@ function seenK(...strs){
 
 
 /* ---------- color schemes: tokens per scheme, light and dark ---------- */
-const SCHEMES={
- station:{n:"Station board",L:{bg:"#ffffff",ink:"#14171f",mute:"#5b6170",line:"#e3e5ea",card:"#ffffff",soft:"#f2f4f8",ind:"#1b2f5e",ind2:"#1b2f5e",ver:"#e0402b",sup:"#3d5a99",deep:"#2b2f38",onacc:"#ffffff",ok:"#1d7a46",warn:"#a35b00"},D:{bg:"#0e1320",ink:"#e8ebf2",mute:"#9aa3b5",line:"#262f44",card:"#161d2e",soft:"#1b2438",ind:"#2c4685",ind2:"#8fa6e0",ver:"#ef5a43",sup:"#4d6db3",deep:"#2a3040",onacc:"#ffffff",ok:"#5fd197",warn:"#f0b45a"}},
- torii:{n:"Torii",L:{bg:"#ffffff",ink:"#1b1a19",mute:"#5f5b57",line:"#ebe5e1",card:"#ffffff",soft:"#f7f1ee",ind:"#c8361f",ind2:"#b02f1b",ver:"#1e6b52",sup:"#8c2414",deep:"#2a2826",onacc:"#ffffff",ok:"#1e6b52",warn:"#a35b00"},D:{bg:"#141110",ink:"#f1ebe8",mute:"#a9a09b",line:"#332b28",card:"#1d1816",soft:"#26201d",ind:"#c23d27",ind2:"#ef7a63",ver:"#3fa384",sup:"#9c3220",deep:"#2f2a27",onacc:"#0e1a15",ok:"#4cc39b",warn:"#f0b45a"}},
- matcha:{n:"Matcha & washi",L:{bg:"#f6f3ea",ink:"#23261e",mute:"#60645a",line:"#e2ddcf",card:"#fffdf7",soft:"#eeeadd",ind:"#4f7a3a",ind2:"#3f6a2c",ver:"#a8325a",sup:"#2f5226",deep:"#3a3d33",onacc:"#ffffff",ok:"#3f7f34",warn:"#9a5a00"},D:{bg:"#14160f",ink:"#ecebe2",mute:"#a3a596",line:"#2c3024",card:"#1b1e15",soft:"#23271c",ind:"#4f7d39",ind2:"#8fc172",ver:"#d4628a",sup:"#3e6a31",deep:"#2d3127",onacc:"#1c0b12",ok:"#7fcf6b",warn:"#e8b25c"}},
- sakura:{n:"Sakura & sumi",L:{bg:"#ffffff",ink:"#1d1f24",mute:"#5f626b",line:"#e9e6e8",card:"#ffffff",soft:"#fbf0f3",ind:"#262a33",ind2:"#262a33",ver:"#d64f78",sup:"#5a6070",deep:"#3a3f4b",onacc:"#ffffff",ok:"#1d7a55",warn:"#a35b00"},D:{bg:"#121318",ink:"#eeeef2",mute:"#a0a2ad",line:"#2b2d36",card:"#1a1b22",soft:"#24222b",ind:"#3a3f4d",ind2:"#c3c8d6",ver:"#f27ca0",sup:"#666d80",deep:"#30333e",onacc:"#2a0c16",ok:"#5fd1a3",warn:"#f0b45a"}},
- fuji:{n:"Fuji sky",L:{bg:"#ffffff",ink:"#10263d",mute:"#55657a",line:"#e1e8f0",card:"#ffffff",soft:"#eef5fb",ind:"#2a74b3",ind2:"#1f639c",ver:"#e85a3c",sup:"#1d5a8f",deep:"#1f3550",onacc:"#ffffff",ok:"#18795a",warn:"#a35b00"},D:{bg:"#0c1622",ink:"#e6eef7",mute:"#9badc2",line:"#213245",card:"#12202f",soft:"#182a3c",ind:"#2f7cbd",ind2:"#7db8ea",ver:"#f47a5e",sup:"#2c6aa3",deep:"#22384f",onacc:"#2a0d06",ok:"#5fd1a6",warn:"#f0b45a"}}
-};
-function applyScheme(){const sc=SCHEMES[S.scheme]||SCHEMES.matcha,r=document.documentElement.style;for(const k in sc.L)r.setProperty("--"+k,`light-dark(${sc.L[k]},${sc.D[k]})`)}
 applyScheme();
 
 /* ---------- audio ---------- */
@@ -1169,7 +1163,7 @@ function renderDeck(){
    save();draw()})};
  $("#fq").oninput=draw;$("#ft").onchange=draw;$("#fs").onchange=draw;draw();
 }
-/* ---------- tutor + settings ---------- */
+/* ---------- progress summary for the tutor (the Tutor & settings tab is React: settings/) ---------- */
 function summary(){
  const ids=Object.keys(S.items).filter(id=>ITEM[id]);
  const known=ids.filter(id=>statusOf(id)==="known"),learning=ids.filter(id=>statusOf(id)==="learning");
@@ -1194,45 +1188,6 @@ COUNTER QUIZ: ${S.cq?"best "+S.cq.best+"/"+S.cq.of+", last "+S.cq.last:"not take
 KANJI QUIZ SCORES: ${Object.keys(S.kq).map(c=>(KCATS.find(x=>x[0]===c)||[0,c])[1]+" best "+S.kq[c].best+"/"+S.kq[c].of+", last "+S.kq[c].last).join("; ")||"none yet"}
 KANJI WRITING: ${(()=>{const w=Object.entries(S.kwp||{});if(!w.length)return"not practiced yet";const miss=w.filter(([k,v])=>!v.ok).map(([k])=>k);return w.length+" kanji practiced, "+(w.length-miss.length)+" perfect from memory last time"+(miss.length?"; needs work: "+miss.join(""):"")})()}
 KANJI SEEN (${Object.keys(S.kanji).length}): ${Object.keys(S.kanji).join("")||"none"}`;
-}
-function renderTutor(){
- const V=$("#v-tutor");
- V.innerHTML=`<h2>Practice with your tutor</h2><p>Open a chat with the <b>japanese-tutor</b> Skill turned on and say <i>"Let's practice"</i>. If the tutor can't read your progress on its own, copy this and paste it in.</p><textarea id="sum" readonly>${esc(summary())}</textarea><div class="row"><button class="pri" id="cp">Copy progress</button><span id="cpm" class="mute small"></span></div>
- <h2>Settings</h2>
- 
- <div class="set"><label for="kaf">Kanji choices while typing</label><select id="kaf"><option value="1" ${S.kaf!==false?"selected":""}>On</option><option value="0" ${S.kaf===false?"selected":""}>Off</option></select></div>
- <div class="set"><label for="rom">Turn typed romaji into kana</label><select id="rom"><option value="1" ${S.romaji?"selected":""}>On</option><option value="0" ${S.romaji?"":"selected"}>Off (I use a Japanese keyboard)</option></select></div>
- <div class="set"><label for="sch">Color scheme</label><select id="sch">${Object.entries(SCHEMES).map(([k,v])=>`<option value="${k}" ${k===(S.scheme||"matcha")?"selected":""}>${esc(v.n)}</option>`).join("")}</select></div>
- <div class="set"><label for="va">Voice A</label><span class="row" style="margin:0"><select id="va"></select><button data-test="va">Test</button></span></div>
- <div class="set"><label for="vb">Voice B <span class="mute small">(alternates with A; the second speaker in dialogues)</span></label><span class="row" style="margin:0"><select id="vb"></select><button data-test="vb">Test</button></span></div>
- <details class="note"><summary><b>Get better Mac voices (free)</b></summary><ol class="small">
- <li>Open <b>System Settings → Accessibility → Read &amp; Speak</b> (called <b>Spoken Content</b> on older macOS). Can't find it? Type <b>system voice</b> in the System Settings search box.</li>
- <li>Next to <b>System voice</b>, open the menu and choose <b>Manage Voices…</b></li>
- <li>Pick <b>Japanese</b>, then download <b>Kyoko (Enhanced)</b> (female) and <b>Otoya (Enhanced)</b> (male). Premium versions, if listed, sound even better.</li>
- <li>Quit and reopen Claude (or your browser), then choose them here as Voice A and B. Voices marked ★ are the higher-quality ones.</li></ol>
- <p class="small mute">Mac voices live on each device, so set them again on a new computer. If a chosen voice isn’t on a device, that device uses its default Japanese voice.</p></details>
- <div class="set"><label for="rt">Voice speed</label><select id="rt">${[[.75,"Slow"],[.9,"Relaxed"],[1,"Natural"],[1.15,"Fast"]].map(([v,l])=>`<option value="${v}" ${v===S.rate?"selected":""}>${l}</option>`).join("")}</select></div>
- <div class="set"><span>Redo placement test${S.placement?` <span class="mute small">(last: ${S.placement.score}/${S.placement.of} on ${S.placement.date})</span>`:""}</span><button id="rp2">Redo</button></div>
- <div class="set"><span>Erase all progress</span><button class="red" id="rs">Reset</button></div>
- <h2>Why this works</h2><ul class="small">
- <li><b>Spaced repetition</b>: each phrase returns just before you'd forget it, the strongest-evidence memory technique.</li>
- <li><b>Active recall</b>: you produce Japanese from English instead of picking tiles, which builds speaking far better than recognizing.</li>
- <li><b>Whole phrases, not lone words</b>: you learn what people actually say, with casual forms beside them.</li>
- <li><b>Lots of real input you can mostly follow</b>: dialogues at your level and real media.</li>
- <li><b>Feedback on your own sentences</b>: Claude checks what you type and the tutor corrects your speaking.</li></ul>`;
- $("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(summary());$("#cpm").textContent="Copied."}catch(e){$("#sum").select();$("#cpm").textContent="Selected — press Ctrl/Cmd+C."}};
-
- $("#rom").onchange=e=>{S.romaji=e.target.value==="1";save()};$("#kaf").onchange=e=>{S.kaf=e.target.value==="1";save()};
- $("#rt").onchange=e=>{S.rate=+e.target.value;save()};
- $("#sch").onchange=e=>{S.scheme=e.target.value;applyScheme();save()};
- const fillV=()=>{const opts=(tts?CV.map(([k,l])=>`<option value="claude:${k}">${esc(l)}</option>`).join(""):"")+jaVoices().map(v=>`<option value="sys:${esc(v.voiceURI)}">${esc(vLabel(v))}</option>`).join("");
-  ["va","vb"].forEach(k=>{const el=$("#"+k);if(!el)return;el.innerHTML=opts||'<option value="">No Japanese voice found</option>';if([...el.options].some(o=>o.value===S[k]))el.value=S[k];else{const o=document.createElement("option");o.value=S[k];o.textContent=S[k].startsWith("claude:")?"Claude voice (not available here)":"Saved voice (not on this device)";el.prepend(o);el.value=S[k]}})};
- fillV();refillV=fillV;try{speechSynthesis.onvoiceschanged=fillV}catch(e){}
- ["va","vb"].forEach(k=>$("#"+k).onchange=e=>{S[k]=e.target.value;save()});
- V.querySelectorAll("[data-test]").forEach(b=>b.onclick=()=>speakWith(S[b.dataset.test],"いらっしゃいませ。何名様ですか？"));
- $("#rp2").onclick=()=>{S.placed=false;save();show("today")};
- $("#rs").onclick=()=>{const d=document.createElement("div");d.className="dlg";d.innerHTML='<div role="dialog" aria-modal="true"><p><b>Erase all progress?</b> This can\'t be undone.</p><div class="row"><button class="red" id="yy">Erase</button><button id="nn">Cancel</button></div></div>';document.body.append(d);
-  d.querySelector("#nn").onclick=()=>d.remove();d.querySelector("#yy").onclick=()=>{S.items={};S.log={};S.kanji={};S.gDone=[];S.gScores={};S.jScores={};S.inp={goal:15,log:{},notes:[],timer:null};S.gDate=null;S.cDone=[];S.cLast=null;S.kw={};S.theme=null;S.placed=false;S.ach={};S.ax={ob:0,owl:0,bird:0,pd:{}};S.achInit=false;save();d.remove();show("today")}};
 }
 
 /* ---------- achievements: tiered badges worked out from progress; S.ach records when each tier was earned ---------- */
@@ -1304,6 +1259,10 @@ document.addEventListener("keydown",e=>{const r=e.target.closest&&e.target.close
 /* what the React parts call back into (see react/legacyHooks.js) */
 H.say=say;H.seenK=seenK;H.registerRP=registerRP;
 H.ITEM=ITEM;H.G=G;H.romajiInput=romajiInput;H.justComposed=justComposed;H.convert=convert;H.judge=judge;H.hasClaude=()=>!!sample;H.claude=()=>sample;
+H.summary=summary;H.speakWith=speakWith;H.show=show;
+H.voiceOptions=()=>[...(tts?CV.map(([k,l])=>({value:"claude:"+k,label:l})):[]),...jaVoices().map(v=>({value:"sys:"+v.voiceURI,label:vLabel(v)}))];
+refillV=()=>H.voicesChanged();
+
 H.cultureOpened=()=>{phase="home"};
 H.cultureRead=c=>{if(c.id===plan().c)S.cLast=ymd();logLesson("c:"+c.id)};
 renderBoard();home();

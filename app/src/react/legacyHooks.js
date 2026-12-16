@@ -14,4 +14,9 @@ export const H = {
   judge: async () => null, // check a typed answer: exact match, else Claude when available; null = check yourself
   hasClaude: () => false,  // whether Claude can check typed answers
   claude: () => null,      // Claude's sample capability ({json(prompt, opts)}), or null outside Claude
+  summary: () => '',       // the progress summary for the tutor (also sent with account sync)
+  voiceOptions: () => [],  // Japanese voices here: [{value: "claude:…" | "sys:…", label}]
+  voicesChanged: () => {}, // set by React: called when Claude's or the device's voices arrive
+  speakWith: async () => {}, // speak text with one voice
+  show: () => {},          // switch tab
 };
