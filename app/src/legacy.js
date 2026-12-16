@@ -1,6 +1,8 @@
 /* The original single-file app, being split into modules and React components piece by piece. */
 import { RP } from "./data/roleplays";
 import { $ } from "./lib/dom";
+import { V, VB, vform, COLS, answer, TECAT, GCAT, TEPICK, GPICK, isTeBase, usesTe, vcat, hintFor, wrongs } from "./grammar/verbs";
+import { JINS, J, LVNAME } from "./data/jlpt";
 import { renderTutor } from "./settings/bridge";
 import { SCHEMES, applyScheme } from "./settings/schemes";
 import { renderRoleplay } from "./roleplay/bridge";
@@ -710,94 +712,6 @@ function startPhraseLesson(t,i){
  qTotal=Q.length;next();
 }
 /* ---------- verb engine: builds every conjugation, table and quiz question ---------- */
-const I_ROW={う:"い",く:"き",ぐ:"ぎ",す:"し",つ:"ち",ぬ:"に",ぶ:"び",む:"み",る:"り"};
-const A_ROW={う:"わ",く:"か",ぐ:"が",す:"さ",つ:"た",ぬ:"な",ぶ:"ば",む:"ま",る:"ら"};
-const TE={う:"って",つ:"って",る:"って",む:"んで",ぶ:"んで",ぬ:"んで",く:"いて",ぐ:"いで",す:"して"};
-/* id, kanji, reading, kana before ending, ending, group (1 u-verb, 2 ru-verb, 3 irregular), meaning, object for sentences, special */
-const V=[
- ["kau","買","か","","う",1,"buy","お{土産|みやげ}を"],["au","会","あ","","う",1,"meet","{友達|ともだち}に"],
- ["matsu","待","ま","","つ",1,"wait","{駅|えき}で"],["motsu","持","も","","つ",1,"hold, carry","{荷物|にもつ}を"],
- ["noru","乗","の","","る",1,"ride","{電車|でんしゃ}に"],["toru","撮","と","","る",1,"take (a photo)","{写真|しゃしん}を"],
- ["nomu","飲","の","","む",1,"drink","お{茶|ちゃ}を"],["yomu","読","よ","","む",1,"read","{本|ほん}を"],
- ["asobu","遊","あそ","","ぶ",1,"hang out","{友達|ともだち}と"],["yobu","呼","よ","","ぶ",1,"call","タクシーを"],
- ["kaku","書","か","","く",1,"write","{名前|なまえ}を"],["kiku","聞","き","","く",1,"listen, ask","{音楽|おんがく}を"],["aruku","歩","ある","","く",1,"walk","{駅|えき}まで"],
- ["oyogu","泳","およ","","ぐ",1,"swim","{海|うみ}で"],["isogu","急","いそ","","ぐ",1,"hurry","{少|すこ}し"],
- ["hanasu","話","はな","","す",1,"speak","{日本語|にほんご}で"],["kasu","貸","か","","す",1,"lend","ペンを"],
- ["iku","行","い","","く",1,"go","{京都|きょうと}に","iku"],["kaeru","帰","かえ","","る",1,"go home","{家|いえ}に","kaeru"],
- ["taberu","食","た","べ","る",2,"eat","ラーメンを"],["miru","見","み","","る",2,"see, watch","{映画|えいが}を"],
- ["okiru","起","お","き","る",2,"wake up","{七時|しちじ}に"],["neru","寝","ね","","る",2,"sleep","{早|はや}く"],["kiru","着","き","","る",2,"wear","{着物|きもの}を"],
- ["suru","","","","",3,"do","{勉強|べんきょう}を"],["kuru","来","","","",3,"come","{日本|にほん}に"]
-].map(a=>({id:a[0],k:a[1],r:a[2],t:a[3],e:a[4],g:a[5],en:a[6],o:a[7],sp:a[8]||""}));
-const VB=Object.fromEntries(V.map(v=>[v.id,v]));
-function vform(v,base){
- if(v.id==="suru")return{dict:"する",stem:"し",astem:"し",zstem:"せ",te:"して",ta:"した"}[base];
- if(v.id==="kuru")return{dict:"{来|く}る",stem:"{来|き}",astem:"{来|こ}",zstem:"{来|こ}",te:"{来|き}て",ta:"{来|き}た"}[base];
- if(base==="zstem")base="astem";
- const h=(v.k?"{"+v.k+"|"+v.r+"}":"")+v.t;
- if(v.g===2)return h+{dict:"る",stem:"",astem:"",te:"て",ta:"た"}[base];
- if(base==="dict")return h+v.e;
- if(base==="stem")return h+I_ROW[v.e];
- if(base==="astem")return h+A_ROW[v.e];
- const te=v.sp==="iku"?"って":TE[v.e];
- return h+(base==="te"?te:te.replace(/て$/,"た").replace(/で$/,"だ"));
-}
-/* columns per lesson: [label, base form, ending added] */
-const COLS={
- masu:[["ます","stem","ます"],["ません","stem","ません"],["ました","stem","ました"]],
- te:[["て-form","te",""]],
- tai:[["〜たいです","stem","たいです"],["〜たくないです","stem","たくないです"]],
- request:[["〜てください","te","ください"],["〜てもらえますか","te","もらえますか"]],
- temoii:[["〜てもいいですか","te","もいいですか"]],
- teiru:[["〜ています","te","います"]],
- plain:[["ない (not)","astem","ない"],["た (did)","ta",""],["なかった (didn't)","astem","なかった"]],
- takoto:[["〜たことがあります","ta","ことがあります"]],
- tari:[["〜たり","ta","り"]],
- hougaii:[["〜たほうがいいです","ta","ほうがいいです"],["〜ないほうがいいです","astem","ないほうがいいです"]],
- ndesu:[["〜んです","dict","んです"],["〜たんです","ta","んです"]],
- mashou:[["〜ましょう","stem","ましょう"],["〜ましょうか","stem","ましょうか"]],
- masenka:[["〜ませんか","stem","ませんか"]],
- omou:[["〜と思います","dict","と{思|おも}います"],["〜ないと思います","astem","ないと{思|おも}います"]],
- nakya:[["〜ないといけません","astem","ないといけません"],["〜なきゃ","astem","なきゃ"]],
- sugiru:[["〜すぎました","stem","すぎました"]],
- temiru:[["〜てみます","te","みます"],["〜てみたいです","te","みたいです"]],
- node:[["〜ので","dict","ので"],["〜たので","ta","ので"]],
- nagara:[["〜ながら","stem","ながら"]],
- tsumori:[["〜つもりです","dict","つもりです"],["〜ないつもりです","astem","ないつもりです"]],
- sou:[["〜そうです","stem","そうです"]]
-};
-Object.assign(COLS,{
- kotoni:[["〜ことにしています","dict","ことにしています"],["〜ないことにしています","astem","ないことにしています"]],
- bakari:[["〜てばかりいます","te","ばかりいます"]],
- wakeniwa:[["〜わけにはいきません","dict","わけにはいきません"],["〜ないわけにはいきません","astem","ないわけにはいきません"]],
- uchini:[["〜ないうちに","astem","ないうちに"],["〜ているうちに","te","いるうちに"]],
- zuniwa:[["〜ずにはいられません","zstem","ずにはいられません"]],
- wakeganai:[["〜わけがありません","dict","わけがありません"],["〜ないわけがありません","astem","ないわけがありません"]],
- nimokaka:[["〜にもかかわらず","dict","にもかかわらず"],["〜たにもかかわらず","ta","にもかかわらず"]],
- zaru:[["〜ざるを得ません","zstem","ざるを{得|え}ません"]],
- beku:[["〜べく","dict","べく"]],
- nari:[["〜なり","dict","なり"]]
-});
-Object.assign(COLS,{
- naide:[["〜ないでください","astem","ないでください"]],
- maeato:[["〜{前|まえ}に","dict","{前|まえ}に"],["〜た{後|あと}で","ta","{後|あと}で"]],
- tara:[["〜たら","ta","ら"],["〜なかったら","astem","なかったら"]]
-});
-const answer=(v,c)=>vform(v,c[1])+c[2];
-const TECAT={tte:["う・つ・る → って","{買|か}う → {買|か}って · {待|ま}つ → {待|ま}って · {乗|の}る → {乗|の}って"],nde:["む・ぶ・ぬ → んで","{飲|の}む → {飲|の}んで · {遊|あそ}ぶ → {遊|あそ}んで"],ite:["く → いて","{書|か}く → {書|か}いて"],ide:["ぐ → いで","{泳|およ}ぐ → {泳|およ}いで"],shite:["す → して","{話|はな}す → {話|はな}して"],ru:["る-verbs (Group 2): drop る","{食|た}べる → {食|た}べて"],irr:["Irregular","する → して · {来|く}る → {来|き}て"],exc:["Exceptions","{行|い}く → {行|い}って, not {行|い}いて · {帰|かえ}る looks like a る-verb but is Group 1 → {帰|かえ}って"]};
-const GCAT={g1:["Group 1 (u-verbs): change the last sound","ます/たい use the い-row: {飲|の}む → {飲|の}み · ない uses the あ-row: {飲|の}む → {飲|の}ま (う → わ: {買|か}わない)"],ru:["Group 2 (る-verbs): drop る","{食|た}べる → {食|た}べ · {見|み}る → {見|み}"],irr:["Irregular","する → し (but せず, せざる) · {来|く}る → {来|き}ます but {来|こ}ない"],exc:["Looks like Group 2, but isn't","{帰|かえ}る is Group 1: {帰|かえ}ります, {帰|かえ}らない"]};
-const TEPICK={tte:["kau","matsu","noru"],nde:["nomu","asobu"],ite:["kaku","kiku"],ide:["oyogu"],shite:["hanasu"],ru:["taberu","miru"],irr:["suru","kuru"],exc:["iku","kaeru"]};
-const GPICK={g1:["kau","nomu","kaku","hanasu","matsu"],ru:["taberu","miru"],irr:["suru","kuru"],exc:["kaeru"]};
-const isTeBase=c=>c[1]==="te"||c[1]==="ta";
-const usesTe=g=>COLS[g.id].some(isTeBase);
-function vcat(v,te){if(v.g===3)return"irr";if(v.g===2)return"ru";if(te)return v.sp?"exc":{う:"tte",つ:"tte",る:"tte",む:"nde",ぶ:"nde",ぬ:"nde",く:"ite",ぐ:"ide",す:"shite"}[v.e];return v.sp==="kaeru"?"exc":"g1"}
-function hintFor(v,c){const te=isTeBase(c),t=te?TECAT:GCAT,k=vcat(v,te);return t[k][0]+": "+t[k][1]}
-function wrongs(v,c){
- const ok=norm(kana(answer(v,c))),fakes=[];
- if(v.g===3){const base={...v,id:"x",sp:"",k:v.k,r:v.id==="kuru"?"く":"",t:v.id==="suru"?"す":""};fakes.push({...base,g:1,e:"る"},{...base,g:2})}
- else{["う","む","く","ぐ","す"].forEach(e=>fakes.push({...v,id:"x",e,g:1,sp:""}));fakes.push({...v,id:"x",g:2,sp:""});if(v.g===2)fakes.push({...v,id:"x",g:1,e:"る"})}
- const out=[];for(const f of fakes){const a=answer(f,c),n=norm(kana(a));if(n!==ok&&!out.some(o=>norm(kana(o))===n))out.push(a)}
- return shuffle(out).slice(0,3);
-}
 function registerConj(id){
  if(ITEM[id])return;const m=/^c-([a-z]+)-([a-z]+)-(\d+)$/.exec(id);if(!m)return;
  const g=G.find(x=>x.id===m[1]),v=VB[m[2]],c=COLS[m[1]]&&COLS[m[1]][+m[3]];if(!g||!v||!c)return;
@@ -805,68 +719,6 @@ function registerConj(id){
 }
 Object.keys(S.items).forEach(registerConj);
 /* ---------- JLPT-style mini mocks: original questions in the official question formats ---------- */
-const JINS={
- read:["＿＿の ことばの 読み方として 最もよいものを えらんで ください。","How is the underlined word read?"],
- write:["＿＿の ことばを 漢字で 書くとき、最もよいものを えらんで ください。","Which kanji spelling is right?"],
- ctx:["（　）に 入れるのに 最もよいものを えらんで ください。","Choose the best word for the blank."],
- para:["＿＿の 文と だいたい 同じ 意味の 文を えらんで ください。","Choose the closest meaning."],
- gram:["（　）に 入れるのに 最もよいものを えらんで ください。","Choose the best grammar for the blank."],
- order:["★に 入る 最もよいものを えらんで ください。","Put the pieces in order. Which one goes in ★?"],
- passage:["つぎの 文章を 読んで、しつもんに 答えて ください。","Read the passage and answer."]
-};
-/* each: k type, s sentence ([[ ]] = underlined), o options, a correct index, ex explanation, p passage */
-const J={
-5:[
- {k:"read",s:"あしたは [[雨]]が ふります。",o:["あめ","ゆき","かぜ","くも"],a:0,ex:"雨 = あめ (rain)."},
- {k:"read",s:"この 本は [[三百円]]です。",o:["さんびゃくえん","さんひゃくえん","さんぴゃくえん","さんばくえん"],a:0,ex:"三百 is さんびゃく: 3 × 100 changes ひゃく to びゃく."},
- {k:"write",s:"まいにち [[がっこう]]に いきます。",o:["学校","字校","学交","学枚"],a:0,ex:"学校 (がっこう) = school."},
- {k:"ctx",s:"わたしは まいあさ コーヒーを（　）。",o:["のみます","たべます","ききます","よみます"],a:0,ex:"You drink (のみます) coffee."},
- {k:"gram",s:"きのう デパート（　）くつを かいました。",o:["で","に","を","が"],a:0,ex:"で marks where an action happens."},
- {k:"gram",s:"この りんごは（　）おいしいです。",o:["とても","あまり","ぜんぜん","もう"],a:0,ex:"あまり and ぜんぜん need a negative verb; とても fits a positive."},
- {k:"order",s:"つくえの ＿＿ ＿＿ ★ ＿＿ あります。",o:["ほん","うえ","が","に"],a:0,ex:"つくえの うえ に ほん が あります。(There's a book on the desk.)"},
- {k:"passage",p:"わたしは まいしゅう どようびに プールへ いきます。にちようびは うちで べんきょうします。",s:"この 人は にちようびに なにを しますか。",o:["うちで べんきょうします","プールへ いきます","かいものを します","えいがを みます"],a:0,ex:"にちようびは うちで べんきょうします。"}
-],
-4:[
- {k:"read",s:"駅まで [[歩いて]] 十分 かかります。",o:["あるいて","はしって","あいて","あゆいて"],a:0,ex:"歩く = あるく (walk)."},
- {k:"read",s:"来週 [[旅行]]に 行きます。",o:["りょこう","りょうこう","りよこう","りょっこう"],a:0,ex:"旅行 = りょこう (trip)."},
- {k:"write",s:"ホテルに [[にもつ]]を あずけました。",o:["荷物","何物","荷者","貨物"],a:0,ex:"荷物 = にもつ (luggage). 貨物 is かもつ (freight)."},
- {k:"ctx",s:"道が わからなかったので、交番で（　）。",o:["たずねました","こたえました","おしえました","わすれました"],a:0,ex:"たずねる = to ask (for directions)."},
- {k:"gram",s:"雨が（　）そうですね。かさを 持って いきましょう。",o:["ふり","ふる","ふって","ふった"],a:0,ex:"Looks like (そう) attaches to the ます-stem: 降りそう."},
- {k:"gram",s:"日本に 来てから、まだ すしを 食べた（　）が ありません。",o:["こと","もの","ところ","ため"],a:0,ex:"〜たことがない = have never done."},
- {k:"order",s:"この かばんは ＿＿ ＿＿ ★ ＿＿ です。",o:["もらった","母","に","もの"],a:0,ex:"この かばんは 母 に もらった もの です。(This bag is one I got from my mother.)"},
- {k:"passage",p:"〔店の 入り口の はり紙〕本日は 午後3時まで 営業します。明日は 休みです。",s:"この 店は 今日 何時まで 開いて いますか。",o:["午後3時まで","午後5時まで","明日の 朝まで","今日は 休み"],a:0,ex:"本日 (today) … 午後3時まで 営業します。"}
-],
-3:[
- {k:"read",s:"会議の 資料を [[準備]]して おきます。",o:["じゅんび","じゅんぴ","しゅんび","じゅうび"],a:0,ex:"準備 = じゅんび (preparation)."},
- {k:"read",s:"電車が 遅れた [[原因]]は 事故だった。",o:["げんいん","げいいん","げんにん","がんいん"],a:0,ex:"原因 = げんいん (cause)."},
- {k:"ctx",s:"彼は 約束の 時間に なっても、（　）来なかった。",o:["とうとう","ようやく","さっそく","すっかり"],a:0,ex:"とうとう〜なかった = in the end, never (came)."},
- {k:"para",s:"この 町は [[にぎやかだ]]。",o:["人が 多くて 活気が ある","静かで 落ち着いて いる","古い 建物が 多い","交通が 便利だ"],a:0,ex:"にぎやか = lively, bustling."},
- {k:"gram",s:"明日は 早く 起きなければ ならないので、今夜は 早く 寝る（　）。",o:["ことにする","ことになる","ようになる","ところだ"],a:0,ex:"ことにする = decide to do (your own choice)."},
- {k:"gram",s:"忙しい（　）、毎日 日本語を 勉強して いる。",o:["のに","ので","から","ために"],a:0,ex:"のに = even though."},
- {k:"order",s:"ダイエット中なので、甘い ものは ＿＿ ＿＿ ★ ＿＿ いる。",o:["ように","できるだけ","食べない","して"],a:0,ex:"甘い ものは できるだけ 食べない ように して いる。"},
- {k:"passage",p:"田中さんへ　明日の 会議は、会議室が 使えないため、3階の 小会議室に 変更に なりました。時間は 変わりません。資料は 各自 印刷して きて ください。山田",s:"田中さんは 明日、何を しなければ なりませんか。",o:["資料を 印刷して 持って いく","会議の 時間を 変える","会議室を 予約する","山田さんに 資料を 送る"],a:0,ex:"資料は 各自 印刷して きて ください。"}
-],
-2:[
- {k:"read",s:"この 地域は 人口が [[減少]]して いる。",o:["げんしょう","げんしょ","かんしょう","げんじょう"],a:0,ex:"減少 = げんしょう (decrease)."},
- {k:"read",s:"事故の [[影響]]で 電車が 遅れて いる。",o:["えいきょう","えいこう","けいきょう","えいきょ"],a:0,ex:"影響 = えいきょう (influence, effect)."},
- {k:"ctx",s:"新しい 制度が 導入されて、手続きが（　）簡単に なった。",o:["大幅に","大げさに","大ざっぱに","大胆に"],a:0,ex:"大幅に = greatly, substantially."},
- {k:"para",s:"彼の 説明は [[あいまいだった]]。",o:["はっきり しなかった","長すぎた","まちがって いた","わかりやすかった"],a:0,ex:"あいまい = vague, unclear."},
- {k:"gram",s:"この 店は 味（　）、値段も 手ごろなので 人気が ある。",o:["はもちろん","にかかわらず","に反して","どころか"],a:0,ex:"AはもちろんBも = not only A but also B."},
- {k:"gram",s:"あれだけ 練習したのだから、合格できない（　）。",o:["わけがない","わけではない","わけだ","わけにはいかない"],a:0,ex:"〜わけがない = there's no way that…"},
- {k:"order",s:"彼女は 忙しい ＿＿ ＿＿ ★ ＿＿ 手伝って くれた。",o:["引っ越し","にもかかわらず","私の","を"],a:0,ex:"忙しい にもかかわらず 私の 引っ越し を 手伝って くれた。"},
- {k:"passage",p:"在宅勤務が 広がり、通勤時間が なくなった ことを 喜ぶ 人は 多い。一方で、仕事と 私生活の 境目が あいまいに なり、かえって 長く 働いて しまう という 声も ある。",s:"筆者に よると、在宅勤務の 問題点は 何か。",o:["仕事と 生活の 区別が つきにくく なる こと","通勤に 時間が かかる こと","給料が 減る こと","同僚と 話せなく なる こと"],a:0,ex:"仕事と 私生活の 境目が あいまいに なり…長く 働いて しまう。"}
-],
-1:[
- {k:"read",s:"彼の 提案は [[斬新]]だった。",o:["ざんしん","せんしん","ざんじん","さんしん"],a:0,ex:"斬新 = ざんしん (novel, original)."},
- {k:"read",s:"両国の 関係は [[依然]]として 緊張して いる。",o:["いぜん","えぜん","いねん","いせん"],a:0,ex:"依然として = いぜんとして (still, as before)."},
- {k:"ctx",s:"長年の 努力が（　）、ついに 研究が 認められた。",o:["実を結び","手を焼き","目を通し","腕を磨き"],a:0,ex:"実を結ぶ = to bear fruit, pay off."},
- {k:"para",s:"その 件は [[一応]] 確認して おいた。",o:["ひとまず","念入りに","ようやく","改めて"],a:0,ex:"一応 ≈ ひとまず (for now, tentatively)."},
- {k:"gram",s:"上司に 頼まれた 以上、引き受け（　）。",o:["ざるを得ない","かねない","ずにはおかない","んばかりだ"],a:0,ex:"〜ざるを得ない = have no choice but to."},
- {k:"gram",s:"彼は 部屋に 入る（　）、窓を 開けた。",o:["なり","べく","ものの","とはいえ"],a:0,ex:"〜なり = the moment…"},
- {k:"order",s:"新製品の 開発 ＿＿ ＿＿ ★ ＿＿ 調査を 行った。",o:["市場","に","先立ち","の"],a:0,ex:"新製品の 開発 に 先立ち 市場 の 調査を 行った。(Before developing the product, we surveyed the market.)"},
- {k:"passage",p:"言葉は、使う 人が いて 初めて 生きる。辞書に 載って いる 意味は、いわば 言葉の 標本に すぎない。",s:"筆者は 辞書の 意味を どのように 考えて いるか。",o:["実際の 使用から 離れた、言葉の 一部の 姿に すぎない","言葉の 正しい 意味の すべてで ある","使う 人に よって 変えては いけない","標本として 最も 価値が ある"],a:0,ex:"辞書の 意味は 言葉の 標本に すぎない = just a specimen, not the living language."}
-]};
-const LVNAME={5:"Beginner",4:"Upper beginner",3:"Intermediate",2:"Upper intermediate",1:"Advanced"};
 function registerJ(id){if(ITEM[id])return;const m=/^j-(\d)-(\d+)$/.exec(id);if(!m||!J[m[1]]||!J[m[1]][+m[2]])return;const q=J[m[1]][+m[2]];ITEM[id]={id,tag:"jlpt",lvl:0,jp:q.o[q.a],en:q.s.replace(/\[\[|\]\]/g,""),cas:"",note:q.ex,gp:"JLPT N"+m[1],mcq:{lv:+m[1],i:+m[2]}}}
 Object.keys(S.items).forEach(registerJ);
 
