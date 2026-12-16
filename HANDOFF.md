@@ -102,3 +102,9 @@ Serve the app with `python3 -m http.server 8765` from `app/`, then drive it with
 - `S`, `D` and other data are not globals. To test, seed localStorage and reload, or click `#skip-place`.
 - Check for page errors, and check that `document.documentElement.scrollWidth` is 390 at phone width.
 - Claude grading, Claude voices and db sync only work inside Claude. Say so when you report.
+
+## Badges and icons
+
+- **Icons:** Lucide (ISC licence), embedded as CSS mask variables by `tools/icons.py`. Markup: `<i class="ic i-play"></i>` (takes the text colour). To add one, put its name in `ICONS` in `icons.py` and re-run it (see the script's docstring for fetching `lucide-static` from npm).
+- **Badges tab:** search `index.html` for `/* ---------- achievements`. `ACH` lists each badge: `v()` computes the value from state, `t` the tier thresholds. Tiers earned are recorded in `S.ach` (`id:tier` → date); `S.ax` holds the few extra counters (`ob` sentences built, `owl`/`bird` review hours, `pd` perfect days). Every tier is a point toward the rank (`RANKS`).
+- Unlocks show a toast. On first load, badges already earned are recorded silently (`S.achInit`).
