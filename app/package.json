@@ -13,7 +13,8 @@
     "test:badges": "node tests/badges.mjs",
     "test:media": "node tests/media.mjs",
     "test:culture": "node tests/culture.mjs",
-    "test:kanjitab": "node tests/kanjitab.mjs"
+    "test:kanjitab": "node tests/kanjitab.mjs",
+    "test:tango": "node tests/tango.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

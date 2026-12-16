@@ -1,5 +1,7 @@
 /* The original single-file app, being split into modules and React components piece by piece. */
 import { $ } from "./lib/dom";
+import { VLIST } from "./tango/lists";
+import { renderTango } from "./tango/bridge";
 import { C } from "./data/culture";
 import { posHTML, wbHTML } from "./lib/wordTypes";
 import { KCATS, KJW, kApp, kwId } from "./kanji/levels";
@@ -10,7 +12,7 @@ import { renderMedia } from "./media/bridge";
 import { TIERN, defineAchievements, achAll, achRank, achNext, tcol, fmtN, medal } from "./badges/achievements";
 import { renderBadges } from "./badges/bridge";
 import { S, KEY, fillDefaults, notify, save, onSave, statusOf, VID, vAdd } from "./state/store";
-import { writer, closeWriter, renderKanji, kWrite } from "./kanji/bridge";
+import { writer, closeWriter, renderKanji } from "./kanji/bridge";
 import { esc, DAY, ymd, endToday, shuffle } from "./lib/util";
 import { RB, ruby, kana, plain, norm, romaToKana } from "./lib/japanese";
 import { KLV } from "./data/kanjiLevels";
@@ -311,71 +313,8 @@ function intro(it){
  $("#knew").onclick=()=>{S.items[it.id]={ivl:7,ease:2.6,reps:2,lapses:0,due:Date.now()+7*DAY};save();next()};
 }
 
-/* ---------- Tango (単語): vocabulary lists by category and JLPT level ---------- */
-const VLIST={};VGROUPS.forEach(g=>g[2].forEach(l=>VLIST[l[0]]={name:l[1],group:g[1]}));
+/* ---------- Tango (単語): the tab is React (tango/); its words are reviewable items ---------- */
 VOC.forEach(v=>{ITEM[VID(v)]={id:VID(v),tag:"vocab",lvl:+v[1],jp:v[2],en:v[3],cas:"",note:"",who:"",tb:"",v:{list:v[0],jl:+v[1],pos:v[4],ex:v[5],exen:v[6]}}});
-const vWords=l=>VOC.filter(v=>v[0]===l&&(!S.vLv||+v[1]===S.vLv));
-const lvBadge=n=>`<span class="jl n${n}">N${n}</span>`;
-function renderTango(){
- const V=$("#v-tango");
- V.innerHTML=`<h2>単語 Tango · word lists</h2><p class="mute small">${VOC.length} high-frequency words in ${VGROUPS.reduce((n,g)=>n+g[2].length,0)} lists. Add words to your reviews, mark ones you know, or take a quick quiz. JLPT levels are estimates (there's no official list since 2010).</p>
- <div class="row" style="margin:0 0 6px">${[0,5,4,3,2,1].map(n=>`<button class="obc${(S.vLv||0)===n?" on":""}" data-vlv="${n}" aria-pressed="${(S.vLv||0)===n}">${n?"N"+n:"All levels"}</button>`).join("")}</div>`+
- VGROUPS.map(g=>`<h3>${esc(g[1])}</h3><div class="vgrid">${g[2].map(([id,name])=>{const all=VOC.filter(v=>v[0]===id),ws=vWords(id);if(!ws.length)return"";
-  const inR=ws.filter(v=>S.items[VID(v)]).length,kn=ws.filter(v=>S.vKnown[VID(v)]).length,sc=S.vq[id],lv=[5,4,3,2,1].map(n=>[n,all.filter(v=>+v[1]===n).length]).filter(x=>x[1]);
-  return `<button class="vcard" data-vl="${id}"><b>${esc(name)}</b><span class="small mute">${ws.length} words · ${lv.map(x=>"N"+x[0]+" "+x[1]).join(" · ")}</span><span class="small">${inR} in reviews · ${kn} known</span><span class="small mute">${sc?`Quiz best ${sc.best}/${sc.of} · last ${sc.last}/${sc.of}`:"No quiz yet"}</span></button>`}).join("")}</div>`).join("");
- V.querySelectorAll("[data-vlv]").forEach(b=>b.onclick=()=>{S.vLv=+b.dataset.vlv||0;save();renderTango()});
- V.querySelectorAll("[data-vl]").forEach(b=>b.onclick=()=>openVList(b.dataset.vl));
-}
-function openVList(l){
- const V=$("#v-tango"),ws=vWords(l);
- const draw=()=>{
-  const toAdd=ws.filter(v=>!S.items[VID(v)]&&!S.vKnown[VID(v)]).length;
-  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="vback"><i class="ic i-arrow-left"></i>All lists</button></div><h2>${esc(VLIST[l].name)}</h2><p class="mute small">${esc(VLIST[l].group)} · ${ws.length} words${S.vLv?" at N"+S.vLv:""} · tap kanji for readings</p>
-  <div class="row" style="margin:0 0 10px"><button class="pri" id="vall" ${toAdd?"":"disabled"}>+ Add ${toAdd} to reviews</button><button id="vquiz">Quiz (${Math.min(10,ws.length)})</button>${S.vq[l]?`<span class="small mute">Best ${S.vq[l].best}/${S.vq[l].of} · Last ${S.vq[l].last}/${S.vq[l].of} · ${S.vq[l].date}</span>`:""}</div>
-  <div>${ws.map(v=>{const id=VID(v),inR=!!S.items[id],kn=!!S.vKnown[id];return `<div class="vrow${kn?" kn":""}"><button data-vp="${esc(id)}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j" lang="ja">${ruby(v[2])} ${lvBadge(v[1])}</div><div>${esc(v[3])} ${posHTML(v[4])}</div><div class="vex"><button class="mini" data-vs="${esc(v[5])}" aria-label="Play example"><i class="ic i-volume-2"></i></button> <span lang="ja">${ruby(v[5])}</span> <span class="mute">${esc(v[6])}</span></div>${kanjiRow(v[2])}</div><div class="vbtn">${KJW.test(plain(v[2]))?`<button data-vw="${esc(id)}"><i class="ic i-pencil"></i>Practice kanji</button>`:""}<button data-vr="${esc(id)}" ${inR?"disabled":""}>${inR?"In reviews ✓":"+ Review"}</button><button data-vk="${esc(id)}" aria-pressed="${kn}">${kn?"Known ✓":"I know it"}</button></div></div>`}).join("")}</div>`;
-  seenK(...ws.map(v=>v[2]),...ws.map(v=>v[5]));
-  $("#vback").onclick=renderTango;$("#vquiz").onclick=()=>vQuiz(l);
-  $("#vall").onclick=()=>{ws.forEach(v=>{if(!S.vKnown[VID(v)])vAdd(VID(v))});save();draw()};
-  V.querySelectorAll("[data-vp]").forEach(b=>b.onclick=()=>say(ITEM[b.dataset.vp].jp));
-  V.querySelectorAll("[data-vs]").forEach(b=>b.onclick=()=>say(b.dataset.vs));
-  V.querySelectorAll("[data-vr]").forEach(b=>b.onclick=()=>{vAdd(b.dataset.vr);save();draw()});
-  V.querySelectorAll("[data-vw]").forEach(b=>b.onclick=()=>{const v=ws.find(x=>VID(x)===b.dataset.vw),ks=[...new Set([...plain(v[2])].filter(c=>KJW.test(c)&&c!=="々"))],y=window.scrollY;
-   kWrite(ks,plain(v[2]),null,()=>{draw();window.scrollTo(0,y)},{V,direct:true,cue:{jp:v[2],en:v[3]}})});
-  V.querySelectorAll("[data-vk]").forEach(b=>b.onclick=()=>{const id=b.dataset.vk;if(S.vKnown[id])delete S.vKnown[id];else S.vKnown[id]=1;save();draw()});
- };
- draw();window.scrollTo(0,0);
-}
-function vQuiz(l){
- const V=$("#v-tango"),pool=vWords(l),qs=shuffle(pool.slice()).slice(0,10);let i=0,score=0;const missed=[];
- const kanjiW=pool.filter(v=>/[一-鿿]/.test(plain(v[2])));
- const opts=(right,key,from)=>shuffle([right,...shuffle(from.filter(x=>key(x)!==key(right))).filter((x,j,a)=>a.findIndex(y=>key(y)===key(x))===j).slice(0,3)]);
- const ask=()=>{
-  if(i>=qs.length)return end();
-  const v=qs[i],canRead=/[一-鿿]/.test(plain(v[2]))&&kanjiW.length>=4,types=["meaning","listen",...(canRead?["reading"]:[])],t=types[Math.floor(Math.random()*types.length)];
-  let prompt,choices,label,key;
-  if(t==="meaning"){label="What does it mean?";prompt=`<div class="jp" lang="ja">${ruby(v[2])}</div>`;key=x=>x[3];choices=opts(v,key,pool).map(x=>[x===v,esc(x[3])])}
-  else if(t==="listen"){label="Listen · what does it mean?";prompt=`<button class="play" id="vpl" aria-label="Play audio"><i class="ic i-play"></i></button>`;key=x=>x[3];choices=opts(v,key,pool).map(x=>[x===v,esc(x[3])])}
-  else{label="How do you read it?";prompt=`<div class="jp huge" lang="ja">${esc(plain(v[2]))}</div>`;key=x=>kana(x[2]);choices=opts(v,key,kanjiW).map(x=>[x===v,esc(kana(x[2]))])}
-  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="vback"><i class="ic i-arrow-left"></i>${esc(VLIST[l].name)}</button></div><div class="bar" aria-hidden="true"><i style="width:${Math.round(i/qs.length*100)}%"></i></div><div class="card"><div class="ctop place"><span>${esc(VLIST[l].name)} quiz · ${label}</span><span>${i+1} / ${qs.length}</span></div><div class="cbody">${prompt}<div class="opts">${choices.map((c,j)=>`<button data-c="${j}">${c[1]}</button>`).join("")}</div><div id="rev"></div></div></div>`;
-  $("#vback").onclick=()=>openVList(l);
-  if(t==="listen"){$("#vpl").onclick=()=>say(v[2]);say(v[2])}
-  if(t!=="listen")seenK(v[2]);
-  V.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const box=b.parentElement;if(box.dataset.done)return;box.dataset.done=1;const ok=choices[+b.dataset.c][0];
-   box.querySelectorAll("button").forEach(x=>{if(choices[+x.dataset.c][0])x.classList.add("right")});if(!ok){b.classList.add("bad");missed.push(v)}else score++;
-   $("#rev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not yet"}</b><span lang="ja">${ruby(v[2])}</span> (${esc(kana(v[2]))}) = ${esc(v[3])} ${posHTML(v[4])}<br><span lang="ja">${ruby(v[5])}</span> <span class="mute">${esc(v[6])}</span>${ok?"":"<br>Added to your reviews until you get it right."}</div><div class="row"><button class="pri" id="vnx">${i+1<qs.length?"Next":"See score"}</button><button id="vrp"><i class="ic i-volume-2"></i>Play</button></div>`;
-   if(t!=="listen")say(v[2]);
-   $("#vrp").onclick=()=>say(v[2]);$("#vnx").onclick=()=>{i++;ask()};$("#vnx").focus()});
- };
- const end=()=>{
-  const prev=S.vq[l];S.vq[l]={best:Math.max(score,prev?prev.best:0),last:score,of:qs.length,date:ymd()};
-  missed.forEach(v=>{const id=VID(v);if(S.items[id]){S.items[id].due=Date.now();S.items[id].relearn=true}else{vAdd(id);S.items[id].relearn=true}delete S.vKnown[id]});
-  save();
-  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="vback"><i class="ic i-arrow-left"></i>${esc(VLIST[l].name)}</button></div><div class="card"><div class="ctop place"><span>Quiz score</span><span>${ymd()}</span></div><div class="cbody"><p class="jp">${score} / ${qs.length}</p><p class="mute">Best ${S.vq[l].best}/${qs.length}</p>${missed.length?`<p><b>Missed (now in your reviews until you get them right):</b></p><div>${missed.map(v=>`<div lang="ja" style="margin:4px 0">${ruby(v[2])} <span class="mute">${esc(kana(v[2]))} · ${esc(v[3])}</span></div>`).join("")}</div>`:"<p>Perfect. 完璧！</p>"}<div class="row"><button class="pri" id="vagain">Retake quiz</button><button id="vlist">Back to list</button></div></div></div>`;
-  $("#vback").onclick=$("#vlist").onclick=()=>openVList(l);$("#vagain").onclick=()=>vQuiz(l);window.scrollTo(0,0);
- };
- ask();window.scrollTo(0,0);
-}
-
 /* ---------- order builder: tap options, the full order builds itself ---------- */
 /* group t: pre = before item, of = item の X, mod = X で ; one = single choice */
 const OB={
