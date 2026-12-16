@@ -6,4 +6,11 @@ export const H = {
   cultureRead: () => {}, // after a culture lesson is answered: daily plan + lesson log
   cultureOpened: () => {}, // a lesson opened in the Culture tab (the old code then resets Today's screen state)
   registerRP: () => {},  // make a saved word (not from Tango or a phrase) reviewable
+  ITEM: {},              // every reviewable item by id (phrases, words, grammar drills…)
+  G: [],                 // grammar lessons
+  romajiInput: () => {}, // typing help on an answer box: romaji → kana, あ/ア switch, kanji choices
+  justComposed: () => false, // the Enter that confirmed an IME choice (don't submit on it)
+  convert: v => v,       // finish romaji → kana on submit
+  judge: async () => null, // check a typed answer: exact match, else Claude when available; null = check yourself
+  hasClaude: () => false,  // whether Claude can check typed answers
 };
