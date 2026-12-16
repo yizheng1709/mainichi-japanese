@@ -1,6 +1,7 @@
 /* The original single-file app, being split into modules and React components piece by piece. */
 import { RP } from "./data/roleplays";
 import { $ } from "./lib/dom";
+import { renderLibrary, openLesson } from "./lessons/bridge";
 import { V, VB, vform, COLS, answer, TECAT, GCAT, TEPICK, GPICK, isTeBase, usesTe, vcat, hintFor, wrongs } from "./grammar/verbs";
 import { JINS, J, LVNAME } from "./data/jlpt";
 import { renderTutor } from "./settings/bridge";
@@ -739,157 +740,8 @@ function mcReview(it){
   T.querySelectorAll("[data-g]").forEach(x=>x.onclick=()=>{const g=+x.dataset.g;grade(it.id,g);if(g<=2)Q.splice(Math.min(Q.length,3+Math.floor(Math.random()*3)),0,{id:it.id,kind:"rev"});next()});
  });
 }
-function runMock(lv){
- const L=$("#v-library"),qs=J[lv];let i=0,score=0;const missed=[];
- const shell=(right,body)=>{L.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="back"><i class="ic i-arrow-left"></i>Lessons</button></div><div class="card"><div class="ctop place"><span>JLPT N${lv} mini mock</span><span>${right}</span></div><div class="cbody">${body}</div></div>`;$("#back").onclick=renderLibrary;window.scrollTo(0,0)};
- const ask=()=>{
-  if(i>=qs.length)return finish();
-  const q=qs[i],ord=shuffle(q.o.map((_,j)=>j));
-  shell(`Question ${i+1} of ${qs.length}`,qHTML(q)+`<div class="opts">${ord.map(j=>`<button data-o="${j}">${esc(q.o[j])}</button>`).join("")}</div><div id="rev"></div>`);
-  L.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{const box=b.parentElement;if(box.dataset.done)return;box.dataset.done=1;const ok=+b.dataset.o===q.a;
-   box.querySelectorAll("button").forEach(x=>{if(+x.dataset.o===q.a)x.classList.add("right")});if(!ok){b.classList.add("bad");missed.push(i);const id="j-"+lv+"-"+i;registerJ(id);grade(id,1)}else score++;
-   $("#rev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not quite · added to your reviews"}</b>${esc(q.ex)}${wbHTML("j:"+lv+":"+i)}</div><div class="row"><button class="pri" id="nx">${i+1<qs.length?"Next":"See my score"}</button></div>`;
-   $("#nx").onclick=()=>{i++;ask()};$("#nx").focus();
-  });
- };
- const finish=()=>{
-  const prev=S.jScores[lv];S.jScores[lv]={best:Math.max(score,prev?prev.best:0),last:score,date:ymd(),of:qs.length};save();
-  shell(`${score} / ${qs.length}`,`<p class="prompt">N${lv} score: ${score} / ${qs.length}</p><p class="mute">${score===qs.length?"Perfect. Try the next level up, or a full mock test.":score>=6?"Good. You're around this level; review the misses below.":"This level is a stretch right now. Review the misses, and try the level below."}</p>
-   ${missed.length?`<h3>To review</h3>${missed.map(k=>{const q=qs[k];return `<div class="drow"><span></span><div><div class="j">${esc(q.o[q.a])}</div><div class="m">${esc(q.s.replace(/\[\[|\]\]/g,""))} · ${esc(q.ex)}</div></div><span></span></div>`}).join("")}<p class="small mute">These are in your reviews now and stay until you get them right.</p>`:""}
-   <div class="row"><button class="red" id="again">Retake</button><a class="btn" href="https://nihonez.com/jlpt-n${lv}-test" target="_blank" rel="noopener">Full N${lv} mock tests (Nihonez) <i class="ic i-external-link"></i></a><button id="al">Back</button></div>`);
-  $("#again").onclick=()=>runMock(lv);$("#al").onclick=renderLibrary;
- };
- ask();
-}
-const NMLIST={5:["grammar","kanji","vocabulary"],4:["grammar","kanji","vocabulary"],3:["grammar","kanji","vocabulary"],2:["kanji","vocabulary"],1:["kanji","vocabulary"]};
-function jlptHTML(){
- return `<h2>JLPT practice</h2><p class="mute small">Mini mocks use original questions in the real JLPT formats (kanji reading, kanji writing, word in context, paraphrase, grammar, ★ sentence order, reading). Real past papers are copyrighted, so for full-length tests and study lists use the linked free sites.</p>
- <div class="scroll"><table class="stack gl"><thead><tr><th>Level</th><th>Mini mock</th><th>Your score</th><th>Practice elsewhere</th></tr></thead><tbody>${[5,4,3,2,1].map(l=>{const sc=S.jScores[l];return `<tr><td><b>N${l}</b><div class="m">${LVNAME[l]}</div></td><td><button data-mock="${l}">Start · ${J[l].length} questions</button></td><td>${sc?`<b>Best ${sc.best}/${sc.of}</b><div class="m">Last ${sc.last}/${sc.of} · ${esc(sc.date)}</div>`:'<span class="mute">—</span>'}</td><td class="links"><a href="https://nihonez.com/jlpt-n${l}-test" target="_blank" rel="noopener">Full mock tests <i class="ic i-external-link"></i></a>${NMLIST[l].map(t=>` · <a href="https://www.nihongomaster.com/jlpt-n${l}-${t}-list" target="_blank" rel="noopener">${t} list <i class="ic i-external-link"></i></a>`).join("")}</td></tr>`}).join("")}</tbody></table></div>`;
-}
-
-
 /* ---------- grammar lesson pages ---------- */
-function scoreText(id){const s=S.gScores[id];return s?"Best "+s.best+"/10 · Last "+s.last+"/10 · "+s.date:"No quiz yet"}
-function markStudied(g){if(!S.gDone.includes(g.id))S.gDone.push(g.id);logLesson("g:"+g.id)}
 function startGrammar(){const g=grammarToday();if(!g)return;show("library");openLesson(g)}
-function tableHTML(g){
- const te=usesTe(g),cats=te?TECAT:GCAT,pick=te?TEPICK:GPICK,cols=COLS[g.id];
- return `<div class="scroll"><table class="vt"><thead><tr><th>Verb type</th><th>Dictionary form</th>${cols.map(c=>`<th>${ruby(c[0])}</th>`).join("")}</tr></thead><tbody>${Object.keys(cats).map(cat=>{const vs=pick[cat].map(id=>VB[id]);return vs.map((v,i)=>`<tr class="${i===0?"top":""}">${i===0?`<td rowspan="${vs.length}" class="vc"><b>${ruby(cats[cat][0])}</b><div class="m">${ruby(cats[cat][1])}</div></td>`:""}<td>${ruby(vform(v,"dict"))}<div class="m">${esc(v.en)}</div></td>${cols.map(c=>`<td>${ruby(answer(v,c))}</td>`).join("")}</tr>`).join("")}).join("")}</tbody></table></div>`;
-}
-function openLesson(g){
- const L=$("#v-library");
- L.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="back"><i class="ic i-arrow-left"></i>All lessons</button></div><div class="card"><div class="ctop gram"><span>Grammar ${G.indexOf(g)+1} of ${G.length} · JLPT N${LV[g.id]}</span><span>${esc(scoreText(g.id))}</span></div><div class="cbody">
- <p class="prompt">${ruby(g.title)}</p><p class="pattern">${ruby(g.pattern)}</p>
- <h3>How to make it</h3><ul class="how">${g.how.map(h=>`<li>${ruby(h)}</li>`).join("")}</ul>
- ${COLS[g.id]?`<h3>By verb type</h3><p class="mute small">Tap any kanji to see its reading. Scroll sideways on a phone.</p>${tableHTML(g)}`:""}
- ${g.vs?`<h3>Compare</h3>${g.vs.map((e,i)=>`<div class="drow"><button data-vs="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j">${ruby(e[0])}</div><div class="m">${esc(e[1])} · <i>${ruby(e[2])}</i></div></div><span></span></div>`).join("")}`:""}
- <div class="note">${ruby(g.use)}</div>
- <h3>Examples</h3>${g.ex.map((e,i)=>`<div class="drow"><button data-ex="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j">${ruby(e[0])}</div><div class="m">${esc(e[1])}</div>${wbHTML("g:"+g.id+":"+i)}</div><span></span></div>`).join("")}
- <div class="row"><button class="pri" id="lp">Practice: hints and retries</button><button class="red" id="lq">Quiz: 10 scored questions</button></div></div></div>`;
- $("#back").onclick=renderLibrary;
- L.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>say(g.ex[+b.dataset.ex][0]));
- L.querySelectorAll("[data-vs]").forEach(b=>b.onclick=()=>say(g.vs[+b.dataset.vs][0]));
- $("#lp").onclick=()=>runItems(g,practiceItems(g),"practice");
- $("#lq").onclick=()=>runItems(g,quizItems(g),"quiz");
- seenK(...g.how,g.use,...g.ex.map(e=>e[0]),...(g.vs||[]).map(e=>e[0]),g.title,g.pattern);
- window.scrollTo(0,0);
-}
-const rnd=a=>a[Math.floor(Math.random()*a.length)];
-function catVerb(cat,te){return rnd(V.filter(v=>vcat(v,te)===cat))||rnd(V.filter(v=>vcat(v,!te)===cat))}
-function anyQ(g,type){const cols=COLS[g.id],ci=Math.floor(Math.random()*cols.length);const v=rnd(V);return{type,v,ci}}
-function practiceItems(g){
- if(!COLS[g.id]){const mc=shuffle((g.mc||[]).map((m,i)=>({type:"pmc",i}))).slice(0,3);return shuffle([...g.dr.slice(0,3).map((d,i)=>({type:"tr",id:"g-"+g.id+"-"+i})),...mc])}
- const cols=COLS[g.id],te=usesTe(g);
- const items=Object.keys(te?TECAT:GCAT).map(cat=>{const ci=Math.floor(Math.random()*cols.length);const tb=isTeBase(cols[ci]);const v=catVerb(cat,tb);return v?{type:"conj",v,ci}:null}).filter(Boolean);
- items.push(anyQ(g,"mc"),anyQ(g,"fix"));
- g.dr.forEach((d,i)=>{if(i<2)items.push({type:"tr",id:"g-"+g.id+"-"+i})});
- return items;
-}
-function quizItems(g){
- if(!COLS[g.id]){const tr=shuffle(g.dr.map((d,i)=>({type:"tr",id:"g-"+g.id+"-"+i}))).slice(0,4),mc=shuffle((g.mc||[]).map((m,i)=>({type:"pmc",i}))).slice(0,10-tr.length);return shuffle([...tr,...mc])}
- const cols=COLS[g.id],te=usesTe(g);
- const cats=shuffle(Object.keys(te?TECAT:GCAT));
- const items=[];
- for(let i=0;i<4;i++){const ci=Math.floor(Math.random()*cols.length);const v=catVerb(cats[i%cats.length],isTeBase(cols[ci]));items.push({type:"conj",v,ci})}
- items.push(anyQ(g,"mc"),anyQ(g,"mc"),anyQ(g,"fix"),anyQ(g,"fix"));
- shuffle([0,1,2]).slice(0,2).forEach(i=>items.push({type:"tr",id:"g-"+g.id+"-"+i}));
- return shuffle(items);
-}
-function addMiss(g,it){
- if(it.type==="pmc")return;
- if(it.type==="tr"){grade(it.id,1);return}
- const id="c-"+g.id+"-"+it.v.id+"-"+it.ci;registerConj(id);grade(id,1);
-}
-function runItems(g,items,mode){
- const quiz=mode==="quiz",total=items.length;let n=0,score=0;const missed=[];
- const L=$("#v-library");
- const shell=(right,body)=>{L.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="back"><i class="ic i-arrow-left"></i>Back to the lesson</button></div><div class="card"><div class="ctop ${quiz?"place":"gram"}"><span>${quiz?"Quiz":"Practice"} · ${esc(plain(g.title).split(":")[0])}</span><span>${right}</span></div><div class="cbody">${body}</div></div>`;$("#back").onclick=()=>openLesson(g)};
- const nextQ=()=>{
-  if(!items.length)return quiz?quizDone():ownSentence(g);
-  const it=items.shift();n++;const c=it.v?COLS[g.id][it.ci]:null;
-  const right=quiz?`Question ${n} of ${total}`:`${items.length+1} left`;
-  if(it.type==="pmc"){const m=g.mc[it.i];it.ans=m[0].replace("＿＿",m[2][m[3]]);it.why=m[4];const opts=shuffle(m[2].map((o,j)=>j));
-   shell(right,`<p class="mute small">Fill the blank</p><p class="prompt">${ruby(m[0])}</p><p class="mute">${esc(m[1])}</p><div class="opts">${opts.map(j=>`<button data-m="${j}">${ruby(m[2][j])}</button>`).join("")}</div><div id="rev"></div>`);
-   L.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const ok=+b.dataset.m===m[3];L.querySelectorAll("[data-m]").forEach(x=>{x.disabled=true;if(+x.dataset.m===m[3])x.classList.add("right")});if(!ok)b.classList.add("bad");done(it,ok?"correct":"wrong","")});
-   return;}
-  if(it.type==="tr"){const d=ITEM[it.id];it.ans=d.jp;
-   shell(right,`<p class="mute small">Say it in Japanese with ${ruby(g.pattern)}</p><p class="prompt">${ruby(d.en)}</p>${ansBox()}${quiz?"":'<div class="row"><button id="hint">Hint</button></div>'}<div id="rev"></div>`);}
-  else{it.ans=answer(it.v,c);it.full=it.v.o+it.ans;
-   if(it.type==="conj")shell(right,`<p class="mute small">Conjugate</p><p class="prompt">${ruby(vform(it.v,"dict"))} <span class="mute">(${esc(it.v.en)})</span> → ${ruby(c[0])}</p>${ansBox()}${quiz?"":'<div class="row"><button id="hint">Hint</button></div>'}<div id="rev"></div>`);
-   else if(it.type==="fix"){it.bad=wrongs(it.v,c)[0];shell(right,`<p class="mute small">Find and fix the mistake. Type the corrected sentence, or just the corrected verb.</p><div class="jp">${ruby(it.v.o+it.bad)}</div>${ansBox()}${quiz?"":'<div class="row"><button id="hint">Hint</button></div>'}<div id="rev"></div>`)}
-   else{const opts=shuffle([it.ans,...wrongs(it.v,c)]);
-    shell(right,`<p class="mute small">Multiple choice</p><p class="prompt">Which is correct: ${ruby(vform(it.v,"dict"))} <span class="mute">(${esc(it.v.en)})</span> → ${ruby(c[0])}?</p><div class="opts" id="mco">${opts.map((o,j)=>`<button data-m="${j}">${ruby(o)}</button>`).join("")}</div><div id="rev"></div>`);
-    L.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const ok=norm(kana(opts[+b.dataset.m]))===norm(kana(it.ans));L.querySelectorAll("[data-m]").forEach((x,j)=>{x.disabled=true;if(norm(kana(opts[j]))===norm(kana(it.ans)))x.classList.add("right")});if(!ok)b.classList.add("bad");done(it,ok?"correct":"wrong","")});
-    return;}
-  }
-  const h=$("#hint");if(h)h.onclick=()=>{h.outerHTML=`<span class="small">${ruby(it.type==="tr"?ITEM[it.id].note.replace(/^Hint: /,""):hintFor(it.v,c))}</span>`};
-  const inp=$("#ai");inp.focus();romajiInput(inp);
-  $("#idk").onclick=()=>done(it,"wrong","");
-  $("#af").onsubmit=async e=>{e.preventDefault();if(justComposed(inp))return;if(S.romaji)inp.value=convert(inp.value,true);if(!norm(inp.value))return;
-   $("#af").querySelector("button.pri").disabled=true;$("#idk").disabled=true;
-   const typed=inp.value;
-   if(it.type!=="tr"){const t=norm(typed),ok=[it.ans,it.full].some(x=>norm(kana(x))===t||norm(plain(x))===t);return done(it,ok?"correct":"wrong",typed)}
-   const r=await judge(ITEM[it.id],"speak",typed,()=>{$("#rev").innerHTML='<p class="mute">Checking with Claude…</p>'});
-   if(r)return done(it,r.v,typed,r);
-   $("#rev").innerHTML=`<p class="mute">Claude couldn't check this one. Compare with the answer:</p><div class="jp">${ruby(it.ans)}</div><div class="row"><button id="sy">Mine was right</button><button id="sn">Mine was wrong</button></div>`;
-   $("#sy").onclick=()=>done(it,"correct",typed);$("#sn").onclick=()=>done(it,"wrong",typed);
-  };
- };
- const done=(it,v,typed,r)=>{
-  const af=$("#af");if(af)af.remove();const idk=$("#idk");if(idk)idk.parentElement.remove();const h=$("#hint");if(h)h.remove();
-  const ok=v==="correct",pts=ok?1:v==="close"?.5:0;
-  if(quiz){score+=pts;if(!ok){missed.push(it);addMiss(g,it)}else if(it.type==="tr")grade(it.id,3)}
-  else{if(!ok){addMiss(g,it);items.push(it)}else if(it.type==="tr")grade(it.id,3)}
-  const c=it.v?COLS[g.id][it.ci]:null;
-  const right=it.type==="fix"?it.full:it.ans;
-  $("#rev").innerHTML=`<div class="verdict ${v}"><b>${ok?"Correct":v==="close"?"Close (½ point)":"Not quite"}</b>${typed?"You typed: "+esc(typed)+"<br>":""}${r&&r.fb?esc(r.fb)+"<br>":""}${r&&r.nat?"Natural: "+esc(r.nat)+"<br>":""}${c?ruby(hintFor(it.v,c)):""}${it.why?ruby(it.why):""}</div><div class="jp" style="margin-top:12px">${ruby(right)}</div><div class="row"><button id="rp"><i class="ic i-volume-2"></i>Play</button><button class="pri" id="nx">${!ok&&!quiz?"Got it, I'll try again later":items.length?"Next":quiz?"See my score":"Finish practice"}</button></div>${!ok?`<p class="small mute">${it.type==="pmc"?(quiz?"":"It comes back in this practice."):quiz?"Added to your reviews.":"Added to your reviews, and it comes back in this practice."}</p>`:""}`;
-  seenK(right);say(right);$("#rp").onclick=()=>say(right);$("#nx").onclick=nextQ;$("#nx").focus();
- };
- const quizDone=()=>{
-  const prev=S.gScores[g.id];S.gScores[g.id]={best:Math.max(score,prev?prev.best:0),last:score,date:ymd()};markStudied(g);
-  shell(`${score} / ${total}`,`<p class="prompt">Your score: ${score} / ${total}</p><p class="mute">${prev?"Previous best: "+prev.best+"/10. ":""}${score>=9?"Excellent.":score>=7?"Solid. Review the misses below.":"Worth another practice round, then retake."}</p>
-   ${missed.length?`<h3>To review</h3>${missed.map(it=>`<div class="drow"><span></span><div><div class="j">${ruby(it.type==="fix"?it.full:it.ans)}</div><div class="m">${it.type==="tr"?esc(plain(ITEM[it.id].en)):it.type==="pmc"?ruby(it.why):ruby(hintFor(it.v,COLS[g.id][it.ci]))}</div></div><span></span></div>`).join("")}<p class="small mute">These are now in your reviews and stay there until you get them right.</p>`:"<p>No mistakes. 完璧！</p>"}
-   <div class="row"><button class="red" id="again">Retake quiz</button><button id="tl">Back to the lesson</button><button id="al">All lessons</button></div>`);
-  $("#again").onclick=()=>runItems(g,quizItems(g),"quiz");$("#tl").onclick=()=>openLesson(g);$("#al").onclick=renderLibrary;
- };
- nextQ();
-}
-function ownSentence(g){
- markStudied(g);
- const L=$("#v-library");
- L.innerHTML=`<div class="card"><div class="ctop gram"><span>Practice done · your own sentence</span><span>optional</span></div><div class="cbody"><p class="prompt">Write one true sentence about you using ${ruby(g.pattern)}</p><p class="mute small">Making your own sentence is what makes grammar stick.</p>${sample?ansBox():'<p class="mute">Claude checking isn\'t available here, so say one out loud instead.</p>'}<div id="rev"></div><div class="row"><button class="red" id="toq">Take the quiz</button><button id="fin">Back to the lesson</button></div></div></div>`;
- $("#fin").onclick=()=>openLesson(g);$("#toq").onclick=()=>runItems(g,quizItems(g),"quiz");
- if(!sample)return;
- const inp=$("#ai");inp.focus();romajiInput(inp);const idk=$("#idk");if(idk)idk.parentElement.remove();
- $("#af").onsubmit=async e=>{e.preventDefault();if(justComposed(inp))return;if(S.romaji)inp.value=convert(inp.value,true);if(!norm(inp.value))return;
-  $("#rev").innerHTML='<p class="mute">Checking with Claude…</p>';
-  try{const r=await sample.json(`You are a friendly Japanese teacher. The learner (relearning Japanese, polite-first) just studied the grammar point "${plain(g.title)}" (${plain(g.pattern)}). They wrote their own sentence: "${inp.value}". Check that it uses the grammar point correctly and sounds natural. Reply with JSON only: {"verdict":"correct"|"close"|"wrong","feedback":"one or two short sentences in English: what's good, the main fix","natural":"the most natural Japanese version of what they meant"}`,{modelTier:"quick"});
-   const v=["correct","close","wrong"].includes(r.verdict)?r.verdict:"close";
-   $("#rev").innerHTML=`<div class="verdict ${v}"><b>${{correct:"Nice!",close:"Close",wrong:"Not yet"}[v]}</b>${esc(r.feedback||"")}${r.natural?"<br>Natural: "+esc(r.natural):""}</div><p class="small mute">Try another, or move on.</p>`;inp.value="";
-  }catch(err){$("#rev").innerHTML='<p class="mute">Couldn\'t check that one. Try again or move on.</p>'}
- };
-}
-
 /* a culture lesson on Today (Done goes home) or in Lessons (Back goes to the list); the lesson is React */
 function startCulture(c,fromLib){
  phase=fromLib?"home":"culture";
@@ -899,24 +751,6 @@ function startCulture(c,fromLib){
  showCultureLesson(V.querySelector(".lesson-host"),c,{today:!fromLib,onDone:home});
 }
 /* ---------- culture tab: read as many as you like ---------- */
-let gLv=0;
-function phraseLessonsHTML(){
- const th=themeToday(),pi=th!=null?planP(th):-1;
- return `<h2>Phrase lessons</h2><p class="mute small">${PL_N} phrases per lesson. Do as many as you like; they join your reviews. ✓ = done, ◐ = started.</p><div class="plist">${TAGSORT.map(t=>`<div class="prow"><span class="pname">${esc(TAGS[t])}<span class="pja" lang="ja">${ruby(TAGS_JA[t]||"")}</span></span><span class="pchips">${pChunks(t).map((c,i)=>{const d=pDone(t,i),st=pStarted(t,i),isT=t===th&&i===pi&&!loggedToday("p:"+t+":"+i);return `<button class="pchip${d?" done":st?" part":""}${isT?" today":""}" data-pl="${t}:${i}" title="${esc(TAGS[t])} ${i+1}: ${c.length} phrases${isT?" · today":""}">${i+1}${d?" ✓":st?" ◐":""}${isT?" · today":""}</button>`}).join("")}</span></div>`).join("")}</div>`;
-}
-function renderLibrary(){
- const V=$("#v-library"),today=grammarToday();
- V.innerHTML=`<h1 class="ltitle">Lessons</h1><p class="mute small">Every lesson is open. Today's screen suggests one of each kind; if you already did it ahead, it shows as a review.</p>`+phraseLessonsHTML()+`<h2>Grammar</h2><p class="mute small">All ${G.length} lessons are open; click one to study it, practice or take its quiz. The Today screen suggests one a day. JLPT levels follow common study lists (there's no official list).</p>
- <div class="themes" style="margin-bottom:8px">${[0,5,4,3,2,1].map(l=>`<button data-lv="${l}" aria-pressed="${gLv===l}">${l?"N"+l:"All levels"}<small>${l?G.filter(g=>LV[g.id]===l).length+" lessons":G.length+" lessons"}</small></button>`).join("")}</div>
- <table class="stack gl"><thead><tr><th>#</th><th>Lesson</th><th>JLPT</th><th>Status</th><th>Quiz score</th></tr></thead><tbody>${G.map((g,i)=>{if(gLv&&LV[g.id]!==gLv)return"";const sc=S.gScores[g.id];return `<tr><td class="num">${i+1}</td><td><button class="lnk" data-gl="${g.id}">${esc(plain(g.title))}</button></td><td><span class="st">N${LV[g.id]}</span></td><td>${today&&today.id===g.id&&!grammarDoneToday()?(S.gDone.includes(g.id)?'<span class="st learning">Today · review</span>':'<span class="st learning">Today</span>'):S.gDone.includes(g.id)?'<span class="st known">Studied</span>':'<span class="mute">Not started</span>'}</td><td>${sc?`<b>Best ${sc.best}/10</b><div class="m">Last ${sc.last}/10 · ${esc(sc.date)}</div>`:'<span class="mute">—</span>'}</td></tr>`}).join("")}</tbody></table>
- <h2>Culture &amp; history</h2><p class="mute small">All ${C.length} open. Today suggests one every 3 days. ${S.cDone.length} of ${C.length} read.</p>${C.map(c=>{const tc=cultureToday(),isT=tc&&tc.id===c.id&&!loggedToday("c:"+c.id);return `<button class="drow link" data-cl="${c.id}" aria-label="Open ${esc(c.title)}"><span class="st ${S.cDone.includes(c.id)?"known":isT?"learning":""}">${isT?"today":S.cDone.includes(c.id)?"read":"new"}</span><div><div class="j">${esc(c.title)}</div><div class="m">${esc(c.topic)}</div></div><span class="chev" aria-hidden="true">›</span></button>`}).join("")}`;
- V.querySelectorAll("[data-gl]").forEach(b=>b.onclick=()=>openLesson(G.find(x=>x.id===b.dataset.gl)));
- V.querySelectorAll("[data-pl]").forEach(b=>b.onclick=()=>{const [t,i]=b.dataset.pl.split(":");startPhraseLesson(t,+i)});
- V.insertAdjacentHTML("beforeend",jlptHTML());V.querySelectorAll("[data-mock]").forEach(b=>b.onclick=()=>runMock(+b.dataset.mock));
- V.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{gLv=+b.dataset.lv;renderLibrary()});
- V.querySelectorAll("[data-cl]").forEach(b=>b.onclick=()=>startCulture(C.find(x=>x.id===b.dataset.cl),true));
-}
-
 /* ---------- placement (typed, scored) ---------- */
 let P=[],pScore={1:0,2:0,3:0},pSeen={1:0,2:0,3:0};
 const PTS={correct:1,close:.5,wrong:0};
@@ -1111,6 +945,8 @@ document.addEventListener("keydown",e=>{const r=e.target.closest&&e.target.close
 /* what the React parts call back into (see react/legacyHooks.js) */
 H.say=say;H.seenK=seenK;H.registerRP=registerRP;
 H.ITEM=ITEM;H.G=G;H.romajiInput=romajiInput;H.justComposed=justComposed;H.convert=convert;H.judge=judge;H.hasClaude=()=>!!sample;H.claude=()=>sample;
+H.lessons={grammarToday,grammarDoneToday,themeToday,planP,pChunks,pDone,pStarted,loggedToday,cultureToday,logLesson,startPhraseLesson,grade,registerConj,registerJ,LV,PL_N,cultureOpenedFromLessons:()=>{phase="home"}};
+
 H.summary=summary;H.speakWith=speakWith;H.show=show;
 H.voiceOptions=()=>[...(tts?CV.map(([k,l])=>({value:"claude:"+k,label:l})):[]),...jaVoices().map(v=>({value:"sys:"+v.voiceURI,label:vLabel(v)}))];
 refillV=()=>H.voicesChanged();

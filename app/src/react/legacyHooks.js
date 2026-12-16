@@ -19,4 +19,7 @@ export const H = {
   voicesChanged: () => {}, // set by React: called when Claude's or the device's voices arrive
   speakWith: async () => {}, // speak text with one voice
   show: () => {},          // switch tab
+  lessons: {},             // the daily plan, lesson log and review scheduling the Lessons tab uses:
+                           // grammarToday, grammarDoneToday, themeToday, planP, pChunks, pDone, pStarted, loggedToday,
+                           // cultureToday, logLesson, startPhraseLesson, grade, registerConj, registerJ, LV, PL_N
 };
