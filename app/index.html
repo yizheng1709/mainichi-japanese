@@ -12,7 +12,7 @@
    IDEA: a Japanese railway station name board — today in the middle, yesterday and tomorrow at either side.
    PICTURE: the station board up top, then the study card itself, styled like a platform sign.
    COLOUR and TYPE: white board, line indigo #1b2f5e, signal vermillion #e0402b; Zen Kaku Gothic New throughout.
-   LAYOUT: one column up to 860px; board, step rail, card; tabs wrap on phones. */
+   LAYOUT: one column up to 860px; board, step rail, card; nav bar scrolls sideways on phones. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1320);--ink:light-dark(#14171f,#e8ebf2);--mute:light-dark(#5b6170,#9aa3b5);--line:light-dark(#e3e5ea,#262f44);--card:light-dark(#ffffff,#161d2e);--soft:light-dark(#f2f4f8,#1b2438);--ind:#1b2f5e;--ind2:light-dark(#1b2f5e,#8fa6e0);--ver:#e0402b;--sup:#3d5a99;--deep:#2b2f38;--onpri:#fff;--onacc:#fff;--ok:light-dark(#1d7a46,#5fd197);--warn:light-dark(#a35b00,#f0b45a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -38,9 +38,13 @@ input[type=text],select{font-size:16px;min-height:44px;border:1px solid var(--li
 .stripe .dot{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--ind);font-weight:900;font-size:12px;margin-right:6px}
 .stripe span{white-space:nowrap}
 /* tabs */
-nav{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
-nav button{border-radius:999px;padding:6px 16px}
-nav button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav#tabs{position:sticky;top:0;z-index:20;display:flex;gap:0;margin:16px 0;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+nav#tabs::-webkit-scrollbar{display:none}
+@media(max-width:600px){nav#tabs{margin:16px calc(-1*max(4vw,14px));padding:0 max(4vw,14px)}}
+nav#tabs button{flex:none;border:0;border-radius:0;background:none;padding:10px 6px;font-size:14.5px;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap}
+nav#tabs button:hover{color:var(--ink)}
+nav#tabs button[aria-current=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--ver)}
+@media(min-width:601px){nav#tabs{justify-content:space-between}nav#tabs button{flex-direction:column;gap:3px;padding:8px 2px 7px;font-size:12.5px;line-height:1.2}nav#tabs button .ic{width:20px;height:20px}}
 h2{font-size:24px;line-height:1.15;margin:20px 0 8px}
 .mute{color:var(--mute)}.small{font-size:14px}
 /* step rail */
@@ -3994,7 +3998,7 @@ document.addEventListener("click",e=>{
 
 /* ---------- tabs ---------- */
 function show(t){
- document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.t===t));
+ document.querySelectorAll("#tabs button").forEach(b=>{b.setAttribute("aria-current",b.dataset.t===t);if(b.dataset.t===t)b.scrollIntoView({block:"nearest",inline:"nearest"})});
  ["today","badges","deck","tango","media","library","culture","quiz","build","rp","kanji","tutor"].forEach(v=>$("#v-"+v).classList.toggle("hidden",v!==t));
  if(t==="today"&&!["session","listen","grammar","culture"].includes(phase))home();
  if(t==="deck")renderDeck();if(t==="tango")renderTango();if(t==="kanji")renderKanji();if(t==="library")renderLibrary();if(t==="build")renderBuild();if(t==="rp")renderRoleplay();if(t==="culture")renderCulture();if(t==="quiz")renderQuiz();if(t==="media")renderMedia();if(t==="tutor")renderTutor();if(t==="badges")renderBadges();
