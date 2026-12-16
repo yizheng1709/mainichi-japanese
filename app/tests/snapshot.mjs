@@ -15,6 +15,9 @@ const PROGRESS = {
   items: { sumimasen: { ivl: 10, ease: 2.5, reps: 3, lapses: 0, due: 1e13 }, daijoubu: { ivl: 2, ease: 2.5, reps: 1, lapses: 0, due: 0 } },
   log: Object.fromEntries([1, 2, 3, 4, 5, 12].map(n => [day(n), { r: 20, n: 3 }])),
   kanji: { 日: { f: day(5), n: 3, w: ['日本'] }, 本: { f: day(5), n: 2, w: ['日本'] } }, gDone: ['masu'], cDone: ['kuuki'], ach: { 'streak:0': day(2) }, achInit: true,
+  inp: { goal: 15, timer: { start: Date.parse('2026-12-16T09:50:00'), k: 'p', t: 'Teppei #12' },
+    log: { [day(0)]: { a: 10, p: 0, r: 5 }, [day(1)]: { a: 20, p: 15, r: 0 }, [day(2)]: { a: 0, p: 0, r: 30 } },
+    notes: [{ d: day(0), k: 'r', m: 5, t: 'NHK Easy', at: 3 }, { d: day(0), k: 'a', m: 10, t: '', at: 2 }, { d: day(1), k: 'p', m: 15, t: 'Podcast', at: 1 }] },
 };
 const STATES = { fresh: null, placed: { placed: true }, progress: PROGRESS };
 const snap = {}; const errors = [];

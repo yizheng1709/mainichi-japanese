@@ -1,5 +1,7 @@
 /* The original single-file app, being split into modules and React components piece by piece. */
 import { $ } from "./lib/dom";
+import { inpTot, inpAll, inpSummary, ringHTML } from "./media/input";
+import { renderMedia } from "./media/bridge";
 import { ACH, TIERN, defineAchievements, achAll, achRank, achNext, tcol, fmtN, medal } from "./badges/achievements";
 import { renderBadges } from "./badges/bridge";
 import { S, KEY, fillDefaults, notify, save, onSave, statusOf } from "./state/store";
@@ -1933,63 +1935,6 @@ function renderDeck(){
   $("#dl").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>say(ITEM[b.dataset.p].jp))};
  $("#fq").oninput=draw;$("#ft").onchange=draw;$("#fs").onchange=draw;draw();
 }
-function renderMedia(){
- const k=Object.keys(S.items).filter(id=>statusOf(id)==="known").length;
- $("#v-media").innerHTML=`${trackerHTML()}<h2>Where to find it</h2><p>Flashcards build the base; lots of real input you can mostly follow is what makes it stick. ${k<40?"Start with <b>Comprehensible Japanese</b> (beginner videos) and <b>NHK News Web Easy</b>.":"You're ready for <b>Nihongo con Teppei</b> and graded readers too."} When you hear a line you like, look it up and ask your tutor about it.</p><div class="media">${MEDIA.map(m=>`<div class="mcard"><span class="tag">${m[2]}</span><br><a href="${m[1]}" target="_blank" rel="noopener">${esc(m[0])}</a><p>${esc(m[3])}</p></div>`).join("")}</div>`;
- bindTracker();
-}
-
-/* ---------- real-Japanese input tracker: minutes per day by type ---------- */
-const IK={a:["Active listening","var(--ind2)"],p:["Passive listening","var(--warn)"],r:["Reading","var(--ok)"]};
-const inpDay=(d=ymd())=>S.inp.log[d]||{a:0,p:0,r:0};
-const inpTot=(d=ymd())=>{const x=inpDay(d);return (x.a||0)+(x.p||0)+(x.r||0)};
-const inpAll=()=>Object.keys(S.inp.log).reduce((a,d)=>a+inpTot(d),0);
-const fmtH=m=>m<60?m+" min":(m/60).toFixed(m<600?1:0)+" h";
-function inpAdd(k,m,title){m=Math.round(m);if(!(m>0))return;const d=ymd();const x=S.inp.log[d]=S.inp.log[d]||{a:0,p:0,r:0};x[k]=(x[k]||0)+m;S.inp.notes.unshift({d,k,m,t:String(title||"").slice(0,80),at:Date.now()});S.inp.notes=S.inp.notes.slice(0,200);save()}
-function inpStreak(){let n=0;const d=new Date();if(inpTot(ymd(d))<S.inp.goal)d.setDate(d.getDate()-1);while(inpTot(ymd(d))>=S.inp.goal){n++;d.setDate(d.getDate()-1)}return n}
-function inpBest(){const ds=Object.keys(S.inp.log).filter(d=>inpTot(d)>=S.inp.goal).sort();let best=0,run=0,prev=null;for(const d of ds){const t=new Date(d+"T12:00");run=prev&&(t-prev)<1.5*864e5?run+1:1;best=Math.max(best,run);prev=t}return best}
-function inpSummary(){const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return ymd(d)});const wk=days.reduce((a,d)=>a+inpTot(d),0);
- return `goal ${S.inp.goal} min/day; today ${inpTot()} min; last 7 days ${wk} min; total ${fmtH(inpAll())}; streak ${inpStreak()} days. Recent: ${S.inp.notes.filter(n=>n.t).slice(0,5).map(n=>n.t+" ("+IK[n.k][0].toLowerCase()+", "+n.d+")").join("; ")||"no titles logged"}`}
-function ringHTML(){const t=inpTot(),g=S.inp.goal,f=Math.min(1,t/g),r=26,c=2*Math.PI*r,st=inpStreak();
- return `<button class="ring" id="ring" aria-label="Real Japanese today: ${t} of ${g} minutes"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" class="rbg"/><circle cx="32" cy="32" r="${r}" class="rfg ${t>=g?"met":""}" stroke-dasharray="${(c*f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/></svg><span><b>${t} / ${g} min</b> of real Japanese today${S.inp.timer?' · <span class="live">timer running</span>':""}<br><span class="mute small">${t>=g?"Goal met. ":""}Streak ${st} day${st===1?"":"s"} · ${fmtH(inpAll())} total</span></span></button>`}
-let inpK="a",iTick=0;
-function trackerHTML(){
- const tm=S.inp.timer;
- const days=[...Array(30)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-29+i);return ymd(d)});
- const mx=Math.max(S.inp.goal*1.25,...days.map(inpTot));
- const wk=days.slice(-7).reduce((a,d)=>a+inpTot(d),0),all=inpAll(),nx=[600,1500,3000,6000,15000,30000,60000].find(m=>m>all);
- return `<h2>Real Japanese tracker</h2>
- <div class="card trk"><div class="cbody">${ringHTML()}
- <div class="kseg" role="group" aria-label="Type of input">${Object.entries(IK).map(([k,v])=>`<button data-ik="${k}" aria-pressed="${k===(tm?tm.k:inpK)}" ${tm?"disabled":""}>${v[0]}</button>`).join("")}</div>
- <p style="margin:12px 0 0"><label class="small" for="ititle">What is it? <span class="mute">(optional; your tutor can ask you about it)</span></label></p>
- <input type="text" id="ititle" placeholder="e.g. Nihongo con Teppei #120" maxlength="80" value="${esc(tm&&tm.t||"")}">
- <div class="row">${tm?`<button class="red" id="istop">Stop and log · <span id="iel">0:00</span></button><button id="icancel">Discard</button>`:`<button class="pri" id="istart">Start timer</button>`}</div>
- <div class="row"><span class="mute small">Or add time:</span>${[5,15,30].map(m=>`<button data-iadd="${m}">+${m} min</button>`).join("")}<input type="number" id="imin" min="1" max="600" inputmode="numeric" placeholder="min" aria-label="Minutes to add" style="width:88px"><button id="iaddc">Add</button></div>
- <p class="small" id="imsg" aria-live="polite"></p></div></div>
- <div class="istats"><div><b>${inpTot()}</b><span>min today</span></div><div><b>${wk}</b><span>min in the last 7 days</span></div><div><b>${fmtH(all)}</b><span>total${nx?` · next milestone ${nx/60} h`:""}</span></div><div><b>${inpStreak()}</b><span>day streak · best ${inpBest()}</span></div></div>
- <h3>Last 30 days</h3>
- <div class="ichart" role="img" aria-label="Minutes of real Japanese per day, last 30 days">${days.map(d=>{const x=inpDay(d),t=inpTot(d);return `<div class="ic" title="${d}: ${t} min"><div class="icb">${["a","p","r"].map(k=>x[k]?`<i style="height:${(x[k]/mx*100).toFixed(1)}%;background:${IK[k][1]}"></i>`:"").join("")}</div></div>`}).join("")}<div class="igoal" style="bottom:${(S.inp.goal/mx*100).toFixed(1)}%"><span>goal ${S.inp.goal} min</span></div></div>
- <div class="ilegend small">${Object.values(IK).map(v=>`<span><i style="background:${v[1]}"></i>${v[0]}</span>`).join("")}</div>
- ${S.inp.notes.length?`<h3>Recent</h3>${S.inp.notes.slice(0,8).map((n,i)=>`<div class="drow"><span></span><div><div>${esc(n.t||IK[n.k][0])}</div><div class="m">${esc(n.d)} · ${IK[n.k][0]} · ${n.m} min</div></div><button data-idel="${i}" aria-label="Delete this entry"><i class="ic i-x"></i></button></div>`).join("")}`:""}
- <div class="set"><label for="igoal">Daily goal (minutes)</label><select id="igoal">${[10,15,20,30,45,60].map(n=>`<option ${n===S.inp.goal?"selected":""}>${n}</option>`).join("")}</select></div>`;
-}
-function bindTracker(){
- const V=$("#v-media");clearInterval(iTick);
- V.querySelectorAll("[data-ik]").forEach(b=>b.onclick=()=>{inpK=b.dataset.ik;V.querySelectorAll("[data-ik]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
- const title=()=>$("#ititle").value.trim();
- const done=(m,k,extra)=>{renderMedia();$("#imsg").textContent=`Logged ${m} min of ${IK[k][0].toLowerCase()}.`+(inpTot()>=S.inp.goal?" Goal met for today.":"")+(extra||"")};
- if($("#istart"))$("#istart").onclick=()=>{S.inp.timer={start:Date.now(),k:inpK,t:title()};save();renderMedia()};
- if($("#istop")){const tm=S.inp.timer;const upd=()=>{const el=$("#iel");if(!el){clearInterval(iTick);return}const sec=Math.max(0,Math.floor((Date.now()-tm.start)/1000));el.textContent=(sec>=3600?Math.floor(sec/3600)+":"+String(Math.floor(sec/60)%60).padStart(2,"0"):Math.floor(sec/60))+":"+String(sec%60).padStart(2,"0")};upd();iTick=setInterval(upd,1000);
-  $("#istop").onclick=()=>{let m=Math.round((Date.now()-tm.start)/60000);S.inp.timer=null;if(m<1){save();renderMedia();$("#imsg").textContent="Under a minute, so nothing was logged.";return}let cap="";if(m>240){m=240;cap=" The timer was capped at 4 hours; use Add if you did more."}inpAdd(tm.k,m,title()||tm.t);done(m,tm.k,cap)};
-  $("#icancel").onclick=()=>{S.inp.timer=null;save();renderMedia()};
-  $("#ititle").oninput=e=>{tm.t=e.target.value;save()}}
- V.querySelectorAll("[data-iadd]").forEach(b=>b.onclick=()=>{const m=+b.dataset.iadd;inpAdd(inpK,m,title());done(m,inpK)});
- $("#iaddc").onclick=()=>{const m=Math.round(+$("#imin").value);if(!(m>=1&&m<=600)){$("#imsg").textContent="Type a number of minutes from 1 to 600.";return}inpAdd(inpK,m,title());done(m,inpK)};
- V.querySelectorAll("[data-idel]").forEach(b=>b.onclick=()=>{const n=S.inp.notes[+b.dataset.idel];const x=S.inp.log[n.d];if(x)x[n.k]=Math.max(0,(x[n.k]||0)-n.m);S.inp.notes.splice(+b.dataset.idel,1);save();renderMedia()});
- $("#igoal").onchange=e=>{S.inp.goal=+e.target.value;save();renderMedia()};
- $("#ring").onclick=()=>$("#ititle").focus();
-}
-
 /* ---------- kanji tab ---------- */
 let kSort="new",kSel=null,kView=null,kCat="menu",kcSel=null;
 /* kanji by category: Tango lists (+ sign phrases) grouped by where you'd read them */
