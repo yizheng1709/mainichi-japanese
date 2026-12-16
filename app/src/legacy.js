@@ -1,6 +1,7 @@
 /* The original single-file app, being split into modules and React components piece by piece. */
 import { RP } from "./data/roleplays";
 import { $ } from "./lib/dom";
+import { renderDeck } from "./phrases/bridge";
 import { renderLibrary, openLesson } from "./lessons/bridge";
 import { V, VB, vform, COLS, answer, TECAT, GCAT, TEPICK, GPICK, isTeBase, usesTe, vcat, hintFor, wrongs } from "./grammar/verbs";
 import { JINS, J, LVNAME } from "./data/jlpt";
@@ -835,20 +836,6 @@ function renderDialogue(d){
  $("#tr").onclick=()=>{$("#tx").classList.toggle("hidden");logTx()};$("#another").onclick=startListen;
 }
 
-/* ---------- deck ---------- */
-function renderDeck(){
- const V=$("#v-deck");
- V.innerHTML=`<h2>All phrases</h2><div class="obbox" style="margin-bottom:12px"><button type="button" class="obopen" data-ob="coffee"><i class="ic i-blocks"></i>Order builder</button><div class="obwrap"></div></div><p class="mute small">${D.length} phrases chosen for travel and media. Tap <i class="ic i-volume-2"></i> to hear one, tap kanji for readings.</p><div class="filters"><input type="text" id="fq" placeholder="Search English or Japanese"><select id="ft"><option value="">All topics</option><option value="_heard">Things you’ll hear</option>${TAGSORT.map(k=>[k,TAGS[k]]).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select><select id="fs"><option value="">Any status</option><option>new</option><option>learning</option><option>known</option></select></div><div id="dl"></div>`;
- const draw=()=>{const q=$("#fq").value.trim().toLowerCase(),t=$("#ft").value,s=$("#fs").value;
-  const rows=ORDER.map(id=>ITEM[id]).filter(it=>(!t||(t==="_heard"?!!it.who:it.tag===t))&&(!s||statusOf(it.id)===s)&&(!q||(it.en+plain(it.jp)+kana(it.jp)+plain(it.cas)).toLowerCase().includes(q)));
-  $("#dl").innerHTML=rows.length?rows.map(it=>`<div class="drow"><button data-p="${it.id}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j">${ruby(it.jp)}</div><div class="m">${esc(it.en)}${it.cas?" · casual: "+esc(plain(it.cas)):""}${it.tb?" · textbook: "+esc(plain(it.tb)):""}</div>${whoHTML(it)?`<div style="margin-top:4px">${whoHTML(it)}</div>`:""}</div><div class="dst"><span class="st ${statusOf(it.id)}">${statusOf(it.id)}</span><button class="mini" data-k="${it.id}" aria-pressed="${statusOf(it.id)==="known"}">${statusOf(it.id)==="known"?"Known ✓":"I know it"}</button></div></div>`).join(""):'<p class="mute">No phrases match.</p>';
-  $("#dl").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>say(ITEM[b.dataset.p].jp));
-  $("#dl").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{const id=b.dataset.k,cur=S.items[id];
-   if(statusOf(id)==="known"){if(cur&&cur.mk){if(cur.mk.prev)S.items[id]=cur.mk.prev;else delete S.items[id]}else S.items[id]={...cur,ivl:0,due:Date.now(),relearn:true}}
-   else S.items[id]={ivl:7,ease:2.6,reps:Math.max(2,cur?cur.reps:0),lapses:cur?cur.lapses:0,due:Date.now()+7*DAY,mk:{prev:cur||null}};
-   save();draw()})};
- $("#fq").oninput=draw;$("#ft").onchange=draw;$("#fs").onchange=draw;draw();
-}
 /* ---------- progress summary for the tutor (the Tutor & settings tab is React: settings/) ---------- */
 function summary(){
  const ids=Object.keys(S.items).filter(id=>ITEM[id]);
