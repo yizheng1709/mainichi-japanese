@@ -19,7 +19,8 @@
     "test:builders": "node tests/builders.mjs",
     "test:roleplay": "node tests/roleplay.mjs",
     "test:tutor": "node tests/tutor.mjs",
-    "test:lessons": "node tests/lessons.mjs"
+    "test:lessons": "node tests/lessons.mjs",
+    "test:phrases": "node tests/phrases.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
