@@ -37,7 +37,7 @@ Each builder can also feed **random practice cards into reviews**, like orders d
 - **Published artifact:**
   - slug `be098ad3-60f9-4510-81c8-d9885c83a356`
   - URL https://claude.ai/artifact/QU4gmHVaZJ7JRrgsNxME93
-  - last version `1797387559-8d06`
+  - last version `1797387996-4ef8`
   - Read the live version with `get_artifact` first. Republish with `publish_files`, sending only `index.html` unless the stroke files changed.
   - Capabilities: `db`, `sample`, `tts`, `user`.
 - **Tutor Skill:** `/home/user/japanese/skill/japanese-tutor/`, zipped as `japanese-tutor.zip`. It doesn't know about the order builder, the TCG theme, Tango or Lessons yet. Offer to update it.
@@ -102,3 +102,9 @@ Serve the app with `python3 -m http.server 8765` from `app/`, then drive it with
 - `S`, `D` and other data are not globals. To test, seed localStorage and reload, or click `#skip-place`.
 - Check for page errors, and check that `document.documentElement.scrollWidth` is 390 at phone width.
 - Claude grading, Claude voices and db sync only work inside Claude. Say so when you report.
+
+## Badges and icons
+
+- **Icons:** Lucide (ISC licence), embedded as CSS mask variables by `tools/icons.py`. Markup: `<i class="ic i-play"></i>` (takes the text colour). To add one, put its name in `ICONS` in `icons.py` and re-run it (see the script's docstring for fetching `lucide-static` from npm).
+- **Badges tab:** search `index.html` for `/* ---------- achievements`. `ACH` lists each badge: `v()` computes the value from state, `t` the tier thresholds. Tiers earned are recorded in `S.ach` (`id:tier` → date); `S.ax` holds the few extra counters (`ob` sentences built, `owl`/`bird` review hours, `pd` perfect days). Every tier is a point toward the rank (`RANKS`).
+- Unlocks show a toast. On first load, badges already earned are recorded silently (`S.achInit`).
