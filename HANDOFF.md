@@ -37,7 +37,7 @@ Each builder can also feed **random practice cards into reviews**, like orders d
 - **Published artifact:**
   - slug `be098ad3-60f9-4510-81c8-d9885c83a356`
   - URL https://claude.ai/artifact/QU4gmHVaZJ7JRrgsNxME93
-  - last version `1797370049-cf1e`
+  - last version `1797387045-a40f`
   - Read the live version with `get_artifact` first. Republish with `publish_files`, sending only `index.html` unless the stroke files changed.
   - Capabilities: `db`, `sample`, `tts`, `user`.
 - **Tutor Skill:** `/home/user/japanese/skill/japanese-tutor/`, zipped as `japanese-tutor.zip`. It doesn't know about the order builder, the TCG theme, Tango or Lessons yet. Offer to update it.
