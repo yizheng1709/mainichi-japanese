@@ -37,7 +37,7 @@ Each builder can also feed **random practice cards into reviews**, like orders d
 - **Published artifact:**
   - slug `be098ad3-60f9-4510-81c8-d9885c83a356`
   - URL https://claude.ai/artifact/QU4gmHVaZJ7JRrgsNxME93
-  - last version `1797387996-4ef8`
+  - last version `1797436676-ea60`
   - Read the live version with `get_artifact` first. Build with `npm run build` in `app/`, then republish with `publish_files`: `dist/index.html` and the files in `dist/assets/` (data files only if they changed).
   - Capabilities: `db`, `sample`, `tts`, `user`.
 - **Tutor Skill:** `skill/japanese-tutor/`, zipped as `japanese-tutor.zip` (re-zip after edits). Up to date with the 29 phrase themes, the hearsay grammar lesson, the newer culture lessons and kanji writing practice.
