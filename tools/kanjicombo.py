@@ -8,7 +8,7 @@ Sources (pass the folder of the npm package @johnmorrisdotca/jisho, unpacked):
 Writes:
   app/public/kanji/combos.json   {kanji: [[word, reading, english, level], ...]}  (level 5..1 = N5..N1, 0 = off the lists)
   app/public/kanji/COPYING.txt   credits and licences
-and prints the KLV line for app/src/legacy.js (kanji by level), which the script also replaces in place.
+and prints the KLV line for app/src/data/kanjiLevels.js (kanji by level), which the script also replaces in place.
 
 Usage: python3 tools/kanjicombo.py /path/to/jisho/package
 """
@@ -84,7 +84,7 @@ def wlevel(w):
     return 0 if 0 in ls else min(ls)
 
 # kanji to cover: every JLPT kanji + every kanji the app shows
-html = open(os.path.join(ROOT, "app", "src", "legacy.js"), encoding="utf-8").read()
+html = ''.join(open(os.path.join(dp,f),encoding='utf-8').read() for dp,_,fs in os.walk(os.path.join(ROOT, "app", "src")) for f in sorted(fs) if f.endswith(('.js','.jsx')))
 app_k = {c for c in html if isk(c)}
 cover = set(levels) | app_k
 
@@ -117,14 +117,14 @@ The JLPT has published no official kanji lists since 2010; these are one person'
 """)
 
 klv = {n: "".join(sorted((k for k, v in levels.items() if v == n), key=lambda c: src.index(c))) for n in range(5, 0, -1)}
-line = "const KLV=" + json.dumps({str(n): klv[n] for n in klv}, ensure_ascii=False, separators=(",", ":")) + ";"
-p = os.path.join(ROOT, "app", "src", "legacy.js")
+line = "export const KLV=" + json.dumps({str(n): klv[n] for n in klv}, ensure_ascii=False, separators=(",", ":")) + ";"
+p = os.path.join(ROOT, "app", "src", "data", "kanjiLevels.js")
 s = open(p, encoding="utf-8").read()
-if re.search(r"^const KLV=.*;$", s, re.M):
-    s = re.sub(r"^const KLV=.*;$", lambda m: line, s, count=1, flags=re.M)
+if re.search(r"^export const KLV=.*;$", s, re.M):
+    s = re.sub(r"^export const KLV=.*;$", lambda m: line, s, count=1, flags=re.M)
     open(p, "w", encoding="utf-8").write(s)
-    print("KLV updated in app/src/legacy.js")
+    print("KLV updated in app/src/data/kanjiLevels.js")
 else:
-    print("add this line to app/src/legacy.js:\n" + line[:120] + "...")
+    print("add this line to app/src/data/kanjiLevels.js:\n" + line[:120] + "...")
 print("kanji with levels:", len(levels), "| kanji covered:", len(combos), "| words:", len(words))
 print("size:", os.path.getsize(os.path.join(ROOT, "app", "public", "kanji", "combos.json")), "bytes")

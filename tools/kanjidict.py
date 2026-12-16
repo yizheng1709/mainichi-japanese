@@ -10,7 +10,7 @@ SKIP={'Noun.name.csv','Noun.org.csv','Symbol.csv','Others.csv'}
 KJ=re.compile(r'[一-鿿々]')
 kata2hira=lambda s:''.join(chr(ord(c)-0x60) if 'ァ'<=c<='ヶ' else c for c in s)
 # words the app teaches go first (and their conjugated forms)
-s=open(here+'/../app/src/legacy.js',encoding='utf-8').read()
+s=''.join(open(os.path.join(dp,f),encoding='utf-8').read() for dp,_,fs in os.walk(here+'/../app/src') for f in sorted(fs) if f.endswith(('.js','.jsx')))
 app=set();appw=set()
 for k,r in re.findall(r'\{([\u4e00-\u9fff々ぁ-ゖァ-ヶー]+)\|([ぁ-ゖー]+)\}',s):app.add((r,k))
 for w in re.findall(r'\["[a-z]+", "\d", "([^"]+)"',s):  # Tango words

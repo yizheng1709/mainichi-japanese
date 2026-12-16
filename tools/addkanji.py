@@ -9,7 +9,7 @@ have={}
 for f in os.listdir(SD):have[f]=json.load(open(SD+f))
 known=set().union(*[set(v) for v in have.values()])
 if sys.argv[1:]==['--check']:
-    s=open(here+'/../app/src/legacy.js').read();print(''.join(sorted(set(re.findall(r'[一-鿿]',s))-known)));sys.exit()
+    s=''.join(open(os.path.join(dp,f),encoding='utf-8').read() for dp,_,fs in os.walk(here+'/../app/src') for f in sorted(fs) if f.endswith(('.js','.jsx')));print(''.join(sorted(set(re.findall(r'[一-鿿]',s))-known)));sys.exit()
 for ch in ''.join(sys.argv[1:]):
     if ch in known:continue
     u='https://raw.githubusercontent.com/KanjiVG/kanjivg/master/kanji/%05x.svg'%ord(ch)
