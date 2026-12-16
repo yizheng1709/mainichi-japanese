@@ -30,7 +30,13 @@ for (const [sname, seed] of Object.entries(STATES)) {
   page.on('pageerror', e => errors.push(`${sname}: ${e.message}`));
   await page.goto(url); await page.waitForTimeout(800);
   const grab = () => page.evaluate(() => {
-    const m = document.querySelector('main');
+    // a standard form, so equal markup compares equal: attributes sorted, styles as the browser writes them
+    const m = document.querySelector('main').cloneNode(true);
+    for (const el of m.querySelectorAll('*')) {
+      const attrs = [...el.attributes].map(x => [x.name, x.name === 'style' ? el.style.cssText : x.value]).sort();
+      for (const [n] of attrs) el.removeAttribute(n);
+      for (const [n, v] of attrs) if (n !== 'style' || v) el.setAttribute(n, v);
+    }
     return m.innerHTML.replace(/style="[^"]*transition[^"]*"/g, '').replace(/<p class="kmsg[^>]*>.*?<\/p>/g, '');
   });
   for (const t of TABS) {
