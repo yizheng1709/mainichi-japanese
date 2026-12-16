@@ -5,4 +5,5 @@ export const H = {
   seenK: () => {},       // log the kanji in some text for the Kanji tab
   cultureRead: () => {}, // after a culture lesson is answered: daily plan + lesson log
   cultureOpened: () => {}, // a lesson opened in the Culture tab (the old code then resets Today's screen state)
+  registerRP: () => {},  // make a saved word (not from Tango or a phrase) reviewable
 };

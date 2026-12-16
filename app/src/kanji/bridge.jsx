@@ -1,31 +1,20 @@
-/* Lets the legacy code use the React kanji components until the screens around them move to React too. */
-import { createRef } from 'react';
+/* Lets the legacy code use the React kanji parts until the screens around them move to React too. */
+import { $ } from '../lib/dom';
 import { mount, unmount } from '../react/islands';
 import { KanjiWriter } from './KanjiWriter';
-import { TracePad } from './TracePad';
+import { KanjiTab } from './KanjiTab';
+import { WritingPractice } from './WritingPractice';
 
 /* the stroke viewer (Animate / Numbered / Trace) for one kanji, inside box */
 export function writer(ch, box) { mount(box, <KanjiWriter key={ch} ch={ch} />); }
 export const closeWriter = unmount;
 
-/* a tracing pad in place of svg, for writing practice. o: {guide, msg (element), onDone(misses, hints)}.
-   Returns {hint(), showGuide()}. */
-export function kTracer(svg, paths, o) {
-  const host = document.createElement('div');
-  svg.replaceWith(host);
-  const pad = createRef();
-  let miss = 0, hints = 0;
-  const n = paths.length, say = t => { o.msg.textContent = t; };
-  const onStroke = r => {
-    if (r.ok) { if (r.next < n) say(`Good. Stroke ${r.next + 1} of ${n}.`); return; }
-    miss++;
-    say(r.reversed ? 'Right stroke, wrong direction. Strokes run top to bottom and left to right.' : `That isn’t stroke ${r.index + 1}. The red dot shows where it starts.`);
-  };
-  const draw = guide => mount(host, <TracePad ref={pad} paths={paths} guide={guide} onStroke={onStroke} onDone={() => o.onDone(miss, hints)} />);
-  draw(o.guide);
-  say(o.guide ? `Trace stroke 1 of ${n}.` : `Write it from memory: stroke 1 of ${n}.`);
-  return {
-    hint() { if (pad.current && pad.current.hint()) hints++; },
-    showGuide() { draw(true); },
-  };
+let n = 0;
+/* the Kanji tab: opening it shows the views (a quiz or practice in progress is left), choices are kept */
+export function renderKanji() { mount($('#v-kanji'), <KanjiTab key={++n} />); }
+
+/* writing practice inside a screen the legacy code draws (Tango). o: {V: container, cue, direct} */
+export function kWrite(ks, name, by, back, o) {
+  o.V.innerHTML = '<div class="kw-host"></div>';
+  mount(o.V.firstChild, <WritingPractice key={++n} ks={ks} name={name} by={by} cue={o.cue} direct={o.direct} onBack={back} onAgain={() => kWrite(ks, name, by, back, o)} />);
 }

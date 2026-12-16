@@ -1,24 +1,22 @@
 /* The original single-file app, being split into modules and React components piece by piece. */
-import { C } from "./data/culture";
 import { $ } from "./lib/dom";
-import { POS, posHTML, wRuby, wbHTML, lexOf } from "./lib/wordTypes";
-import { KCATS, KJW, KLVL, lvName, wLv, kcmbLoad, kApp, kwId, kcData } from "./kanji/levels";
+import { C } from "./data/culture";
+import { posHTML, wbHTML } from "./lib/wordTypes";
+import { KCATS, KJW, kApp, kwId } from "./kanji/levels";
 import { H } from "./react/legacyHooks";
 import { renderCulture, showCultureLesson } from "./culture/bridge";
 import { inpTot, inpAll, inpSummary, ringHTML } from "./media/input";
 import { renderMedia } from "./media/bridge";
-import { ACH, TIERN, defineAchievements, achAll, achRank, achNext, tcol, fmtN, medal } from "./badges/achievements";
+import { TIERN, defineAchievements, achAll, achRank, achNext, tcol, fmtN, medal } from "./badges/achievements";
 import { renderBadges } from "./badges/bridge";
 import { S, KEY, fillDefaults, notify, save, onSave, statusOf, VID, vAdd } from "./state/store";
-import { strokes, RMO } from "./kanji/strokes";
-import { writer, closeWriter, kTracer } from "./kanji/bridge";
+import { writer, closeWriter, renderKanji, kWrite } from "./kanji/bridge";
 import { esc, DAY, ymd, endToday, shuffle } from "./lib/util";
-import { RB, ruby, kana, plain, toHira, norm, RK, romaToKana } from "./lib/japanese";
+import { RB, ruby, kana, plain, norm, romaToKana } from "./lib/japanese";
 import { KLV } from "./data/kanjiLevels";
 import { SPK } from "./data/speech";
-import { WB, LEX } from "./data/words";
 import { VGROUPS, VOC } from "./data/vocab";
-import { D, TAGS, WHO, WHOID, TB, TAGSORT, ORDER, STATIC_DIALOGUES, MEDIA } from "./data/phrases";
+import { D, TAGS, WHO, WHOID, TB, TAGSORT, ORDER, STATIC_DIALOGUES } from "./data/phrases";
 {
 /* ---------- content: [id, tag, level, japanese, english, casual, note] ; {漢字|かな} marks readings ---------- */
 const ITEM=Object.fromEntries(D.map(d=>{const m=d[4].match(/\s*\(([^)]+)\)\s*$/),w=m&&WHO[m[1]]||WHOID[d[0]]||"";return[d[0],{id:d[0],tag:d[1],lvl:d[2],jp:d[3],en:m&&WHO[m[1]]?d[4].slice(0,m.index):d[4],cas:d[5],note:d[6],who:w,tb:TB[d[0]]||""}]}));
@@ -1821,198 +1819,6 @@ function renderDeck(){
   $("#dl").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>say(ITEM[b.dataset.p].jp))};
  $("#fq").oninput=draw;$("#ft").onchange=draw;$("#fs").onchange=draw;draw();
 }
-/* ---------- kanji tab ---------- */
-let kSort="new",kSel=null,kView=null,kCat="menu",kcSel=null;
-let kLv="all";
-/* with a level picked, words of that level or easier */
-const lvWordOk=l=>kLv==="all"||(l&&l>=kLv);
-const lvKanjiOk=c=>kLv==="all"||KLVL[c]===kLv;
-function lvChips(counts,noAll){return `<div class="obtabs" role="group" aria-label="JLPT level" style="margin:6px 0 10px">${(noAll?[]:["all"]).concat([5,4,3,2,1]).map(l=>`<button type="button" class="obc${kLv===l?" on":""}" data-klv="${l}" aria-pressed="${kLv===l}">${l==="all"?"All":"N"+l}${counts?` <small>${counts[l]||0}</small>`:""}</button>`).join("")}</div>`}
-function bindLv(V){V.querySelectorAll("[data-klv]").forEach(b=>b.onclick=()=>{const v=b.dataset.klv;kLv=v==="all"?"all":+v;kcSel=null;kSel=null;renderKanji()})}
-/* "More words with X": app words first, then common compounds; level-filtered; + adds to reviews */
-function kCombos(ch,have){
- const box=$("#kcmb");if(!box)return;
- box.innerHTML='<p class="mute small">Loading common words…</p>';
- kcmbLoad().then(C=>{
-  if(!document.body.contains(box))return;
-  const H=new Set(have),list=[];
-  kApp(ch).forEach(w=>{const p=plain(w.jp);if(!H.has(p)){H.add(p);list.push({...w,lv:wLv(w),app:1})}});
-  ((C||{})[ch]||[]).forEach(x=>{if(!H.has(x[0])){H.add(x[0]);list.push({jp:`{${x[0]}|${x[1]}}`,en:x[2],lv:x[3]})}});
-  const shown=list.filter(w=>lvWordOk(w.lv)).slice(0,24);
-  box.innerHTML=`<h3>More words with ${esc(ch)}</h3>${!C?'<p class="mute small">Couldn’t load the dictionary. Check your connection and open the kanji again.</p>':""}${shown.length?shown.map((w,i)=>{const id=kwId(w),inR=!!S.items[id];return `<div class="drow"><button data-kws="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j">${ruby(w.jp)}</div><div class="small mute">${esc(w.en)} · <span class="tag" style="margin:0">${lvName(w.lv)}</span>${w.app?" · in the app":""}</div></div><button type="button" data-kwa="${i}" style="min-width:max-content"${inR?" disabled":""} aria-label="Add ${esc(plain(w.jp))} to reviews">${inR?"✓":"+ Add"}</button></div>`}).join("")+'<p class="small mute">Tap a word for its reading. <b>+ Add</b> puts it in your reviews.</p>':`<p class="mute small">${list.length?"No words at "+(kLv==="all"?"this level":"N"+kLv+" or easier")+". Pick All to see them.":"No common compounds found."}</p>`}`;
-  box.querySelectorAll("[data-kws]").forEach(b=>b.onclick=()=>say(shown[+b.dataset.kws].jp));
-  box.querySelectorAll("[data-kwa]").forEach(b=>b.onclick=()=>{const w=shown[+b.dataset.kwa],id=kwId(w);if(id.startsWith("r:")&&!w.v){S.rpw[id]={jp:w.jp,en:w.en,src:"kanji"};registerRP(id)}vAdd(id);seenK(w.jp);save();b.disabled=true;b.textContent="✓"});
- });
-}
-function renderKanjiCats(V,tabs){
- const d0=kcData(kCat),cnt={all:d0.ks.length};d0.ks.forEach(k=>{const l=KLVL[k];if(l)cnt[l]=(cnt[l]||0)+1});
- const d={ks:d0.ks.filter(lvKanjiOk),by:d0.by},seenN=d.ks.filter(k=>S.kanji[k]).length;
- V.innerHTML=tabs+`<p class="mute small">Learn kanji where you'll read them. Most-used first in each group. Tap one for stroke order and the words it's in. ✓ = already seen in the app.</p><div class="obtabs" style="margin:10px 0">${KCATS.map(c=>`<button type="button" class="obc${c[0]===kCat?" on":""}" data-kc="${c[0]}" aria-pressed="${c[0]===kCat}">${esc(c[1])}</button>`).join("")}</div>
- ${lvChips(cnt)}<h2 style="margin-top:6px">${esc(KCATS.find(c=>c[0]===kCat)[1])}: ${d.ks.length} kanji${kLv==="all"?"":" at N"+kLv}</h2><div class="row" style="margin:0 0 10px;align-items:center"><button class="pri" id="kquiz">Quiz (10)</button><button id="kwrite"><i class="ic i-pencil"></i>Practice writing</button><span class="small mute">${seenN} of ${d.ks.length} seen${S.kq[kCat]?` · Quiz best ${S.kq[kCat].best}/${S.kq[kCat].of} · last ${S.kq[kCat].last}/${S.kq[kCat].of}`:""}</span></div><div id="kdet"></div>
- <div class="kgrid">${d.ks.map(c=>`<button data-kk="${esc(c)}" aria-pressed="${c===kcSel}" aria-label="${esc(c)}, ${lvName(KLVL[c]||0)}, in ${d.by[c].length} words${S.kanji[c]?", seen":""}">${esc(c)}<small>${S.kanji[c]?"✓ ":""}${lvName(KLVL[c]||0)} · ${d.by[c].length}</small></button>`).join("")}</div>${d.ks.length?"":'<p class="mute">No kanji at this level in this group. Pick another level or All.</p>'}`;
- bindLv(V);
- $("#kquiz").onclick=()=>kQuiz(kCat);$("#kquiz").disabled=!d0.ks.length;$("#kwrite").disabled=!d.ks.length;$("#kwrite").onclick=()=>{const c=kCat;kWrite(d.ks,KCATS.find(x=>x[0]===c)[1]+(kLv==="all"?"":" · N"+kLv),d.by,()=>{kView="cat";kCat=c;renderKanji()})};
- V.querySelectorAll("[data-kc]").forEach(b=>b.onclick=()=>{kCat=b.dataset.kc;kcSel=null;renderKanji()});
- V.querySelectorAll("[data-kk]").forEach(b=>b.onclick=()=>{kcSel=b.dataset.kk;renderKanji();$("#kdet").scrollIntoView({block:"nearest"})});
- if(kcSel&&d.by[kcSel]){const ws=d.by[kcSel];
-  const wsF=ws.filter(w=>lvWordOk(wLv(w)));
-  $("#kdet").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ctop read"><span style="font-size:22px">${esc(kcSel)}</span><span>${lvName(KLVL[kcSel]||0)} · ${ws.length} word${ws.length>1?"s":""} in this group</span></div><div class="cbody"><div class="kwrap" id="kwt"><div class="kwbox"></div></div><h3>Words with ${esc(kcSel)}</h3>${wsF.map((w,i)=>`<div class="drow"><button data-kcs="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j">${ruby(w.jp)}</div><div class="small mute">${esc(w.en)} · <span class="tag" style="margin:0">${lvName(wLv(w))}</span></div></div></div>`).join("")||`<p class="mute small">None at N${kLv} or easier in this group.</p>`}<div id="kcmb"></div></div></div>`;
-  writer(kcSel,$("#kwt .kwbox"));
-  $("#kdet").querySelectorAll("[data-kcs]").forEach(b=>b.onclick=()=>say(wsF[+b.dataset.kcs].jp));
-  seenK(...wsF.map(w=>w.jp));kCombos(kcSel,ws.map(w=>plain(w.jp)));
- }
-}
-/* kanji category quiz: 10 questions, mixing reading, meaning and "which kanji is missing" */
-function kQuiz(cat){
- const V=$("#v-kanji"),d=kcData(cat),name=KCATS.find(c=>c[0]===cat)[1];
- const pool=[];const seenW=new Set();d.ks.forEach(k=>d.by[k].forEach(w=>{if(!seenW.has(w.jp)){seenW.add(w.jp);pool.push(w)}}));
- const qs=shuffle(pool.slice()).slice(0,10);let i=0,score=0;const missed=[];
- const pick=(arr,n,not)=>shuffle(arr.filter(x=>!not(x))).filter((x,j,a)=>a.indexOf(x)===j).slice(0,n);
- const back=()=>{kView="cat";kCat=cat;renderKanji()};
- const ask=()=>{
-  if(i>=qs.length)return end();
-  const w=qs[i],P=plain(w.jp),ks=[...P].filter(c=>KJW.test(c)&&c!=="々"),t=["read","mean","fill"][Math.floor(Math.random()*3)];
-  let label,prompt,choices;
-  if(t==="read"){label="How do you read it?";prompt=`<div class="jp huge" lang="ja">${esc(P)}</div>`;
-   const R=kana(w.jp),near=pool.map(x=>kana(x.jp)).filter(r=>Math.abs(r.length-R.length)<=2),others=pick(near.length>=4?near:pool.map(x=>kana(x.jp)),3,r=>r===R);choices=shuffle([[true,kana(w.jp)],...others.map(r=>[false,r])])}
-  else if(t==="mean"){label="What does it mean?";prompt=`<div class="jp huge" lang="ja">${esc(P)}</div>`;
-   const others=pick(pool.map(x=>x.en),3,e=>e===w.en);choices=shuffle([[true,w.en],...others.map(e=>[false,e])])}
-  else{label="Which kanji is missing?";const k=ks[Math.floor(Math.random()*ks.length)];
-   prompt=`<div class="jp huge" lang="ja">${esc(P.replace(k,"＿"))}</div><p class="mute">${esc(kana(w.jp))} · ${esc(w.en)}</p>`;
-   const others=pick(d.ks,3,c=>c===k||P.includes(c));choices=shuffle([[true,k],...others.map(c=>[false,c])])}
-  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="kback"><i class="ic i-arrow-left"></i>${esc(name)}</button></div><div class="bar" aria-hidden="true"><i style="width:${Math.round(i/qs.length*100)}%"></i></div><div class="card"><div class="ctop place"><span>${esc(name)} kanji · ${label}</span><span>${i+1} / ${qs.length}</span></div><div class="cbody">${prompt}<div class="opts">${choices.map((c,j)=>`<button data-c="${j}"${t==="fill"?' style="font-size:26px"':""}>${esc(c[1])}</button>`).join("")}</div><div id="rev"></div></div></div>`;
-  $("#kback").onclick=back;
-  V.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const box=b.parentElement;if(box.dataset.done)return;box.dataset.done=1;const ok=choices[+b.dataset.c][0];
-   box.querySelectorAll("button").forEach(x=>{if(choices[+x.dataset.c][0])x.classList.add("right")});if(!ok){b.classList.add("bad");missed.push(w)}else score++;
-   $("#rev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not yet"}</b><span lang="ja">${esc(P)}</span> (${esc(kana(w.jp))}) = ${esc(w.en)}${!ok&&w.v?"<br>Added to your reviews until you get it right.":""}</div><div class="row"><button class="pri" id="knx">${i+1<qs.length?"Next":"See score"}</button><button id="krp"><i class="ic i-volume-2"></i>Play</button></div>`;
-   seenK(w.jp);say(w.jp);$("#krp").onclick=()=>say(w.jp);$("#knx").onclick=()=>{i++;ask()};$("#knx").focus()});
- };
- const end=()=>{
-  const prev=S.kq[cat];S.kq[cat]={best:Math.max(score,prev?prev.best:0),last:score,of:qs.length,date:ymd()};
-  missed.forEach(w=>{if(!w.v)return;const id=VID(w.v);if(S.items[id]){S.items[id].due=Date.now();S.items[id].relearn=true}else{vAdd(id);S.items[id].relearn=true}delete S.vKnown[id]});
-  save();
-  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="kback"><i class="ic i-arrow-left"></i>${esc(name)}</button></div><div class="card"><div class="ctop place"><span>${esc(name)} kanji quiz</span><span>${ymd()}</span></div><div class="cbody"><p class="jp">${score} / ${qs.length}</p><p class="mute">Best ${S.kq[cat].best}/${qs.length}</p>${missed.length?`<p><b>Missed:</b></p>${missed.map(w=>`<div lang="ja" style="margin:4px 0">${ruby(w.jp)} <span class="mute">${esc(w.en)}</span></div>`).join("")}<p class="small mute">Words from Tango are now in your reviews until you get them right.</p>`:"<p>Perfect.</p>"}<div class="row"><button class="pri" id="kagain">Another quiz</button><button id="kdone">Done</button></div></div></div>`;
-  $("#kback").onclick=back;$("#kdone").onclick=back;$("#kagain").onclick=()=>kQuiz(cat);
- };
- ask();
-}
-/* ---------- kanji writing practice: watch → trace → from memory ---------- */
-/* on a short screen, scroll so the pad and its buttons are both in view, without hiding the pad's top under the tabs */
-function kFit(V){requestAnimationFrame(()=>{const svg=V.querySelector(".ksvg"),act=V.querySelector(".kact"),nav=$("#tabs"),h=nav&&getComputedStyle(nav).position!=="static"?nav.getBoundingClientRect().bottom:0,s=svg.getBoundingClientRect(),a=act.getBoundingClientRect(),over=a.bottom+8-innerHeight;if(over>0)window.scrollBy(0,Math.min(over,s.top-h-8))})}
-/* a word to cue the kanji in the memory step: group words, then app words, then common compounds */
-async function kCue(ch,words){
- const ok=w=>plain(w.jp).length>1&&plain(w.jp).length<=6;
- let ws=(words||[]).concat(kApp(ch)).filter(ok);
- if(!ws.length){const C=await kcmbLoad();ws=((C||{})[ch]||[]).map(x=>({jp:`{${x[0]}|${x[1]}}`,en:x[2]})).filter(ok)}
- return ws.length?ws.sort((a,b)=>plain(a.jp).length-plain(b.jp).length).slice(0,4)[Math.floor(Math.random()*Math.min(4,ws.length))]:null;
-}
-/* ks: kanji to draw from, name: group label, by: {kanji:[words]} or null, back: return to the tab */
-/* one shared switch: tracing (watch + trace before writing from memory) is off unless turned on */
-const kwTraceBtn=()=>`<button type="button" class="kwtog" aria-pressed="${!!S.kwTrace}">Tracing: ${S.kwTrace?"On":"Off"}</button>`;
-/* o: {V: container, cue: {jp,en} word to cue every kanji, direct: skip the "how many" screen} */
-function kWrite(ks,name,by,back,o={}){
- const V=o.V||$("#v-kanji");
- const top=(right,body)=>{V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="kback"><i class="ic i-arrow-left"></i>${esc(name)}</button></div>${body.bar||""}<div class="card"><div class="ctop read"><span>Writing practice · ${esc(name)}</span><span>${right}</span></div><div class="cbody">${body.html}</div></div>`;$("#kback").onclick=back;const nav=$("#tabs"),h=nav?nav.getBoundingClientRect().height:0;window.scrollTo(0,Math.max(0,V.getBoundingClientRect().top+scrollY-h-8))};
- const st=c=>S.kwp[c];
- /* never practiced first, then the ones you missed, then the oldest */
- const order=()=>shuffle(ks.slice()).sort((a,b)=>{const x=st(a),y=st(b);if(!x!==!y)return x?1:-1;if(!x)return 0;if(!x.ok!==!y.ok)return x.ok?1:-1;return x.d.localeCompare(y.d)});
- const doneN=ks.filter(st).length;
- if(o.direct){run(ks);return}
- top(`${ks.length} kanji`,{html:`<p class="prompt">Practice writing</p><p class="mute">${S.kwTrace?"For each kanji: <b>1</b> watch the strokes, <b>2</b> trace over the guide, <b>3</b> write it from memory with a word as the cue.":"Write each kanji from memory, with a word as the cue. Turn tracing on to watch and trace it first."} Kanji you haven’t practiced come first, then ones you missed.</p><div class="row" style="margin:0 0 6px">${kwTraceBtn()}</div><p class="small mute">${doneN} of ${ks.length} practiced in this group.</p><h3>How many?</h3><div class="row">${[5,10,20].map(n=>`<button class="${n===5?"pri":""}" data-kwn="${n}"${n>ks.length&&n!==5?" disabled":""}>${Math.min(n,ks.length)} kanji</button>`).join("")}</div>`});
- V.querySelectorAll("[data-kwn]").forEach(b=>b.onclick=()=>run(order().slice(0,+b.dataset.kwn)));
- V.querySelector(".kwtog").onclick=()=>{S.kwTrace=!S.kwTrace;save();kWrite(ks,name,by,back,o)};
- function run(list){
-  let i=0;const res=[];
-  const one=async()=>{
-   if(i>=list.length)return end();
-   const ch=list[i],d=await strokes(ch);
-   if(!d){res.push({ch,skip:1});i++;return one()}
-   const P=d[0],cue=o.cue||await kCue(ch,by&&by[ch]);
-   const steps=s=>`<div class="row" style="justify-content:center;align-items:center;margin:0">${S.kwTrace?`<ol class="kstep" aria-label="Step ${s+1} of 3">${["Watch","Trace","From memory"].map((t,j)=>`<li class="${j===s?"on":j<s?"done":""}">${j<s?"✓":j+1} ${t}</li>`).join("")}</ol>`:'<ol class="kstep"><li class="on">From memory</li></ol>'}${kwTraceBtn()}</div>`;
-   const bar=`<div class="bar" aria-hidden="true"><i style="width:${Math.round(i/list.length*100)}%"></i></div>`;
-   const shell=(s,head)=>{top(`${i+1} / ${list.length}`,{bar,html:steps(s)+head+'<svg class="ksvg" viewBox="0 0 109 109" role="img"></svg><p class="kmsg small" aria-live="polite"></p><div class="row kact" style="justify-content:center"></div>'});V.querySelector(".kwtog").onclick=()=>{S.kwTrace=!S.kwTrace;save();start()};const sv=V.querySelector(".ksvg"),ac=V.querySelector(".kact");kFit(V);return[sv,V.querySelector(".kmsg"),ac]};
-   const cueHTML=hide=>cue?`<p class="jp" lang="ja" style="text-align:center;margin:10px 0 0">${hide?esc(plain(cue.jp).split(ch).join("＿")):esc(plain(cue.jp))}</p><p class="mute small" style="text-align:center">${esc(kana(cue.jp))} · ${esc(cue.en)}</p>`:"";
-   /* 1 watch */
-   const watch=()=>{
-    const [svg,msg,act]=shell(0,`<p class="jp huge" lang="ja" style="text-align:center;margin:8px 0 0">${esc(ch)}</p>${cueHTML(false)}`);
-    svg.innerHTML=P.map(p=>`<path d="${p}" class="kg2"/>`).join("")+P.map(p=>`<path d="${p}" class="ks"/>`).join("");
-    const ps=[...svg.querySelectorAll(".ks")];let t=0;
-    act.innerHTML='<button id="kwr">Replay</button><button class="pri" id="kwn">Next: trace</button>';
-    const anim=()=>{clearTimeout(t);ps.forEach(p=>{const L=p.getTotalLength();p.style.transition="none";p.style.strokeDasharray=L;p.style.strokeDashoffset=RMO?0:L});
-     if(RMO){msg.textContent=`${P.length} strokes. Animation is off (reduced motion).`;return}
-     let k=0;const step=()=>{if(k>=ps.length){msg.textContent=`${P.length} stroke${P.length>1?"s":""}. Ready to trace?`;return}const p=ps[k],L=p.getTotalLength(),dur=Math.max(300,L*12);p.getBoundingClientRect();p.style.transition=`stroke-dashoffset ${dur}ms linear`;p.style.strokeDashoffset=0;msg.textContent=`Stroke ${k+1} of ${ps.length}`;k++;t=setTimeout(step,dur+200)};t=setTimeout(step,300)};
-    $("#kwr").onclick=anim;$("#kwn").onclick=()=>{clearTimeout(t);trace()};anim();if(cue)say(cue.jp);
-   };
-   /* 2 trace */
-   const trace=()=>{
-    const [svg,msg,act]=shell(1,`<p class="mute" style="text-align:center;margin:8px 0 0">Trace <b lang="ja">${esc(ch)}</b> over the gray guide.</p>`);
-    act.innerHTML='<button id="kwh">Show next stroke</button><button id="kww">Watch again</button>';
-    const T=kTracer(svg,P,{guide:true,msg,onDone:m=>{msg.textContent=m?`Traced, with ${m} retr${m>1?"ies":"y"}. Now from memory.`:"Traced perfectly. Now from memory.";act.innerHTML='<button id="kwt">Trace again</button><button class="pri" id="kwm">Next: from memory</button>';$("#kwt").onclick=trace;$("#kwm").onclick=mem;$("#kwm").focus()}});
-    $("#kwh").onclick=()=>T.hint();$("#kww").onclick=watch;
-   };
-   /* 3 from memory */
-   const mem=()=>{
-    const [svg,msg,act]=shell(2,cue?`<p class="mute" style="text-align:center;margin:8px 0 0">Write the missing kanji.</p>${cueHTML(true)}`:`<p class="mute" style="text-align:center;margin:8px 0 0">${S.kwTrace?"Write the kanji you just traced":`Write <b lang="ja">${esc(ch)}</b>`} (${P.length} strokes).</p>`);
-    act.innerHTML='<button id="kwh">Hint: next stroke</button>';
-    const T=kTracer(svg,P,{guide:false,msg,onDone:(m,h)=>{
-     const ok=!m&&!h;res.push({ch,ok,m,h,cue});
-     const p=S.kwp[ch]||{n:0,good:0};S.kwp[ch]={n:p.n+1,good:p.good+(ok?1:0),ok,d:ymd()};seenK(ch);save();
-     T.showGuide();
-     msg.innerHTML=ok?"<b>Perfect from memory.</b>":`<b>Done</b> with ${m} mistake${m===1?"":"s"} and ${h} hint${h===1?"":"s"}. It’ll come first next time.`;
-     act.innerHTML=`<button id="kwa">Try again</button><button class="pri" id="kwx">${i+1<list.length?"Next kanji":"See results"}</button>`;
-     $("#kwa").onclick=()=>{res.pop();mem()};$("#kwx").onclick=()=>{i++;one()};$("#kwx").focus();if(cue)say(cue.jp);
-    }});
-    $("#kwh").onclick=()=>T.hint();
-   };
-   const start=()=>S.kwTrace?watch():mem();
-   start();
-  };
-  const end=()=>{
-   const r=res.filter(x=>!x.skip),good=r.filter(x=>x.ok).length,miss=r.filter(x=>!x.ok).map(x=>x.ch);
-   top(`${good} / ${r.length} perfect`,{html:`<p class="prompt">${good} of ${r.length} written perfectly from memory</p>${r.map(x=>`<div class="drow"><span lang="ja" style="font-size:28px">${esc(x.ch)}</span><div><div class="j">${x.ok?"✓ Perfect":`${x.m} mistake${x.m===1?"":"s"} · ${x.h} hint${x.h===1?"":"s"}`}</div>${x.cue?`<div class="m" lang="ja">${ruby(x.cue.jp)} <span class="mute">${esc(x.cue.en)}</span></div>`:""}</div><span></span></div>`).join("")}${res.some(x=>x.skip)?'<p class="small mute">Some kanji were skipped because their stroke data couldn’t load.</p>':""}
-   <div class="row">${miss.length?`<button class="pri" id="kwre">Redo the ${miss.length} missed</button>`:""}<button class="${miss.length?"":"pri"}" id="kwag">${o.direct?"Practice again":"New session"}</button><button id="kwd">Done</button></div>`});
-   if(miss.length)$("#kwre").onclick=()=>run(miss);
-   $("#kwag").onclick=()=>kWrite(ks,name,by,back,o);$("#kwd").onclick=back;
-  };
-  one();
- }
-}
-function renderKanji(){
- const V=$("#v-kanji");let ks=Object.keys(S.kanji);
- if(kView===null)kView=ks.length?"seen":"cat";
- const tabs=`<div class="row" role="group" aria-label="Kanji view" style="margin:0 0 6px"><button type="button" class="obc${kView==="seen"?" on":""}" data-kv="seen" aria-pressed="${kView==="seen"}">Seen (${ks.length})</button><button type="button" class="obc${kView==="cat"?" on":""}" data-kv="cat" aria-pressed="${kView==="cat"}">By category</button><button type="button" class="obc${kView==="jlpt"?" on":""}" data-kv="jlpt" aria-pressed="${kView==="jlpt"}">By JLPT level</button></div>`;
- const bindTabs=()=>V.querySelectorAll("[data-kv]").forEach(b=>b.onclick=()=>{kView=b.dataset.kv;renderKanji()});
- if(kView==="cat"){renderKanjiCats(V,tabs);bindTabs();return}
- if(kView==="jlpt"){renderKanjiLv(V,tabs);bindTabs();return}
- if(!ks.length){V.innerHTML=tabs+'<h2>Kanji you’ve seen</h2><p class="mute">Every kanji the app shows you in lessons, reviews, the placement test and dialogues collects here. None yet. Start a session, or learn by category.</p>';bindTabs();return}
- const kAll=ks.length,cnt={all:kAll};ks.forEach(k=>{const l=KLVL[k];if(l)cnt[l]=(cnt[l]||0)+1});
- ks=ks.filter(lvKanjiOk);
- ks.sort(kSort==="most"?(a,b)=>S.kanji[b].n-S.kanji[a].n:kSort==="old"?(a,b)=>S.kanji[a].f.localeCompare(S.kanji[b].f):(a,b)=>S.kanji[b].f.localeCompare(S.kanji[a].f));
- V.innerHTML=tabs+lvChips(cnt)+`<h2>Kanji you’ve seen: ${ks.length}${kLv==="all"?"":" at N"+kLv}</h2><p class="mute small">Everything shown in lessons, reviews, the placement test and dialogues (not the Phrases list). Tap one to see the words it appeared in.</p>
- <div class="filters"><button class="pri" id="kwrite"><i class="ic i-pencil"></i>Practice writing</button><select id="ksort" aria-label="Sort kanji"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="most">Most seen</option></select></div>
- <div id="kdet"></div><div class="kgrid">${ks.map(c=>`<button data-k="${esc(c)}" aria-pressed="${c===kSel}" aria-label="${esc(c)}, seen ${S.kanji[c].n} times">${esc(c)}<small>${lvName(KLVL[c]||0)} · ×${S.kanji[c].n}</small></button>`).join("")}</div>${ks.length?"":`<p class="mute">None seen at N${kLv} yet. Try By JLPT level to learn them.</p>`}`;
- bindTabs();bindLv(V);$("#kwrite").disabled=!ks.length;$("#kwrite").onclick=()=>kWrite(ks,"Seen kanji"+(kLv==="all"?"":" · N"+kLv),null,()=>{kView="seen";renderKanji()});$("#ksort").value=kSort;$("#ksort").onchange=e=>{kSort=e.target.value;renderKanji()};
- V.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{kSel=b.dataset.k;renderKanji();$("#kdet").scrollIntoView({block:"nearest"})});
- if(kSel&&S.kanji[kSel]){const e=S.kanji[kSel];
-  $("#kdet").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ctop read"><span style="font-size:22px">${esc(kSel)}</span><span>first seen ${esc(e.f)} · seen ×${e.n}</span></div><div class="cbody"><div class="kwrap" id="kwt"><div class="kwbox"></div></div><h3>Words it appeared in</h3>${e.w.length?e.w.map(w=>{const x=S.kw[w]||{};return `<div class="drow"><button data-say="${esc(x.r||w)}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j"><ruby class="on">${esc(w)}<rt>${esc(x.r||"")}</rt></ruby></div>${(()=>{const L=lexOf(w);return L?`<div class="wbw">${L[0]!==w?`<span class="as">in ${esc(L[0])}</span> `:""}${posHTML(L[3])}</div>`:""})()}<div class="m">in: ${esc(x.p||"")}</div></div><span></span></div>`}).join(""):'<p class="mute">Seen on its own; no word reading recorded yet.</p>'}<div id="kcmb"></div></div></div>`;
-  writer(kSel,$("#kwt .kwbox"));$("#kdet").querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>say(b.dataset.say));kCombos(kSel,e.w)}
-}
-/* every kanji on one JLPT list, in the list's order (commonest first) */
-function renderKanjiLv(V,tabs){
- if(kLv==="all")kLv=5;
- const ks=[...KLV[kLv]],seenN=ks.filter(k=>S.kanji[k]).length,cnt={};[5,4,3,2,1].forEach(l=>cnt[l]=KLV[l].length);
- V.innerHTML=tabs+lvChips(cnt,true)+`<h2>JLPT N${kLv}: ${ks.length} kanji</h2><p class="mute small">${seenN} of ${ks.length} seen. Commonest first. Tap one for stroke order and words. Words are N${kLv} or easier.</p><div class="row" style="margin:0 0 10px"><button class="pri" id="kwrite"><i class="ic i-pencil"></i>Practice writing</button><span class="small mute" style="align-self:center">${ks.filter(k=>S.kwp[k]).length} of ${ks.length} practiced</span></div><div id="kdet"></div>
- <div class="kgrid">${ks.map(c=>`<button data-kl="${esc(c)}" aria-pressed="${c===kSel}" aria-label="${esc(c)}${S.kanji[c]?", seen":""}">${esc(c)}<small>${S.kanji[c]?"✓":"&nbsp;"}</small></button>`).join("")}</div>
- <p class="small mute">JLPT levels from Jonathan Waller’s JLPT Resources (tanos.co.uk), CC BY. Words from JMdict (EDRDG), CC BY-SA 4.0.</p>`;
- bindLv(V);
- {const l=kLv;$("#kwrite").onclick=()=>kWrite(ks,"JLPT N"+l,null,()=>{kView="jlpt";kLv=l;renderKanji()})}
- V.querySelectorAll("[data-kl]").forEach(b=>b.onclick=()=>{kSel=b.dataset.kl;renderKanji();$("#kdet").scrollIntoView({block:"nearest"})});
- if(kSel&&ks.includes(kSel)){
-  $("#kdet").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ctop read"><span style="font-size:22px">${esc(kSel)}</span><span>N${kLv}${S.kanji[kSel]?" · seen ×"+S.kanji[kSel].n:""}</span></div><div class="cbody"><div class="kwrap" id="kwt"><div class="kwbox"></div></div><div id="kcmb"></div></div></div>`;
-  writer(kSel,$("#kwt .kwbox"));kCombos(kSel,[]);
- }
-}
-
 /* ---------- tutor + settings ---------- */
 function summary(){
  const ids=Object.keys(S.items).filter(id=>ITEM[id]);
@@ -2146,7 +1952,7 @@ document.addEventListener("keydown",e=>{const r=e.target.closest&&e.target.close
  if(phase==="session"&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&/^[1-4]$/.test(e.key)){const b=document.querySelector(`[data-g="${e.key}"]`);if(b)b.click()}});
 
 /* what the React parts call back into (see react/legacyHooks.js) */
-H.say=say;H.seenK=seenK;H.cultureOpened=()=>{phase="home"};
+H.say=say;H.seenK=seenK;H.registerRP=registerRP;H.cultureOpened=()=>{phase="home"};
 H.cultureRead=c=>{if(c.id===plan().c)S.cLast=ymd();logLesson("c:"+c.id)};
 renderBoard();home();
 
