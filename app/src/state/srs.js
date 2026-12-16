@@ -33,4 +33,5 @@ export function preview(id,g){
  return v<30?Math.round(v)+(Math.round(v)===1?" day":" days"):Math.round(v/30)+" mo";
 }
 
-export function streak(){let n=0;const d=new Date();if(!S.log[ymd(d)])d.setDate(d.getDate()-1);while(S.log[ymd(d)]&&S.log[ymd(d)].r>0){n++;d.setDate(d.getDate()-1)}return n}
+/* days in a row with reviews; today counts once you've reviewed (an empty entry for today doesn't break it) */
+export function streak(){let n=0;const d=new Date();if(!(S.log[ymd(d)]&&S.log[ymd(d)].r>0))d.setDate(d.getDate()-1);while(S.log[ymd(d)]&&S.log[ymd(d)].r>0){n++;d.setDate(d.getDate()-1)}return n}

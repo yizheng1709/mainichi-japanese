@@ -86,6 +86,7 @@ const errors = [];
   for (let k = 0; k < n; k++) await mouseStroke(page, await strokePts(page, V, k));
   check('trace step: perfect', /Traced perfectly/.test(await msg(page, V)), await msg(page, V));
   await page.click('#kwm'); await page.waitForSelector('#v-kanji svg.draw.noguide');
+  await page.waitForFunction(() => document.querySelector('#v-kanji .kmsg')?.textContent); // the step's message is set just after it draws
   check('memory step after tracing', /stroke 1 of/.test(await msg(page, V)), await msg(page, V));
   await ctx.close();
 }

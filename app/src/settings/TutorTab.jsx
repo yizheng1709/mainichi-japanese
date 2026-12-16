@@ -1,16 +1,17 @@
 import { useEffect, useReducer, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { S, save, useProgress } from '../state/store';
-import { H } from '../react/legacyHooks';
 import { SCHEMES, applyScheme } from './schemes';
-import { speakWith, voiceOptions } from '../audio/speech';
+import { speakWith, voiceOptions, voices } from '../audio/speech';
+import { show } from '../app/nav';
+import { summary } from '../state/summary';
 
 /* the progress summary to paste into a chat with the tutor */
 function TutorBox() {
   const [msg, setMsg] = useState('');
-  const text = H.summary();
+  const text = summary();
   const copy = async () => {
-    try { await navigator.clipboard.writeText(H.summary()); setMsg('Copied.'); }
+    try { await navigator.clipboard.writeText(summary()); setMsg('Copied.'); }
     catch (e) { document.getElementById('sum').select(); setMsg('Selected — press Ctrl/Cmd+C.'); }
   };
   return (
@@ -54,7 +55,7 @@ function VoiceSetting({ k, label }) {
 function ResetDialog({ onClose }) {
   const erase = () => {
     Object.assign(S, { items: {}, log: {}, kanji: {}, gDone: [], gScores: {}, jScores: {}, inp: { goal: 15, log: {}, notes: [], timer: null }, gDate: null, cDone: [], cLast: null, kw: {}, theme: null, placed: false, ach: {}, ax: { ob: 0, owl: 0, bird: 0, pd: {} }, achInit: false });
-    save(); onClose(); H.show('today');
+    save(); onClose(); show('today');
   };
   return createPortal(
     <div className="dlg"><div role="dialog" aria-modal="true"><p><b>Erase all progress?</b> This can't be undone.</p>
@@ -68,9 +69,9 @@ export function TutorTab() {
   const [, voicesArrived] = useReducer(x => x + 1, 0);
   const [confirm, setConfirm] = useState(false);
   useEffect(() => {
-    H.voicesChanged = voicesArrived;
+    voices.changed = voicesArrived;
     try { speechSynthesis.onvoiceschanged = voicesArrived; } catch (e) {}
-    return () => { H.voicesChanged = () => {}; };
+    return () => { voices.changed = () => {}; };
   }, []);
   const set = (k, v) => { S[k] = v; save(); };
   return (
@@ -89,7 +90,7 @@ export function TutorTab() {
         <li>Quit and reopen Claude (or your browser), then choose them here as Voice A and B. Voices marked ★ are the higher-quality ones.</li></ol>
         <p className="small mute">Mac voices live on each device, so set them again on a new computer. If a chosen voice isn’t on a device, that device uses its default Japanese voice.</p></details>
       <Setting id="rt" label="Voice speed" value={String(S.rate)} options={[[0.75, 'Slow'], [0.9, 'Relaxed'], [1, 'Natural'], [1.15, 'Fast']].map(([v, l]) => [String(v), l])} onChange={v => set('rate', +v)} />
-      <div className="set"><span>Redo placement test{S.placement && <> <span className="mute small">(last: {S.placement.score}/{S.placement.of} on {S.placement.date})</span></>}</span><button id="rp2" onClick={() => { S.placed = false; save(); H.show('today'); }}>Redo</button></div>
+      <div className="set"><span>Redo placement test{S.placement && <> <span className="mute small">(last: {S.placement.score}/{S.placement.of} on {S.placement.date})</span></>}</span><button id="rp2" onClick={() => { S.placed = false; save(); show('today'); }}>Redo</button></div>
       <div className="set"><span>Erase all progress</span><button className="red" id="rs" onClick={() => setConfirm(true)}>Reset</button></div>
       {confirm && <ResetDialog onClose={() => setConfirm(false)} />}
       <h2>Why this works</h2>

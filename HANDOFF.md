@@ -33,7 +33,7 @@ Each builder can also feed **random practice cards into reviews**, like orders d
 
 ## Where things are
 
-- **App:** `app/`, a Vite + React project (see README). Most code is still in `app/src/legacy.js` and moving out piece by piece; data in `app/src/data/`, runtime files in `app/public/`.
+- **App:** `app/`, a Vite + React project (see README for the layout). Data is in `app/src/data/`, runtime files in `app/public/`.
 - **Published artifact:**
   - slug `be098ad3-60f9-4510-81c8-d9885c83a356`
   - URL https://claude.ai/artifact/QU4gmHVaZJ7JRrgsNxME93

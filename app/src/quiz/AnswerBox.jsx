@@ -3,7 +3,7 @@ import { S } from '../state/store';
 import { convert, justComposed, romajiInput } from '../answer/typing';
 
 /* A box to type a Japanese answer: romaji turns into kana as you type, あ/ア switches to katakana,
-   and a bar of kanji choices appears under it (the typing help still lives in legacy.js).
+   and a bar of kanji choices appears under it (the typing help is in answer/typing.js; it adds that bar itself).
    onAnswer(typed, input) on Check; onSkip on "I don't know" (noSkip: no such button); disabled: buttons off while checking.
    Same markup as ansBox() there. */
 export function AnswerBox({ onAnswer, onSkip, noSkip, disabled }) {

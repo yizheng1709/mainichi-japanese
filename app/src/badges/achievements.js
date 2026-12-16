@@ -1,6 +1,5 @@
 /* Badges: tiered achievements worked out from your progress. Each tier earned is one point toward a rank.
-   The badge list itself (ACH) is defined in legacy.js for now, because each badge's value reads
-   helpers that still live there; it registers them with defineAchievements(). */
+   The badge list itself (ACH) is in definitions.js, which registers it with defineAchievements(). */
 export const TIERN = ["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Legend"];
 export const RANKS = [[0, "入門", "Newcomer"], [5, "初級", "Beginner"], [15, "中級", "Intermediate"], [28, "上級", "Advanced"], [42, "達人", "Expert"], [56, "名人", "Master"]];
 

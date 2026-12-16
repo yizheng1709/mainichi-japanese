@@ -7,7 +7,6 @@ import { plain, kana, norm } from '../lib/japanese';
 import { shuffle, ymd } from '../lib/util';
 import { Ruby } from '../lib/Ruby';
 import { WordBreaks } from '../lib/WordBreaks';
-import { H } from '../react/legacyHooks';
 import { PL_N, pChunks, pDone, pStarted, logLesson, loggedToday, planP, grammarToday, grammarDoneToday, cultureToday, themeToday } from '../plan/plan';
 import { grade } from '../state/srs';
 import { registerConj, registerJ, ITEM } from '../state/items';
@@ -19,6 +18,7 @@ import { say } from '../audio/speech';
 import { seenK } from '../lib/kanjiLog';
 import { judge } from '../answer/typing';
 import { caps } from '../state/claude';
+import { T as Today, startPhraseLesson } from '../today/session';
 
 const Back = ({ children, onClick }) => <div className="row" style={{ margin: '0 0 12px' }}><button id="back" onClick={onClick}><i className="ic i-arrow-left" />{children}</button></div>;
 const Card = ({ top, left, right, children }) => <div className="card"><div className={'ctop ' + top}><span>{left}</span><span>{right}</span></div><div className="cbody">{children}</div></div>;
@@ -30,7 +30,6 @@ let gLv = 0; // grammar level filter, kept while the app is open
 const NMLIST = { 5: ['grammar', 'kanji', 'vocabulary'], 4: ['grammar', 'kanji', 'vocabulary'], 3: ['grammar', 'kanji', 'vocabulary'], 2: ['kanji', 'vocabulary'], 1: ['kanji', 'vocabulary'] };
 
 function PhraseLessons() {
-  const { startPhraseLesson } = H.lessons; // starts a session on Today (still in legacy.js)
   const th = themeToday(), pi = th != null ? planP(th) : -1;
   return (
     <>
@@ -393,6 +392,6 @@ export function LessonsTab({ start = null }) {
 }
 function CultureInLessons({ c, go }) {
   const [lesson] = useState(() => shuffled(c));
-  useEffect(() => { H.lessons.cultureOpenedFromLessons && H.lessons.cultureOpenedFromLessons(); seenK(...c.p, ...c.w.map(w => w[0])); }, []);
+  useEffect(() => { Today.phase = 'home'; /* as before: opening one here resets Today's screen state */ seenK(...c.p, ...c.w.map(w => w[0])); }, []);
   return <><Back onClick={() => go(null)}>Lessons</Back><CultureLesson lesson={lesson} footer={() => null} /></>;
 }

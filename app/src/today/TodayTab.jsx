@@ -4,9 +4,8 @@ import { ITEM, tagLabel } from '../state/items';
 import { dueIds, preview, todayLog } from '../state/srs';
 import { planP, pDone, loggedToday, themeToday, newIds, themeStats, grammarToday, grammarDoneToday, grammarIsReview, cultureToday, cultureDue } from '../plan/plan';
 import { TAGS, TAGSORT } from '../data/phrases';
-import { OB } from '../builders/orders';
+import { OB, OBFOR } from '../builders/orders';
 import { BL } from '../builders/sentences';
-import { OBFOR } from '../builders/orders';
 import { J } from '../data/jlpt';
 import { plain, kana } from '../lib/japanese';
 import { ymd } from '../lib/util';
@@ -16,7 +15,6 @@ import { seenK } from '../lib/kanjiLog';
 import { say, kanaT, kanjiT, sayText, sysSpeak } from '../audio/speech';
 import { judge } from '../answer/typing';
 import { caps } from '../state/claude';
-import { H } from '../react/legacyHooks';
 import { inpTot } from '../media/input';
 import { Ring } from '../media/MediaTab';
 import { BadgeStrip } from '../badges/Badges';
@@ -26,6 +24,7 @@ import { MockQuestion } from '../lessons/LessonsTab';
 import { AnswerBox } from '../quiz/AnswerBox';
 import { CultureLesson, shuffled } from '../culture/CultureLesson';
 import * as X from './session';
+import { show } from '../app/nav';
 
 const STEPIC = { review: 'repeat', new: 'circle-plus', grammar: 'book-open-text', listen: 'headphones', media: 'tv', culture: 'landmark' };
 const VERDICT = { correct: 'Correct', close: 'Close', wrong: 'Not yet' };
@@ -75,9 +74,9 @@ function Home({ complete }) {
   const step = k => {
     if (k === 'review') { if (due || X.orderPlaces().length || X.buildKeys().length) X.startSession('rev'); else setNote('No reviews due right now. Come back later, or learn new phrases.'); }
     else if (k === 'new') { if (!th) setNote('Pick a theme below first, then tap New phrases.'); else X.startPhraseLesson(th, planP(th)); }
-    else if (k === 'grammar') { if (grammarToday()) X.startGrammar(); else H.show('library'); }
+    else if (k === 'grammar') { if (grammarToday()) X.startGrammar(); else show('library'); }
     else if (k === 'listen') X.startListen();
-    else if (k === 'media') H.show('media');
+    else if (k === 'media') show('media');
     else if (k === 'culture') { const cu = cultureToday(); if (cu) X.startCulture(cu); }
   };
   return (
@@ -85,7 +84,7 @@ function Home({ complete }) {
       {complete && <p className="note"><b>Session complete.</b> Next: {g && !grammarDoneToday() ? "today's grammar, then " : ''}the listening dialogue{cd ? ', a culture mini lesson' : ''} and 10 minutes of real Japanese.</p>}
       <h2>{due + nl ? "Today's session" : th ? 'Done for today. お疲れ様でした！' : "Pick today's theme"}</h2>
       <Steps cur="" note={note} onStep={step} />
-      <Ring onClick={() => H.show('media')} />
+      <Ring onClick={() => show('media')} />
       <p className="small" style={{ margin: '0 0 6px' }}><b>Today's theme</b> <span className="mute">· new phrases come from here; reviews mix every theme</span></p>
       <div className="themes">{TAGSORT.map(t => { const s = themeStats(t); return <button key={t} data-th={t} aria-pressed={t === th} className={s.started >= s.all ? 'full' : undefined} onClick={() => { S.theme = t; S.themeDate = ymd(); save(); X.home(); }}>{TAGS[t]}<small>{s.started}/{s.all} started</small></button>; })}</div>
       {th && !nl && !loggedToday('p:' + th + ':' + planP(th)) && <p className="note">You already did {TAGS[th]} {planP(th) + 1}, so today it's a review. Tap New phrases to review it, or pick any lesson in the Lessons tab.</p>}
@@ -95,8 +94,8 @@ function Home({ complete }) {
         {g && !grammarDoneToday() && <button id="go-gram" onClick={X.startGrammar}>{grammarIsReview() ? 'Grammar review' : 'Grammar'}: <Ruby text={g.title.split(':')[0]} /></button>}
         {cd && <button id="go-cult" onClick={() => X.startCulture(cultureDue())}>Culture: {cd.title}</button>}
         <button id="go-listen" onClick={X.startListen}>Listening dialogue</button>
-        <button id="go-media" onClick={() => H.show('media')}>Real media picks</button>
-        <button id="go-lessons" onClick={() => H.show('library')}><i className="ic i-graduation-cap" />All lessons</button>
+        <button id="go-media" onClick={() => show('media')}>Real media picks</button>
+        <button id="go-lessons" onClick={() => show('library')}><i className="ic i-graduation-cap" />All lessons</button>
       </div>
       <BadgeStrip />
       {!th && <p className="mute small">Pick a theme to add new phrases. You can start your reviews without one.</p>}

@@ -14,7 +14,7 @@ export function Heard({ who }) {
   return <span className="heard"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 2.5h12v8.5H7.5L4 14v-3H2z" fill="currentColor" /></svg>You’ll hear this · {who}</span>;
 }
 
-/* the order builder, opened from a button. Same markup as obBtn(); clicks stop here so the legacy handler for it doesn't also act */
+/* the order builder, opened from a button (on phrase cards and in Phrases) */
 export function OrderBox({ place, label, style }) {
   const [open, setOpen] = useState(null); // null = never opened (no aria-expanded yet, as before)
   return (
