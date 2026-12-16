@@ -132,7 +132,7 @@ ruby:not(.on):hover{background:var(--soft)}
 .scroll{overflow-x:auto;max-width:100%}
 .ltitle{font-size:24px;margin:4px 0 4px}
 .plist{display:flex;flex-direction:column;gap:2px;margin-bottom:18px}.prow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
-.pname{min-width:170px;font-weight:600;font-size:15px}.pchips{display:flex;flex-wrap:wrap;gap:6px}
+.pname{min-width:170px;font-weight:600;font-size:15px}.pja{display:block;font-weight:400;font-size:13px;color:var(--mute)}.pchips{display:flex;flex-wrap:wrap;gap:6px}
 .pchip{min-height:36px;padding:4px 12px;font-size:14px;border-radius:999px}.pchip.done{border-color:var(--ok);color:var(--ok)}.pchip.part{border-style:dashed}.pchip.today{background:var(--ind);color:var(--onpri);border-color:var(--ind)}
 .drow .j{font-size:19px;font-weight:700;line-height:1.7}
 .drow .m{font-size:14px;color:var(--mute)}

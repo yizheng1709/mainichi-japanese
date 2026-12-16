@@ -16,7 +16,7 @@ import { RB, ruby, kana, plain, norm, romaToKana } from "./lib/japanese";
 import { KLV } from "./data/kanjiLevels";
 import { SPK } from "./data/speech";
 import { VGROUPS, VOC } from "./data/vocab";
-import { D, TAGS, WHO, WHOID, TB, TAGSORT, ORDER, STATIC_DIALOGUES } from "./data/phrases";
+import { D, TAGS, TAGS_JA, WHO, WHOID, TB, TAGSORT, ORDER, STATIC_DIALOGUES } from "./data/phrases";
 {
 /* ---------- content: [id, tag, level, japanese, english, casual, note] ; {漢字|かな} marks readings ---------- */
 const ITEM=Object.fromEntries(D.map(d=>{const m=d[4].match(/\s*\(([^)]+)\)\s*$/),w=m&&WHO[m[1]]||WHOID[d[0]]||"";return[d[0],{id:d[0],tag:d[1],lvl:d[2],jp:d[3],en:m&&WHO[m[1]]?d[4].slice(0,m.index):d[4],cas:d[5],note:d[6],who:w,tb:TB[d[0]]||""}]}));
@@ -1710,7 +1710,7 @@ function runQuiz(P){
 let gLv=0;
 function phraseLessonsHTML(){
  const th=themeToday(),pi=th!=null?planP(th):-1;
- return `<h2>Phrase lessons</h2><p class="mute small">${PL_N} phrases per lesson. Do as many as you like; they join your reviews. ✓ = done, ◐ = started.</p><div class="plist">${TAGSORT.map(t=>`<div class="prow"><span class="pname">${esc(TAGS[t])}</span><span class="pchips">${pChunks(t).map((c,i)=>{const d=pDone(t,i),st=pStarted(t,i),isT=t===th&&i===pi&&!loggedToday("p:"+t+":"+i);return `<button class="pchip${d?" done":st?" part":""}${isT?" today":""}" data-pl="${t}:${i}" title="${esc(TAGS[t])} ${i+1}: ${c.length} phrases${isT?" · today":""}">${i+1}${d?" ✓":st?" ◐":""}${isT?" · today":""}</button>`}).join("")}</span></div>`).join("")}</div>`;
+ return `<h2>Phrase lessons</h2><p class="mute small">${PL_N} phrases per lesson. Do as many as you like; they join your reviews. ✓ = done, ◐ = started.</p><div class="plist">${TAGSORT.map(t=>`<div class="prow"><span class="pname">${esc(TAGS[t])}<span class="pja" lang="ja">${ruby(TAGS_JA[t]||"")}</span></span><span class="pchips">${pChunks(t).map((c,i)=>{const d=pDone(t,i),st=pStarted(t,i),isT=t===th&&i===pi&&!loggedToday("p:"+t+":"+i);return `<button class="pchip${d?" done":st?" part":""}${isT?" today":""}" data-pl="${t}:${i}" title="${esc(TAGS[t])} ${i+1}: ${c.length} phrases${isT?" · today":""}">${i+1}${d?" ✓":st?" ◐":""}${isT?" · today":""}</button>`}).join("")}</span></div>`).join("")}</div>`;
 }
 function renderLibrary(){
  const V=$("#v-library"),today=grammarToday();
