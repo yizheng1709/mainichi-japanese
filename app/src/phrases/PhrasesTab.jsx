@@ -15,7 +15,7 @@ export function Heard({ who }) {
 }
 
 /* the order builder, opened from a button. Same markup as obBtn(); clicks stop here so the legacy handler for it doesn't also act */
-function OrderBox({ place, label, style }) {
+export function OrderBox({ place, label, style }) {
   const [open, setOpen] = useState(null); // null = never opened (no aria-expanded yet, as before)
   return (
     <div className="obbox" style={style}>
