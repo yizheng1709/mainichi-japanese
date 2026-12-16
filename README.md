@@ -7,7 +7,7 @@ A daily Japanese practice app (published as a Claude artifact) plus a Claude tut
   - `index.html`: page shell; `src/`: code and styles; `public/`: data fetched at runtime (`strokes/` from KanjiVG, CC BY-SA 3.0; `dict/`; `kanji/`)
   - `npm install`, then `npm run dev` to work on it, `npm run build` to make `dist/` (publish `dist/` as the artifact)
   - `src/legacy.js`: the original app script, shrinking as pieces move out; `src/data/`, `src/lib/`: data and helpers; `src/state/store.js`: saved progress (`S`, `useProgress()`); `src/kanji/`, `src/badges/`, `src/media/`, `src/culture/`: React components; `src/lib/Ruby.jsx`: furigana text
-  - Tests (Playwright; run `npm run preview` first): `npm run test:snapshot -- <url> out.json` then `npm run test:diff -- a.json b.json` checks every tab renders the same after a refactor; `npm run test:kanji -- <url>` draws kanji by mouse and touch; `test:state` (saving, reload, account sync), `test:badges`, `test:media` and `test:culture` take a URL the same way
+  - Tests (Playwright; run `npm run preview` first): `npm run test:snapshot -- <url> out.json` then `npm run test:diff -- a.json b.json` checks every tab renders the same after a refactor; `npm run test:kanji -- <url>` draws kanji by mouse and touch; `test:state` (saving, reload, account sync), `test:badges`, `test:media`, `test:culture` and `test:kanjitab` take a URL the same way
 - `skill/japanese-tutor/`: the tutor Skill (`japanese-tutor.zip` is the upload-ready copy)
 - `schemes/`: color scheme previews
 - Icons: [Lucide](https://lucide.dev) (ISC license), embedded by `tools/icons.py`
