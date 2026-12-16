@@ -88,6 +88,7 @@ ruby:not(.on):hover{background:var(--soft)}
 .kg{stroke:var(--line);stroke-dasharray:2 2;stroke-width:.6}
 .kn{font-size:7px;fill:var(--ver);font-family:system-ui,sans-serif;font-weight:700}
 .ku{stroke:var(--ind2)}.ku.bad{stroke:var(--ver)}.khint{fill:var(--ver)}
+.kwtog{font-size:13px;padding:4px 10px}.kwtog[aria-pressed=true]{background:var(--ind);color:#fff;border-color:var(--ind)}
 .kstep{display:flex;gap:6px;list-style:none;padding:0;margin:0;justify-content:center;flex-wrap:nowrap}.kstep li{font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;color:var(--mute)}.kstep li.on{background:var(--ind);border-color:var(--ind);color:#fff}.kstep li.done{color:var(--ok)}
 .kmsg{text-align:center;min-height:1.6em;margin:0}
 .note{background:var(--soft);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:15px}
@@ -1015,7 +1016,7 @@ function romaToKana(s,final){
 const KEY="mainichi-jp-v1";
 let S={items:{},placed:false,newPerDay:6,romaji:true,rate:0.9,scheme:"matcha",va:"claude:glassy",vb:"claude:rounded",log:{},savedAt:0,theme:null,themeDate:null,kanji:{},kw:{},gDone:[],gDate:null,gToday:null,cDone:[],cLast:null,gScores:{},jScores:{}};
 try{const l=JSON.parse(localStorage.getItem(KEY)||"null");if(l&&l.items)S=Object.assign(S,l)}catch(e){}
-S.kanji=S.kanji||{};S.kw=S.kw||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.gScores=S.gScores||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.kwp=S.kwp||{};S.cq=S.cq||null;S.kqz=S.kqz||null;S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];S.ach=S.ach||{};S.ax=Object.assign({ob:0,owl:0,bird:0,pd:{}},S.ax||{});
+S.kanji=S.kanji||{};S.kw=S.kw||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.gScores=S.gScores||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.kwp=S.kwp||{};S.kwTrace=!!S.kwTrace;S.cq=S.cq||null;S.kqz=S.kqz||null;S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];S.ach=S.ach||{};S.ax=Object.assign({ob:0,owl:0,bird:0,pd:{}},S.ax||{});
 let achT=null,db=null,remoteReady=false,saveT=null,sample=null,tts=null;
 function save(){
  S.savedAt=Date.now();
@@ -2233,13 +2234,15 @@ function openVList(l){
   const toAdd=ws.filter(v=>!S.items[VID(v)]&&!S.vKnown[VID(v)]).length;
   V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="vback"><i class="ic i-arrow-left"></i>All lists</button></div><h2>${esc(VLIST[l].name)}</h2><p class="mute small">${esc(VLIST[l].group)} · ${ws.length} words${S.vLv?" at N"+S.vLv:""} · tap kanji for readings</p>
   <div class="row" style="margin:0 0 10px"><button class="pri" id="vall" ${toAdd?"":"disabled"}>+ Add ${toAdd} to reviews</button><button id="vquiz">Quiz (${Math.min(10,ws.length)})</button>${S.vq[l]?`<span class="small mute">Best ${S.vq[l].best}/${S.vq[l].of} · Last ${S.vq[l].last}/${S.vq[l].of} · ${S.vq[l].date}</span>`:""}</div>
-  <div>${ws.map(v=>{const id=VID(v),inR=!!S.items[id],kn=!!S.vKnown[id];return `<div class="vrow${kn?" kn":""}"><button data-vp="${esc(id)}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j" lang="ja">${ruby(v[2])} ${lvBadge(v[1])}</div><div>${esc(v[3])} ${posHTML(v[4])}</div><div class="vex"><button class="mini" data-vs="${esc(v[5])}" aria-label="Play example"><i class="ic i-volume-2"></i></button> <span lang="ja">${ruby(v[5])}</span> <span class="mute">${esc(v[6])}</span></div>${kanjiRow(v[2])}</div><div class="vbtn"><button data-vr="${esc(id)}" ${inR?"disabled":""}>${inR?"In reviews ✓":"+ Review"}</button><button data-vk="${esc(id)}" aria-pressed="${kn}">${kn?"Known ✓":"I know it"}</button></div></div>`}).join("")}</div>`;
+  <div>${ws.map(v=>{const id=VID(v),inR=!!S.items[id],kn=!!S.vKnown[id];return `<div class="vrow${kn?" kn":""}"><button data-vp="${esc(id)}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j" lang="ja">${ruby(v[2])} ${lvBadge(v[1])}</div><div>${esc(v[3])} ${posHTML(v[4])}</div><div class="vex"><button class="mini" data-vs="${esc(v[5])}" aria-label="Play example"><i class="ic i-volume-2"></i></button> <span lang="ja">${ruby(v[5])}</span> <span class="mute">${esc(v[6])}</span></div>${kanjiRow(v[2])}</div><div class="vbtn">${KJW.test(plain(v[2]))?`<button data-vw="${esc(id)}"><i class="ic i-pencil"></i>Practise kanji</button>`:""}<button data-vr="${esc(id)}" ${inR?"disabled":""}>${inR?"In reviews ✓":"+ Review"}</button><button data-vk="${esc(id)}" aria-pressed="${kn}">${kn?"Known ✓":"I know it"}</button></div></div>`}).join("")}</div>`;
   seenK(...ws.map(v=>v[2]),...ws.map(v=>v[5]));
   $("#vback").onclick=renderTango;$("#vquiz").onclick=()=>vQuiz(l);
   $("#vall").onclick=()=>{ws.forEach(v=>{if(!S.vKnown[VID(v)])vAdd(VID(v))});save();draw()};
   V.querySelectorAll("[data-vp]").forEach(b=>b.onclick=()=>say(ITEM[b.dataset.vp].jp));
   V.querySelectorAll("[data-vs]").forEach(b=>b.onclick=()=>say(b.dataset.vs));
   V.querySelectorAll("[data-vr]").forEach(b=>b.onclick=()=>{vAdd(b.dataset.vr);save();draw()});
+  V.querySelectorAll("[data-vw]").forEach(b=>b.onclick=()=>{const v=ws.find(x=>VID(x)===b.dataset.vw),ks=[...new Set([...plain(v[2])].filter(c=>KJW.test(c)&&c!=="々"))],y=window.scrollY;
+   kWrite(ks,plain(v[2]),null,()=>{draw();window.scrollTo(0,y)},{V,direct:true,cue:{jp:v[2],en:v[3]}})});
   V.querySelectorAll("[data-vk]").forEach(b=>b.onclick=()=>{const id=b.dataset.vk;if(S.vKnown[id])delete S.vKnown[id];else S.vKnown[id]=1;save();draw()});
  };
  draw();window.scrollTo(0,0);
@@ -4082,25 +4085,30 @@ async function kCue(ch,words){
  return ws.length?ws.sort((a,b)=>plain(a.jp).length-plain(b.jp).length).slice(0,4)[Math.floor(Math.random()*Math.min(4,ws.length))]:null;
 }
 /* ks: kanji to draw from, name: group label, by: {kanji:[words]} or null, back: return to the tab */
-function kWrite(ks,name,by,back){
- const V=$("#v-kanji");
- const top=(right,body)=>{V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="kback"><i class="ic i-arrow-left"></i>${esc(name)}</button></div>${body.bar||""}<div class="card"><div class="ctop read"><span>Writing practice · ${esc(name)}</span><span>${right}</span></div><div class="cbody">${body.html}</div></div>`;$("#kback").onclick=back;V.scrollIntoView({block:"start"})};
+/* one shared switch: tracing (watch + trace before writing from memory) is off unless turned on */
+const kwTraceBtn=()=>`<button type="button" class="kwtog" aria-pressed="${!!S.kwTrace}">Tracing: ${S.kwTrace?"On":"Off"}</button>`;
+/* o: {V: container, cue: {jp,en} word to cue every kanji, direct: skip the "how many" screen} */
+function kWrite(ks,name,by,back,o={}){
+ const V=o.V||$("#v-kanji");
+ const top=(right,body)=>{V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="kback"><i class="ic i-arrow-left"></i>${esc(name)}</button></div>${body.bar||""}<div class="card"><div class="ctop read"><span>Writing practice · ${esc(name)}</span><span>${right}</span></div><div class="cbody">${body.html}</div></div>`;$("#kback").onclick=back;const nav=$("#tabs"),h=nav?nav.getBoundingClientRect().height:0;window.scrollTo(0,Math.max(0,V.getBoundingClientRect().top+scrollY-h-8))};
  const st=c=>S.kwp[c];
  /* never practised first, then the ones you missed, then the oldest */
  const order=()=>shuffle(ks.slice()).sort((a,b)=>{const x=st(a),y=st(b);if(!x!==!y)return x?1:-1;if(!x)return 0;if(!x.ok!==!y.ok)return x.ok?1:-1;return x.d.localeCompare(y.d)});
  const doneN=ks.filter(st).length;
- top(`${ks.length} kanji`,{html:`<p class="prompt">Practise writing</p><p class="mute">For each kanji: <b>1</b> watch the strokes, <b>2</b> trace over the guide, <b>3</b> write it from memory with a word as the cue. Kanji you haven’t practised come first, then ones you missed.</p><p class="small mute">${doneN} of ${ks.length} practised in this group.</p><h3>How many?</h3><div class="row">${[5,10,20].map(n=>`<button class="${n===5?"pri":""}" data-kwn="${n}"${n>ks.length&&n!==5?" disabled":""}>${Math.min(n,ks.length)} kanji</button>`).join("")}</div>`});
+ if(o.direct){run(ks);return}
+ top(`${ks.length} kanji`,{html:`<p class="prompt">Practise writing</p><p class="mute">${S.kwTrace?"For each kanji: <b>1</b> watch the strokes, <b>2</b> trace over the guide, <b>3</b> write it from memory with a word as the cue.":"Write each kanji from memory, with a word as the cue. Turn tracing on to watch and trace it first."} Kanji you haven’t practised come first, then ones you missed.</p><div class="row" style="margin:0 0 6px">${kwTraceBtn()}</div><p class="small mute">${doneN} of ${ks.length} practised in this group.</p><h3>How many?</h3><div class="row">${[5,10,20].map(n=>`<button class="${n===5?"pri":""}" data-kwn="${n}"${n>ks.length&&n!==5?" disabled":""}>${Math.min(n,ks.length)} kanji</button>`).join("")}</div>`});
  V.querySelectorAll("[data-kwn]").forEach(b=>b.onclick=()=>run(order().slice(0,+b.dataset.kwn)));
+ V.querySelector(".kwtog").onclick=()=>{S.kwTrace=!S.kwTrace;save();kWrite(ks,name,by,back,o)};
  function run(list){
   let i=0;const res=[];
   const one=async()=>{
    if(i>=list.length)return end();
    const ch=list[i],d=await strokes(ch);
    if(!d){res.push({ch,skip:1});i++;return one()}
-   const P=d[0],cue=await kCue(ch,by&&by[ch]);
-   const steps=s=>`<ol class="kstep" aria-label="Step ${s+1} of 3">${["Watch","Trace","From memory"].map((t,j)=>`<li class="${j===s?"on":j<s?"done":""}">${j<s?"✓":j+1} ${t}</li>`).join("")}</ol>`;
+   const P=d[0],cue=o.cue||await kCue(ch,by&&by[ch]);
+   const steps=s=>`<div class="row" style="justify-content:center;align-items:center;margin:0">${S.kwTrace?`<ol class="kstep" aria-label="Step ${s+1} of 3">${["Watch","Trace","From memory"].map((t,j)=>`<li class="${j===s?"on":j<s?"done":""}">${j<s?"✓":j+1} ${t}</li>`).join("")}</ol>`:'<ol class="kstep"><li class="on">From memory</li></ol>'}${kwTraceBtn()}</div>`;
    const bar=`<div class="bar" aria-hidden="true"><i style="width:${Math.round(i/list.length*100)}%"></i></div>`;
-   const shell=(s,head)=>{top(`${i+1} / ${list.length}`,{bar,html:steps(s)+head+'<svg class="ksvg" viewBox="0 0 109 109" role="img"></svg><p class="kmsg small" aria-live="polite"></p><div class="row kact" style="justify-content:center"></div>'});return[V.querySelector(".ksvg"),V.querySelector(".kmsg"),V.querySelector(".kact")]};
+   const shell=(s,head)=>{top(`${i+1} / ${list.length}`,{bar,html:steps(s)+head+'<svg class="ksvg" viewBox="0 0 109 109" role="img"></svg><p class="kmsg small" aria-live="polite"></p><div class="row kact" style="justify-content:center"></div>'});V.querySelector(".kwtog").onclick=()=>{S.kwTrace=!S.kwTrace;save();start()};return[V.querySelector(".ksvg"),V.querySelector(".kmsg"),V.querySelector(".kact")]};
    const cueHTML=hide=>cue?`<p class="jp" lang="ja" style="text-align:center;margin:10px 0 0">${hide?esc(plain(cue.jp).split(ch).join("＿")):esc(plain(cue.jp))}</p><p class="mute small" style="text-align:center">${esc(kana(cue.jp))} · ${esc(cue.en)}</p>`:"";
    /* 1 watch */
    const watch=()=>{
@@ -4122,7 +4130,7 @@ function kWrite(ks,name,by,back){
    };
    /* 3 from memory */
    const mem=()=>{
-    const [svg,msg,act]=shell(2,cue?`<p class="mute" style="text-align:center;margin:8px 0 0">Write the missing kanji.</p>${cueHTML(true)}`:`<p class="mute" style="text-align:center;margin:8px 0 0">Write the kanji you just traced (${P.length} strokes).</p>`);
+    const [svg,msg,act]=shell(2,cue?`<p class="mute" style="text-align:center;margin:8px 0 0">Write the missing kanji.</p>${cueHTML(true)}`:`<p class="mute" style="text-align:center;margin:8px 0 0">${S.kwTrace?"Write the kanji you just traced":`Write <b lang="ja">${esc(ch)}</b>`} (${P.length} strokes).</p>`);
     act.innerHTML='<button id="kwh">Hint: next stroke</button>';
     const T=kTracer(svg,P,{guide:false,msg,onDone:(m,h)=>{
      const ok=!m&&!h;res.push({ch,ok,m,h,cue});
@@ -4134,14 +4142,15 @@ function kWrite(ks,name,by,back){
     }});
     $("#kwh").onclick=()=>T.hint();
    };
-   watch();
+   const start=()=>S.kwTrace?watch():mem();
+   start();
   };
   const end=()=>{
    const r=res.filter(x=>!x.skip),good=r.filter(x=>x.ok).length,miss=r.filter(x=>!x.ok).map(x=>x.ch);
    top(`${good} / ${r.length} perfect`,{html:`<p class="prompt">${good} of ${r.length} written perfectly from memory</p>${r.map(x=>`<div class="drow"><span lang="ja" style="font-size:28px">${esc(x.ch)}</span><div><div class="j">${x.ok?"✓ Perfect":`${x.m} mistake${x.m===1?"":"s"} · ${x.h} hint${x.h===1?"":"s"}`}</div>${x.cue?`<div class="m" lang="ja">${ruby(x.cue.jp)} <span class="mute">${esc(x.cue.en)}</span></div>`:""}</div><span></span></div>`).join("")}${res.some(x=>x.skip)?'<p class="small mute">Some kanji were skipped because their stroke data couldn’t load.</p>':""}
-   <div class="row">${miss.length?`<button class="pri" id="kwre">Redo the ${miss.length} missed</button>`:""}<button class="${miss.length?"":"pri"}" id="kwag">New session</button><button id="kwd">Done</button></div>`});
+   <div class="row">${miss.length?`<button class="pri" id="kwre">Redo the ${miss.length} missed</button>`:""}<button class="${miss.length?"":"pri"}" id="kwag">${o.direct?"Practise again":"New session"}</button><button id="kwd">Done</button></div>`});
    if(miss.length)$("#kwre").onclick=()=>run(miss);
-   $("#kwag").onclick=()=>kWrite(ks,name,by,back);$("#kwd").onclick=back;
+   $("#kwag").onclick=()=>kWrite(ks,name,by,back,o);$("#kwd").onclick=back;
   };
   one();
  }
@@ -4356,7 +4365,7 @@ if(window.claude&&claude.use){
    const snap=await db.doc("progress/main").get();
    if(snap.metadata&&snap.metadata.fromCache){clearTimeout(timer);return}
    clearTimeout(timer);
-   if(snap.exists){const r=snap.data();if(r.savedAt>S.savedAt){try{S=Object.assign(S,JSON.parse(r.state));applyScheme();S.gScores=S.gScores||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.kanji=S.kanji||{};S.kw=S.kw||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.kwp=S.kwp||{};S.cq=S.cq||null;S.kqz=S.kqz||null;S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];S.ach=S.ach||{};S.ax=Object.assign({ob:0,owl:0,bird:0,pd:{}},S.ax||{});Object.keys(S.rpw).forEach(registerRP);Object.keys(S.items).forEach(registerConj);Object.keys(S.items).forEach(registerJ);localStorage.setItem(KEY,JSON.stringify(S));renderBoard();if(phase==="home")home()}catch(e){}}}
+   if(snap.exists){const r=snap.data();if(r.savedAt>S.savedAt){try{S=Object.assign(S,JSON.parse(r.state));applyScheme();S.gScores=S.gScores||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.kanji=S.kanji||{};S.kw=S.kw||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.kwp=S.kwp||{};S.kwTrace=!!S.kwTrace;S.cq=S.cq||null;S.kqz=S.kqz||null;S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];S.ach=S.ach||{};S.ax=Object.assign({ob:0,owl:0,bird:0,pd:{}},S.ax||{});Object.keys(S.rpw).forEach(registerRP);Object.keys(S.items).forEach(registerConj);Object.keys(S.items).forEach(registerJ);localStorage.setItem(KEY,JSON.stringify(S));renderBoard();if(phase==="home")home()}catch(e){}}}
    remoteReady=true;$("#sync").textContent="Progress syncs to your Claude account · tutor can read it.";
    if(S.savedAt&&(!snap.exists||S.savedAt>snap.data().savedAt))pushRemote();
   }catch(e){clearTimeout(timer)}
