@@ -1,7 +1,7 @@
-# Add stroke data for kanji missing from ../app/strokes/*.json
-# usage: python3 addkanji.py 漢字…   (or: python3 addkanji.py --check  to list kanji in index.html that are missing)
+# Add stroke data for kanji missing from ../app/public/strokes/*.json
+# usage: python3 addkanji.py 漢字…   (or: python3 addkanji.py --check  to list kanji in app/src/legacy.js that are missing)
 import re,os,sys,json,urllib.request
-here=os.path.dirname(os.path.abspath(__file__));SD=here+'/../app/strokes/'
+here=os.path.dirname(os.path.abspath(__file__));SD=here+'/../app/public/strokes/'
 def sh(p):
     p=re.sub(r'\s*,\s*|\s+',',',p.strip());p=re.sub(r',?([A-Za-z]),?',r'\1',p)
     return re.sub(r'(\d+\.\d{1,2})\d+',r'\1',p)
@@ -9,7 +9,7 @@ have={}
 for f in os.listdir(SD):have[f]=json.load(open(SD+f))
 known=set().union(*[set(v) for v in have.values()])
 if sys.argv[1:]==['--check']:
-    s=open(here+'/../app/index.html').read();print(''.join(sorted(set(re.findall(r'[一-鿿]',s))-known)));sys.exit()
+    s=''.join(open(os.path.join(dp,f),encoding='utf-8').read() for dp,_,fs in os.walk(here+'/../app/src') for f in sorted(fs) if f.endswith(('.js','.jsx')));print(''.join(sorted(set(re.findall(r'[一-鿿]',s))-known)));sys.exit()
 for ch in ''.join(sys.argv[1:]):
     if ch in known:continue
     u='https://raw.githubusercontent.com/KanjiVG/kanjivg/master/kanji/%05x.svg'%ord(ch)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Embed Lucide icons (ISC license, https://lucide.dev) into app/index.html as CSS mask variables.
+"""Embed Lucide icons (ISC license, https://lucide.dev) into app/src/styles.css as CSS mask variables.
 
 Usage:
   mkdir -p /tmp/lu && (cd /tmp/lu && npm pack lucide-static && tar xzf lucide-static-*.tgz)
@@ -19,7 +19,7 @@ award medal crown lock chevron-right check mic book-open clipboard-list sparkles
 """.split()
 
 src = sys.argv[1] if len(sys.argv) > 1 else "/tmp/lu/package/icons"
-app = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "index.html")
+app = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "src", "styles.css")
 
 def data_uri(name):
     svg = open(os.path.join(src, name + ".svg"), encoding="utf8").read()

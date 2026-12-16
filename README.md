@@ -3,7 +3,11 @@ a way to relearn japanese
 
 A daily Japanese practice app (published as a Claude artifact) plus a Claude tutor skill.
 
-- `app/`: the app (`index.html`) and kanji stroke data (`strokes/`, from KanjiVG, CC BY-SA 3.0)
+- `app/`: the app, built with [Vite](https://vite.dev) and React
+  - `index.html`: page shell; `src/`: code and styles; `public/`: data fetched at runtime (`strokes/` from KanjiVG, CC BY-SA 3.0; `dict/`; `kanji/`)
+  - `npm install`, then `npm run dev` to work on it, `npm run build` to make `dist/` (publish `dist/` as the artifact)
+  - `src/legacy.js`: the original app script, shrinking as pieces move out; `src/data/`, `src/lib/`: data and helpers; `src/kanji/`: React kanji components (`KanjiWriter`, `TracePad`)
+  - Tests (Playwright; run `npm run preview` first): `npm run test:snapshot -- <url> out.json` then `npm run test:diff -- a.json b.json` checks every tab renders the same after a refactor; `npm run test:kanji -- <url>` draws kanji by mouse and touch
 - `skill/japanese-tutor/`: the tutor Skill (`japanese-tutor.zip` is the upload-ready copy)
 - `schemes/`: color scheme previews
 - Icons: [Lucide](https://lucide.dev) (ISC license), embedded by `tools/icons.py`

@@ -1,6 +1,6 @@
 # Tango additions: every word the Builders use, plus loanwords (外来語) for each list.
 # Rows: [list, jlpt, word, en, pos, example, example_en]. Words already in VOC are skipped.
-# usage: python3 vocab3.py   (inserts into ../app/index.html, at the end of each list's block)
+# usage: python3 vocab3.py   (inserts into ../app/src/legacy.js, at the end of each list's block)
 import json,re,os
 V3=[
 # ---- food: builders (orders, reservations)
@@ -374,7 +374,7 @@ V3=[
 ["verbs","5","できる","can, be able to","v2","カードで{払|はら}うことはできますか","Is it possible to pay by card?"],
 ["emo","5","すみません","excuse me; sorry; thanks","int","すみません、{駅|えき}はどこですか","Excuse me, where's the station?"],
 ]
-here=os.path.dirname(os.path.abspath(__file__));P=here+'/../app/index.html'
+here=os.path.dirname(os.path.abspath(__file__));P=here+'/../app/src/legacy.js'
 s=open(P).read()
 i=s.index('const VOC=[\n')+len('const VOC=[\n');j=s.index('\n];',i)
 lines=s[i:j].split('\n')

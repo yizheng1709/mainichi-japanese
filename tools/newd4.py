@@ -79,7 +79,7 @@ N=[
 ["tg_taxfree","tcg",2,"このボックス、{免税|めんぜい}で{買|か}えますか","Can I buy this box tax-free?","","Usually over ¥5,000 with your passport, at shops that offer it."],
 ]
 import re,json
-s=open('/home/user/japanese/app/index.html').read()
+s=open('/home/user/mainichi-japanese/app/src/legacy.js').read()
 plain=lambda t:re.sub(r'\{([^|{}]+)\|[^{}]+\}',r'\1',t)
 ex=set(plain(m) for m in re.findall(r'^\["[^"]+",\s*"[a-z]+",\s*\d,\s*"([^"]*)"',s,re.M))
 ids=set(re.findall(r'^\["([^"]+)"',s,re.M))

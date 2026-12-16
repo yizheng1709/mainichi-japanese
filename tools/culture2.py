@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Add 40 more culture lessons to C in app/index.html (idempotent: skips ids already there)."""
+"""Add 40 more culture lessons to C in app/src/legacy.js (idempotent: skips ids already there)."""
 import json, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-P = os.path.join(ROOT, "app", "index.html")
+P = os.path.join(ROOT, "app", "src", "legacy.js")
 
 L = [
 # ---------- Travel & etiquette ----------
