@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { S } from '../state/store';
-import { H } from '../react/legacyHooks';
+import { convert, justComposed, romajiInput } from '../answer/typing';
 
 /* A box to type a Japanese answer: romaji turns into kana as you type, あ/ア switches to katakana,
    and a bar of kanji choices appears under it (the typing help still lives in legacy.js).
@@ -8,12 +8,12 @@ import { H } from '../react/legacyHooks';
    Same markup as ansBox() there. */
 export function AnswerBox({ onAnswer, onSkip, noSkip, disabled }) {
   const inp = useRef(null);
-  useEffect(() => { inp.current.focus(); H.romajiInput(inp.current); }, []);
+  useEffect(() => { inp.current.focus(); romajiInput(inp.current); }, []);
   const submit = e => {
     e.preventDefault();
     const el = inp.current;
-    if (H.justComposed(el)) return;
-    if (S.romaji) el.value = H.convert(el.value, true);
+    if (justComposed(el)) return;
+    if (S.romaji) el.value = convert(el.value, true);
     if (!el.value.trim()) return;
     onAnswer(el.value, el);
   };

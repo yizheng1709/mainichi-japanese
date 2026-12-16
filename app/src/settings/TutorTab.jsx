@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { S, save, useProgress } from '../state/store';
 import { H } from '../react/legacyHooks';
 import { SCHEMES, applyScheme } from './schemes';
+import { speakWith, voiceOptions } from '../audio/speech';
 
 /* the progress summary to paste into a chat with the tutor */
 function TutorBox() {
@@ -33,7 +34,7 @@ function Setting({ id, label, value, options, onChange }) {
 
 /* Voice A or B: Claude voices (inside Claude) and this device's Japanese voices; a saved voice that isn't here stays listed */
 function VoiceSetting({ k, label }) {
-  const opts = H.voiceOptions(), saved = S[k];
+  const opts = voiceOptions(), saved = S[k];
   const list = opts.length ? opts : [{ value: '', label: 'No Japanese voice found' }];
   const missing = !list.some(o => o.value === saved);
   return (
@@ -43,7 +44,7 @@ function VoiceSetting({ k, label }) {
           {missing && <option value={saved}>{saved.startsWith('claude:') ? 'Claude voice (not available here)' : 'Saved voice (not on this device)'}</option>}
           {list.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
-        <button data-test={k} onClick={() => H.speakWith(S[k], 'いらっしゃいませ。何名様ですか？')}>Test</button>
+        <button data-test={k} onClick={() => speakWith(S[k], 'いらっしゃいませ。何名様ですか？')}>Test</button>
       </span>
     </div>
   );

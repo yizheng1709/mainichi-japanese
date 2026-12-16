@@ -435,16 +435,11 @@ document.addEventListener("keydown",e=>{const r=e.target.closest&&e.target.close
  if(phase==="session"&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&/^[1-4]$/.test(e.key)){const b=document.querySelector(`[data-g="${e.key}"]`);if(b)b.click()}});
 
 /* what the React parts call back into (see react/legacyHooks.js) */
-H.say=say;H.seenK=seenK;H.registerRP=registerRP;
-H.ITEM=ITEM;H.G=G;H.romajiInput=romajiInput;H.justComposed=justComposed;H.convert=convert;H.judge=judge;H.hasClaude=()=>!!caps.sample;H.claude=()=>caps.sample;
-H.lessons={grammarToday,grammarDoneToday,themeToday,planP,pChunks,pDone,pStarted,loggedToday,cultureToday,logLesson,startPhraseLesson,grade,registerConj,registerJ,LV,PL_N,cultureOpenedFromLessons:()=>{phase="home"}};
-
-H.summary=summary;H.speakWith=speakWith;H.show=show;
-H.voiceOptions=()=>[...(caps.tts?CV.map(([k,l])=>({value:"claude:"+k,label:l})):[]),...jaVoices().map(v=>({value:"sys:"+v.voiceURI,label:vLabel(v)}))];
+H.show=show;H.summary=summary;
+H.cultureOpened=()=>{phase="home"};
+H.lessons={startPhraseLesson,cultureOpenedFromLessons:()=>{phase="home"}};
 voices.changed=()=>H.voicesChanged();
 
-H.cultureOpened=()=>{phase="home"};
-H.cultureRead=c=>{if(c.id===plan().c)S.cLast=ymd();logLesson("c:"+c.id)};
 renderBoard();home();
 
 /* ---------- capabilities ---------- */

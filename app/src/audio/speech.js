@@ -20,3 +20,6 @@ export async function speakWith(vid,t){
  await sysSpeak(kanjiT(t),vid.startsWith("sys:")?vid.slice(4):"");
 }
 export async function say(text){const vid=(vTurn++%2)?S.vb:S.va;await speakWith(vid,sayText(text))}
+
+/* the voices you can pick here: Claude voices (inside Claude), then this device's Japanese voices */
+export const voiceOptions=()=>[...(caps.tts?CV.map(([k,l])=>({value:"claude:"+k,label:l})):[]),...jaVoices().map(v=>({value:"sys:"+v.voiceURI,label:vLabel(v)}))];

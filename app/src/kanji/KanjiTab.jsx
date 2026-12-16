@@ -4,12 +4,14 @@ import { plain } from '../lib/japanese';
 import { esc } from '../lib/util';
 import { Ruby } from '../lib/Ruby';
 import { lexOf, posHTML } from '../lib/wordTypes';
-import { H } from '../react/legacyHooks';
 import { KLV } from '../data/kanjiLevels';
 import { KCATS, KLVL, lvName, wLv, kcmbLoad, kApp, kwId, kcData } from './levels';
 import { KanjiWriter } from './KanjiWriter';
 import { KanjiQuiz } from './KanjiQuiz';
 import { WritingPractice } from './WritingPractice';
+import { say } from '../audio/speech';
+import { seenK } from '../lib/kanjiLog';
+import { registerRP } from '../state/items';
 
 /* the tab's choices, kept while the app is open: view, sort, JLPT level filter, category, selected kanji */
 const K = { view: null, sort: 'new', lv: 'all', cat: 'menu', sel: null, csel: null };
@@ -59,7 +61,7 @@ function Detail({ ch, head, children, have, n }) {
   );
 }
 
-const PlayBtn = ({ jp, ...data }) => <button {...data} aria-label="Play" onClick={() => H.say(jp)}><i className="ic i-volume-2" /></button>;
+const PlayBtn = ({ jp, ...data }) => <button {...data} aria-label="Play" onClick={() => say(jp)}><i className="ic i-volume-2" /></button>;
 
 /* "More words with X": app words first, then common compounds; level-filtered; + Add puts one in reviews */
 export function MoreWords({ ch, have: haveNow }) {
@@ -71,7 +73,7 @@ export function MoreWords({ ch, have: haveNow }) {
   kApp(ch).forEach(w => { const p = plain(w.jp); if (!Hs.has(p)) { Hs.add(p); list.push({ ...w, lv: wLv(w), app: 1 }); } });
   ((dict || {})[ch] || []).forEach(x => { if (!Hs.has(x[0])) { Hs.add(x[0]); list.push({ jp: `{${x[0]}|${x[1]}}`, en: x[2], lv: x[3] }); } });
   const shown = list.filter(w => lvWordOk(w.lv)).slice(0, 24);
-  const add = w => { const id = kwId(w); if (id.startsWith('r:') && !w.v) { S.rpw[id] = { jp: w.jp, en: w.en, src: 'kanji' }; H.registerRP(id); } vAdd(id); H.seenK(w.jp); save(); };
+  const add = w => { const id = kwId(w); if (id.startsWith('r:') && !w.v) { S.rpw[id] = { jp: w.jp, en: w.en, src: 'kanji' }; registerRP(id); } vAdd(id); seenK(w.jp); save(); };
   return (
     <div id="kcmb">
       <h3>More words with {ch}</h3>
@@ -194,7 +196,7 @@ export function KanjiTab() {
   useEffect(() => {
     if (screen || K.view !== 'cat' || !K.csel) return;
     const ws = kcData(K.cat).by[K.csel];
-    if (ws) H.seenK(...ws.filter(w => lvWordOk(wLv(w))).map(w => w.jp));
+    if (ws) seenK(...ws.filter(w => lvWordOk(wLv(w))).map(w => w.jp));
   }, [n, screen]);
   useEffect(() => { if (scroll) document.getElementById('kdet')?.scrollIntoView({ block: 'nearest' }); }, [scroll]);
 

@@ -3,6 +3,7 @@ import { useProgress } from '../state/store';
 import { C } from '../data/culture';
 import { H } from '../react/legacyHooks';
 import { CultureLesson, shuffled } from './CultureLesson';
+import { seenK } from '../lib/kanjiLog';
 
 /* filters are kept while the app is open, like the rest of the tab's settings */
 const prefs = { topic: 'all', show: 'all' };
@@ -29,7 +30,7 @@ export function CultureTab() {
     if (at < 0) { list = C; at = C.findIndex(x => x.id === c.id); }
     setOpen({ lesson: shuffled(c), list, at, n: (open ? open.n : 0) + 1 });
     H.cultureOpened();
-    H.seenK(...c.p, ...c.w.map(w => w[0]));
+    seenK(...c.p, ...c.w.map(w => w[0]));
     window.scrollTo(0, 0);
   };
 

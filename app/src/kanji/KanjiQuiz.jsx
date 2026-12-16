@@ -3,8 +3,9 @@ import { S, save, vAdd, VID } from '../state/store';
 import { plain, kana } from '../lib/japanese';
 import { shuffle, ymd } from '../lib/util';
 import { Ruby } from '../lib/Ruby';
-import { H } from '../react/legacyHooks';
 import { KCATS, KJW, kcData } from './levels';
+import { say } from '../audio/speech';
+import { seenK } from '../lib/kanjiLog';
 
 /* 10 questions from one category: how to read a word, what it means, or which kanji is missing */
 function makeQuiz(cat) {
@@ -57,7 +58,7 @@ export function KanjiQuiz({ cat, onBack, onAgain }) {
     if (picked !== null) return;
     const ok = q.choices[j][0];
     setSt({ ...st, picked: j, score: score + (ok ? 1 : 0), missed: ok ? missed : [...missed, w] });
-    H.seenK(w.jp); H.say(w.jp);
+    seenK(w.jp); say(w.jp);
   };
   const next = () => {
     if (i + 1 < n) { setSt({ ...st, i: i + 1, q: makeQuestion(z, z.qs[i + 1]), picked: null }); return; }
@@ -80,7 +81,7 @@ export function KanjiQuiz({ cat, onBack, onAgain }) {
         </div>
         <div id="rev">{picked !== null && <>
           <div className={'verdict ' + (ok ? 'correct' : 'wrong')}><b>{ok ? 'Correct' : 'Not yet'}</b><span lang="ja">{P}</span> ({kana(w.jp)}) = {w.en}{!ok && w.v ? <><br />Added to your reviews until you get it right.</> : null}</div>
-          <div className="row"><button className="pri" id="knx" ref={nextRef} onClick={next}>{i + 1 < n ? 'Next' : 'See score'}</button><button id="krp" onClick={() => H.say(w.jp)}><i className="ic i-volume-2" />Play</button></div>
+          <div className="row"><button className="pri" id="knx" ref={nextRef} onClick={next}>{i + 1 < n ? 'Next' : 'See score'}</button><button id="krp" onClick={() => say(w.jp)}><i className="ic i-volume-2" />Play</button></div>
         </>}</div>
       </div></div>
     </>

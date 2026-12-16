@@ -3,10 +3,11 @@ import { S, save, useProgress } from '../state/store';
 import { plain, kana } from '../lib/japanese';
 import { shuffle, ymd } from '../lib/util';
 import { Ruby } from '../lib/Ruby';
-import { H } from '../react/legacyHooks';
 import { strokes, RMO } from './strokes';
 import { kApp, kcmbLoad } from './levels';
 import { TracePad } from './TracePad';
+import { say } from '../audio/speech';
+import { seenK } from '../lib/kanjiLog';
 
 /* a word to cue the kanji in the memory step: group words, then app words, then common compounds */
 async function kCue(ch, words) {
@@ -165,7 +166,7 @@ function Kanji({ run, go, finish, next, retry }) {
     timer.current = setTimeout(tick, 300);
   };
   useEffect(() => {
-    if (step === 'watch') { animate(); if (cue) H.say(cue.jp); }
+    if (step === 'watch') { animate(); if (cue) say(cue.jp); }
     if (step === 'trace') setMsg(`Trace stroke 1 of ${n}.`);
     if (step === 'mem') setMsg(`Write it from memory: stroke 1 of ${n}.`);
     return () => clearTimeout(timer.current);
@@ -183,11 +184,11 @@ function Kanji({ run, go, finish, next, retry }) {
     finish({ ch, ok, m, h, cue });
     const p = S.kwp[ch] || { n: 0, good: 0 };
     S.kwp[ch] = { n: p.n + 1, good: p.good + (ok ? 1 : 0), ok, d: ymd() };
-    H.seenK(ch); save();
+    seenK(ch); save();
     setGuide(true);
     setMsg(ok ? <b>Perfect from memory.</b> : <><b>Done</b> with {m} mistake{m === 1 ? '' : 's'} and {h} hint{h === 1 ? '' : 's'}. It’ll come first next time.</>);
     setDone({ m, h, ok });
-    if (cue) H.say(cue.jp);
+    if (cue) say(cue.jp);
   };
   const hint = () => { if (pad.current && pad.current.hint()) stat.current.hints++; };
   const mid = { textAlign: 'center', margin: '8px 0 0' };
