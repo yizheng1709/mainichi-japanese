@@ -2,7 +2,7 @@
 import { $ } from "./lib/dom";
 import { ACH, TIERN, defineAchievements, achAll, achRank, achNext, tcol, fmtN, medal } from "./badges/achievements";
 import { renderBadges } from "./badges/bridge";
-import { S, KEY, fillDefaults, persist, notify } from "./state/store";
+import { S, KEY, fillDefaults, notify, save, onSave, statusOf } from "./state/store";
 import { strokes, RMO } from "./kanji/strokes";
 import { writer, closeWriter, kTracer } from "./kanji/bridge";
 import { esc, DAY, ymd, endToday, shuffle } from "./lib/util";
@@ -23,19 +23,16 @@ const whoHTML=it=>it&&it.who?`<span class="heard">${HEARICON}You’ll hear this 
 
 /* ---------- state ---------- */
 let achT=null,db=null,remoteReady=false,saveT=null,sample=null,tts=null;
-function save(){
- persist();
+onSave(()=>{
  if(db&&remoteReady){clearTimeout(saveT);saveT=setTimeout(pushRemote,1500)}
  renderBoard();
  clearTimeout(achT);achT=setTimeout(achCheck,400);
- notify();
-}
+});
 async function pushRemote(){
  try{await db.doc("progress/main").set({savedAt:S.savedAt,state:JSON.stringify(S),summary:summary()});$("#sync").textContent="Progress synced to your Claude account · tutor can read it."}
  catch(e){$("#sync").textContent="Couldn't sync just now; progress is still saved in this browser."}
 }
 const todayLog=()=>S.log[ymd()]||(S.log[ymd()]={r:0,n:0});
-function statusOf(id){const s=S.items[id];if(!s)return"new";return s.ivl>=7?"known":"learning"}
 function dueIds(){const e=endToday();return Object.keys(S.items).filter(id=>ITEM[id]&&S.items[id].due<=e).sort((a,b)=>S.items[a].due-S.items[b].due)}
 const themeToday=()=>S.themeDate===ymd()&&TAGS[S.theme]?S.theme:null;
 function newIds(){const t=themeToday();if(!t)return[];const c=pChunks(t)[planP(t)]||[];return c.filter(id=>!S.items[id])}

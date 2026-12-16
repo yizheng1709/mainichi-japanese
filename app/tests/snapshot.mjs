@@ -1,4 +1,5 @@
 // Regression snapshot: loads the app with a fixed clock and seeded randomness, visits every tab,
+// (waits 600ms after each click: badges record their date 400ms after a save)
 // then makes a seeded random walk of clicks in each tab, recording the visible HTML after each step.
 // Run against two builds and diff the JSON files to see what a refactor changed.
 // usage: node tests/snapshot.mjs <url> <out.json>
@@ -37,18 +38,18 @@ for (const [sname, seed] of Object.entries(STATES)) {
       for (const [n] of attrs) el.removeAttribute(n);
       for (const [n, v] of attrs) if (n !== 'style' || v) el.setAttribute(n, v);
     }
-    return m.innerHTML.replace(/style="[^"]*transition[^"]*"/g, '').replace(/<p class="kmsg[^>]*>.*?<\/p>/g, '');
+    return m.innerHTML.replace(/style="[^"]*transition[^"]*"/g, '').replace(/<p [^>]*class="kmsg[^"]*"[^>]*>.*?<\/p>/g, '');
   });
   for (const t of TABS) {
     let r = 7;
-    await page.click(`#tabs button[data-t="${t}"]`); await page.waitForTimeout(400);
+    await page.click(`#tabs button[data-t="${t}"]`); await page.waitForTimeout(600);
     snap[`${sname}/${t}`] = await grab();
     for (let k = 0; k < 6; k++) {
       const n = await page.evaluate(t => [...document.querySelectorAll(`#v-${t} button:not([disabled]), #v-${t} [data-kw]`)].filter(b => b.offsetParent).length, t);
       if (!n) break;
       r = (r * 31 + 17) % 9973; const i = r % n;
       const label = await page.evaluate(([t, i]) => { const b = [...document.querySelectorAll(`#v-${t} button:not([disabled]), #v-${t} [data-kw]`)].filter(b => b.offsetParent)[i]; const l = b.textContent.trim().slice(0, 40); b.click(); return l; }, [t, i]);
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(600);
       snap[`${sname}/${t}/${k}:${label}`] = await grab();
     }
   }
