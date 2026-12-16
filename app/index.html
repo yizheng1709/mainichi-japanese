@@ -82,7 +82,8 @@ ruby:not(.on):hover{background:var(--soft)}
 .kwtop{display:flex;justify-content:space-between;align-items:baseline}.kch{font-size:30px}
 .kseg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .ksvg{width:min(280px,72vw);aspect-ratio:1;display:block;margin:12px auto 4px;background:var(--soft);border-radius:12px}
-.ksvg.draw{touch-action:none;cursor:crosshair}
+.ksvg.draw{touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:contain}
+@media(max-width:600px),(pointer:coarse){.ksvg{width:min(360px,100%,56vh);width:min(360px,100%,56svh)}.kact button{min-height:44px}}
 .ksvg path,.ku{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:3.4}
 .ks{stroke:var(--ink)}.kg2{stroke:var(--line)}.kguide{stroke:color-mix(in srgb,var(--mute) 35%,transparent)}.noguide .kguide{stroke:transparent}.kpeek{stroke:var(--ver)!important;opacity:.8}
 .kg{stroke:var(--line);stroke-dasharray:2 2;stroke-width:.6}
@@ -3466,7 +3467,7 @@ async function writer(ch,box){
  const svg=box.querySelector("svg"),msg=box.querySelector(".kmsg"),act=box.querySelector(".kact");
  const paths=cls=>P.map(p=>`<path d="${p}" class="${cls}"/>`).join("");
  const nums=()=>N.map((n,i)=>`<text x="${n[0]}" y="${n[1]}" class="kn">${i+1}</text>`).join("");
- const setM=m=>{clearTimeout(timer);box.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===m)));msg.textContent="";act.innerHTML="";svg.onpointerdown=svg.onpointermove=svg.onpointerup=svg.onpointercancel=null;svg.classList.toggle("draw",m==="trace");({anim,num,trace})[m]()};
+ const setM=m=>{clearTimeout(timer);box.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===m)));msg.textContent="";act.innerHTML="";svg.onpointerdown=svg.onpointermove=svg.onpointerup=svg.onpointercancel=svg.oncontextmenu=null;svg.classList.toggle("draw",m==="trace");({anim,num,trace})[m]()};
  box.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>setM(b.dataset.m));
  function anim(){
   svg.innerHTML=grid+paths("kg2")+paths("ks");const ps=[...svg.querySelectorAll(".ks")];let speed=1;
@@ -3478,7 +3479,7 @@ async function writer(ch,box){
  }
  function num(){svg.innerHTML=grid+paths("ks")+nums();msg.textContent="Each number sits where that stroke starts.";}
  function trace(){
-  let i=0,miss=0,pts=[],guide=true;
+  let i=0,miss=0,guide=true;
   svg.innerHTML=grid+paths("kguide")+'<g class="kdone"></g><polyline class="ku" points=""/><circle class="khint" r="3.5" cx="-10" cy="-10"/>';
   const done=svg.querySelector(".kdone"),pl=svg.querySelector(".ku"),hint=svg.querySelector(".khint"),ref=[...svg.querySelectorAll(".kguide")];
   const ends=ref.map(p=>{const L=p.getTotalLength();return[p.getPointAtLength(0),p.getPointAtLength(L),L]});
@@ -3488,15 +3489,12 @@ async function writer(ch,box){
   act.querySelector(".khb").onclick=()=>{if(i>=P.length)return;showHint();const g=ref[i].cloneNode();g.setAttribute("class","kpeek");done.appendChild(g);setTimeout(()=>g.remove(),1400)};
   act.querySelector(".kgd").onclick=e=>{guide=!guide;svg.classList.toggle("noguide",!guide);e.target.setAttribute("aria-pressed",String(!guide))};
   act.querySelector(".kclr").onclick=()=>{svg.classList.remove("noguide");trace()};
-  const pt=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)*109/r.width,y:(e.clientY-r.top)*109/r.height}};
-  svg.onpointerdown=e=>{if(i>=P.length)return;e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch(_){}pts=[pt(e)];pl.classList.remove("bad");pl.setAttribute("points","")};
-  svg.onpointermove=e=>{if(!pts.length)return;pts.push(pt(e));pl.setAttribute("points",pts.map(q=>q.x.toFixed(1)+","+q.y.toFixed(1)).join(" "))};
-  svg.onpointerup=svg.onpointercancel=()=>{if(!pts.length)return;const a=pts[0],b=pts[pts.length-1];pts=[];
+  kPen(svg,pl,()=>i<P.length,(a,b)=>{
    const [s0,t0,L]=ends[i],dd=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y),tol=L<15?16:Math.min(24,Math.max(15,L*.3));
    if(dd(a,s0)<tol&&(dd(b,t0)<tol+4||L<15)){const g=ref[i].cloneNode();g.setAttribute("class","ks");done.appendChild(g);pl.setAttribute("points","");hint.setAttribute("cx",-10);i++;
-    msg.textContent=i>=P.length?(miss?`Done, with ${miss} retr${miss>1?"ies":"y"}. Hide the guide and try it from memory.`:"Perfect: right order and direction. Hide the guide and try from memory."):`Good. Now stroke ${i+1} of ${P.length}.`}
-   else{miss++;pl.classList.add("bad");msg.textContent=dd(a,t0)<tol&&dd(b,s0)<tol?"Right stroke, wrong direction. Strokes run top to bottom and left to right.":`That isn’t stroke ${i+1}. The red dot shows where it starts.`;showHint()}
-  };
+    msg.textContent=i>=P.length?(miss?`Done, with ${miss} retr${miss>1?"ies":"y"}. Hide the guide and try it from memory.`:"Perfect: right order and direction. Hide the guide and try from memory."):`Good. Now stroke ${i+1} of ${P.length}.`;buzz(12)}
+   else{miss++;buzz([30,40,30]);pl.classList.add("bad");msg.textContent=dd(a,t0)<tol&&dd(b,s0)<tol?"Right stroke, wrong direction. Strokes run top to bottom and left to right.":`That isn’t stroke ${i+1}. The red dot shows where it starts.`;showHint()}
+  });
  }
  setM("anim");
 }
@@ -4055,6 +4053,23 @@ function kQuiz(cat){
  ask();
 }
 /* ---------- kanji writing practice: watch → trace → from memory ---------- */
+/* finger/pen/mouse input for a tracing svg: one pointer at a time (a palm or second finger is ignored),
+   coalesced points for smooth lines on phones, drawn once per frame. A cancelled touch (the browser took
+   the gesture) is dropped, not scored. ok() says whether a stroke may start; end(a,b) gets first and last point. */
+function kPen(svg,pl,ok,end){
+ let id=null,pts=[],raf=0;
+ const pt=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)*109/r.width,y:(e.clientY-r.top)*109/r.height}};
+ const paint=()=>{raf=0;pl.setAttribute("points",pts.map(q=>q.x.toFixed(1)+","+q.y.toFixed(1)).join(" "))};
+ const stop=()=>{id=null;pts=[];cancelAnimationFrame(raf);raf=0};
+ svg.oncontextmenu=e=>e.preventDefault();
+ svg.onpointerdown=e=>{if(id!==null||!ok()||(e.pointerType==="mouse"&&e.button!==0))return;e.preventDefault();id=e.pointerId;try{svg.setPointerCapture(id)}catch(_){}pts=[pt(e)];pl.classList.remove("bad");paint()};
+ svg.onpointermove=e=>{if(e.pointerId!==id)return;e.preventDefault();const c=e.getCoalescedEvents?e.getCoalescedEvents():[];(c.length?c:[e]).forEach(x=>pts.push(pt(x)));if(!raf)raf=requestAnimationFrame(paint)};
+ svg.onpointerup=e=>{if(e.pointerId!==id)return;cancelAnimationFrame(raf);paint();const a=pts[0],b=pts[pts.length-1];id=null;pts=[];end(a,b)};
+ svg.onpointercancel=e=>{if(e.pointerId!==id)return;stop();paint()};
+}
+/* on a short screen, scroll so the pad and its buttons are both in view, without hiding the pad's top under the tabs */
+function kFit(svg,act){requestAnimationFrame(()=>{const nav=$("#tabs"),h=nav&&getComputedStyle(nav).position!=="static"?nav.getBoundingClientRect().bottom:0,s=svg.getBoundingClientRect(),a=act.getBoundingClientRect(),over=a.bottom+8-innerHeight;if(over>0)window.scrollBy(0,Math.min(over,s.top-h-8))})}
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(_){}};
 /* a stroke checker on an svg: same rules as Trace in writer(). opts {guide,msg,onDone(miss,hints)} */
 function kTracer(svg,P,o){
  const grid='<line x1="54.5" y1="2" x2="54.5" y2="107" class="kg"/><line x1="2" y1="54.5" x2="107" y2="54.5" class="kg"/>';
@@ -4062,19 +4077,16 @@ function kTracer(svg,P,o){
  svg.classList.add("draw");svg.classList.toggle("noguide",!o.guide);
  const done=svg.querySelector(".kdone"),pl=svg.querySelector(".ku"),hint=svg.querySelector(".khint"),ref=[...svg.querySelectorAll(".kguide")];
  const ends=ref.map(p=>{const L=p.getTotalLength();return[p.getPointAtLength(0),p.getPointAtLength(L),L]});
- let i=0,miss=0,hints=0,pts=[];
+ let i=0,miss=0,hints=0;
  const say=t=>{o.msg.textContent=t};
  say(o.guide?`Trace stroke 1 of ${P.length}.`:`Write it from memory: stroke 1 of ${P.length}.`);
  const dot=()=>{if(i<ends.length){hint.setAttribute("cx",ends[i][0].x);hint.setAttribute("cy",ends[i][0].y)}};
- const pt=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)*109/r.width,y:(e.clientY-r.top)*109/r.height}};
- svg.onpointerdown=e=>{if(i>=P.length)return;e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch(_){}pts=[pt(e)];pl.classList.remove("bad");pl.setAttribute("points","")};
- svg.onpointermove=e=>{if(!pts.length)return;pts.push(pt(e));pl.setAttribute("points",pts.map(q=>q.x.toFixed(1)+","+q.y.toFixed(1)).join(" "))};
- svg.onpointerup=svg.onpointercancel=()=>{if(!pts.length)return;const a=pts[0],b=pts[pts.length-1];pts=[];
+ kPen(svg,pl,()=>i<P.length,(a,b)=>{
   const [s0,t0,L]=ends[i],dd=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y),tol=L<15?16:Math.min(24,Math.max(15,L*.3));
   if(dd(a,s0)<tol&&(dd(b,t0)<tol+4||L<15)){const g=ref[i].cloneNode();g.setAttribute("class","ks");done.appendChild(g);pl.setAttribute("points","");hint.setAttribute("cx",-10);i++;
-   if(i>=P.length){svg.onpointerdown=null;o.onDone(miss,hints)}else say(`Good. Stroke ${i+1} of ${P.length}.`)}
-  else{miss++;pl.classList.add("bad");say(dd(a,t0)<tol&&dd(b,s0)<tol?"Right stroke, wrong direction. Strokes run top to bottom and left to right.":`That isn’t stroke ${i+1}. The red dot shows where it starts.`);dot()}
- };
+   buzz(12);if(i>=P.length)o.onDone(miss,hints);else say(`Good. Stroke ${i+1} of ${P.length}.`)}
+  else{miss++;buzz([30,40,30]);pl.classList.add("bad");say(dd(a,t0)<tol&&dd(b,s0)<tol?"Right stroke, wrong direction. Strokes run top to bottom and left to right.":`That isn’t stroke ${i+1}. The red dot shows where it starts.`);dot()}
+ });
  return{hint(){if(i>=P.length)return;hints++;dot();const g=ref[i].cloneNode();g.setAttribute("class","kpeek");done.appendChild(g);setTimeout(()=>g.remove(),1400)}};
 }
 /* a word to cue the kanji in the memory step: group words, then app words, then common compounds */
@@ -4108,7 +4120,7 @@ function kWrite(ks,name,by,back,o={}){
    const P=d[0],cue=o.cue||await kCue(ch,by&&by[ch]);
    const steps=s=>`<div class="row" style="justify-content:center;align-items:center;margin:0">${S.kwTrace?`<ol class="kstep" aria-label="Step ${s+1} of 3">${["Watch","Trace","From memory"].map((t,j)=>`<li class="${j===s?"on":j<s?"done":""}">${j<s?"✓":j+1} ${t}</li>`).join("")}</ol>`:'<ol class="kstep"><li class="on">From memory</li></ol>'}${kwTraceBtn()}</div>`;
    const bar=`<div class="bar" aria-hidden="true"><i style="width:${Math.round(i/list.length*100)}%"></i></div>`;
-   const shell=(s,head)=>{top(`${i+1} / ${list.length}`,{bar,html:steps(s)+head+'<svg class="ksvg" viewBox="0 0 109 109" role="img"></svg><p class="kmsg small" aria-live="polite"></p><div class="row kact" style="justify-content:center"></div>'});V.querySelector(".kwtog").onclick=()=>{S.kwTrace=!S.kwTrace;save();start()};return[V.querySelector(".ksvg"),V.querySelector(".kmsg"),V.querySelector(".kact")]};
+   const shell=(s,head)=>{top(`${i+1} / ${list.length}`,{bar,html:steps(s)+head+'<svg class="ksvg" viewBox="0 0 109 109" role="img"></svg><p class="kmsg small" aria-live="polite"></p><div class="row kact" style="justify-content:center"></div>'});V.querySelector(".kwtog").onclick=()=>{S.kwTrace=!S.kwTrace;save();start()};const sv=V.querySelector(".ksvg"),ac=V.querySelector(".kact");kFit(sv,ac);return[sv,V.querySelector(".kmsg"),ac]};
    const cueHTML=hide=>cue?`<p class="jp" lang="ja" style="text-align:center;margin:10px 0 0">${hide?esc(plain(cue.jp).split(ch).join("＿")):esc(plain(cue.jp))}</p><p class="mute small" style="text-align:center">${esc(kana(cue.jp))} · ${esc(cue.en)}</p>`:"";
    /* 1 watch */
    const watch=()=>{
