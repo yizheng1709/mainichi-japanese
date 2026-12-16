@@ -26,6 +26,19 @@ let version = 0;
 export function notify() { version++; listeners.forEach(f => f()); }
 const subscribe = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 
+/* save: store S, run what other parts registered with onSave() (account sync, the board, badges),
+   then update React components */
+const afterSave = [];
+export const onSave = fn => { afterSave.push(fn); };
+export function save() {
+  persist();
+  afterSave.forEach(f => f());
+  notify();
+}
+
+/* a phrase or word's status from its review interval */
+export function statusOf(id) { const s = S.items[id]; if (!s) return "new"; return s.ivl >= 7 ? "known" : "learning"; }
+
 /* in a component: const S = useProgress(); re-renders after every save */
 export function useProgress() {
   useSyncExternalStore(subscribe, () => version);

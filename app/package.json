@@ -10,7 +10,8 @@
     "test:diff": "node tests/diff.mjs",
     "test:kanji": "node tests/kanji.mjs",
     "test:state": "node tests/state.mjs",
-    "test:badges": "node tests/badges.mjs"
+    "test:badges": "node tests/badges.mjs",
+    "test:media": "node tests/media.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
