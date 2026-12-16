@@ -13,3 +13,25 @@ A daily Japanese practice app (published as a Claude artifact) plus a Claude tut
 - Icons: [Lucide](https://lucide.dev) (ISC license), embedded by `tools/icons.py`
 - `tools/`: scripts that rebuild word types, voice word breaks and stroke data
 - `HANDOFF.md`: notes for the next working session
+
+## Set up the tutor locally
+
+The tutor is a Claude Skill in `skill/japanese-tutor/`. Pick one:
+
+**Claude Code (CLI)**: copy the skill into your personal skills folder, then restart Claude Code.
+
+```bash
+git clone https://github.com/yizheng1709/mainichi-japanese.git
+```
+
+```bash
+mkdir -p ~/.claude/skills && cp -r mainichi-japanese/skill/japanese-tutor ~/.claude/skills/
+```
+
+(Or put it in `.claude/skills/` inside a project to use it only there.)
+
+**Claude desktop app or claude.ai**: Settings → Capabilities → Skills → Upload skill, and pick `japanese-tutor.zip`. Turn it on.
+
+**Use it**: start a chat and say *"Let's practice Japanese"*. To link your progress, open the app's **Tutor** tab, copy the progress summary and paste it in.
+
+**After editing the skill**: re-zip it (from `skill/`, run `zip -r ../japanese-tutor.zip japanese-tutor`), then re-copy or re-upload.
