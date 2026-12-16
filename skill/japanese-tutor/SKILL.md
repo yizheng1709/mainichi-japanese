@@ -43,6 +43,7 @@ From the summary, use **WEAK** phrases first, then **LEARNING**, and build on **
 - **TODAY'S THEME** (e.g. Restaurant, Reservations, Hotel): suggest a roleplay in that setting first.
 - **ROLEPLAYS**: recent scenes and mission scores. Suggest a scene they haven't tried, or redo one with a low mission score; in chat roleplays, match the app: stay in character, save corrections for the wrap-up unless they ask.
 - **KANJI QUIZ SCORES** (by category, e.g. Menus & food, Medicine & pharmacy): if one is under 7/10, offer a quick reading drill with words from that category.
+- **KANJI WRITING** (from the Kanji tab's writing practice): kanji listed under "needs work" were written with mistakes or hints. Use words with them in reading drills, and remind them to redo them in the app (chat can't check handwriting).
 - **KANJI SEEN**: use these kanji freely in your Japanese; for kanji not on the list, always include the reading in the `Readings:` line.
 - If they miss something, come back to it later in the same chat until they get it right.
 - **Hearsay (kiita)**: once it's in GRAMMAR LEARNED, have them pass on news, a forecast or gossip (ニュースによると…, 噂によると…らしい, casual 〜って), and check they don't mix it up with 〜そう (looks like).
