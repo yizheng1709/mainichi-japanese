@@ -40,7 +40,7 @@ Each builder can also feed **random practice cards into reviews**, like orders d
   - last version `1797387996-4ef8`
   - Read the live version with `get_artifact` first. Republish with `publish_files`, sending only `index.html` unless the stroke files changed.
   - Capabilities: `db`, `sample`, `tts`, `user`.
-- **Tutor Skill:** `/home/user/japanese/skill/japanese-tutor/`, zipped as `japanese-tutor.zip`. It doesn't know about the order builder, the TCG theme, Tango or Lessons yet. Offer to update it.
+- **Tutor Skill:** `skill/japanese-tutor/`, zipped as `japanese-tutor.zip` (re-zip after edits). Up to date with the 29 phrase themes, the hearsay grammar lesson, the newer culture lessons and kanji writing practice.
 - **Build tools:** `/home/user/japanese/tools/` (see "Rebuilding word data" below).
 
 ## How the order builder works (copy this pattern)
