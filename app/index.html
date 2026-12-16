@@ -40,11 +40,11 @@ input[type=text],select{font-size:16px;min-height:44px;border:1px solid var(--li
 /* tabs */
 nav#tabs{position:sticky;top:0;z-index:20;display:flex;gap:0;margin:16px 0;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 nav#tabs::-webkit-scrollbar{display:none}
-@media(min-width:861px){nav#tabs{justify-content:space-between}}
 @media(max-width:600px){nav#tabs{margin:16px calc(-1*max(4vw,14px));padding:0 max(4vw,14px)}}
 nav#tabs button{flex:none;border:0;border-radius:0;background:none;padding:10px 6px;font-size:14.5px;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap}
 nav#tabs button:hover{color:var(--ink)}
 nav#tabs button[aria-current=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--ver)}
+@media(min-width:601px){nav#tabs{justify-content:space-between}nav#tabs button{flex-direction:column;gap:3px;padding:8px 2px 7px;font-size:12.5px;line-height:1.2}nav#tabs button .ic{width:20px;height:20px}}
 h2{font-size:24px;line-height:1.15;margin:20px 0 8px}
 .mute{color:var(--mute)}.small{font-size:14px}
 /* step rail */
@@ -179,6 +179,44 @@ textarea{width:100%;min-height:200px;font:14px/1.5 ui-monospace,monospace;border
 .dlg>div{background:var(--card);border-radius:14px;padding:20px;max-width:420px}
 .bar{height:6px;background:var(--soft);border-radius:6px;overflow:hidden;margin:4px 0 14px}.bar i{display:block;height:100%;background:var(--ver);transition:width .3s}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+/* icons (Lucide, via CSS masks; colour follows the text) */
+.ic{display:inline-block;width:1.15em;height:1.15em;flex:none;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;vertical-align:-.2em}
+button .ic,a.btn .ic{margin-right:.4em}button[aria-label] .ic,.play .ic,a.btn .ic:last-child{margin:0}a.btn .ic:last-child{margin-left:.35em}
+.play .ic{width:28px;height:28px;margin-left:3px}
+nav button{display:inline-flex;align-items:center;gap:6px}nav button .ic{margin:0;width:1.05em;height:1.05em}
+.step b{display:flex;align-items:center;gap:6px}.step b .ic{color:var(--ver)}.step.done b .ic{color:var(--ok)}
+.ctop>span:first-child{display:inline-flex;align-items:center;gap:8px}
+.ctop>span:first-child::before{content:"";width:1.15em;height:1.15em;flex:none;background:currentColor;-webkit-mask:var(--ci) center/contain no-repeat;mask:var(--ci) center/contain no-repeat}
+.ctop>span:first-child:has(>.ic:first-child)::before{display:none}
+.ctop.listen{--ci:var(--i-headphones)}.ctop.speak{--ci:var(--i-mic)}.ctop.read{--ci:var(--i-book-open)}.ctop.new,.ctop.intro{--ci:var(--i-circle-plus)}.ctop.place,.ctop.rev,.ctop.review{--ci:var(--i-clipboard-check)}.ctop.gram{--ci:var(--i-book-open-text)}.ctop.cult{--ci:var(--i-landmark)}
+.stripe .ic{margin-right:4px}
+/* achievements */
+:root{--t0:light-dark(#9c5a26,#dc9e66);--t1:light-dark(#647180,#b8c4d0);--t2:light-dark(#9a7208,#e6bf45);--t3:light-dark(#1f7d75,#55c8bd);--t4:light-dark(#5548c8,#a297f2);--t5:var(--ver)}
+.rankb{min-height:32px;padding:2px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.55);background:transparent;color:var(--onpri);font-size:14px;display:inline-flex;align-items:center;gap:4px}
+.rankb:hover{background:rgba(255,255,255,.12)}
+.medal{--tc:var(--mute);width:56px;height:56px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--tc);border:2px solid var(--tc);background:color-mix(in srgb,var(--tc) 14%,var(--card))}
+.medal .ic{width:26px;height:26px;margin:0}.medal.lock{border-style:dashed;opacity:.65;background:var(--soft)}
+.medal.sm{width:40px;height:40px}.medal.sm .ic{width:19px;height:19px}
+.achg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.ach{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card)}
+.ach b{display:block;font-size:16px;line-height:1.3}.ach .jn{font-size:13px;color:var(--mute);font-weight:500;margin-left:4px}
+.ach .bar{margin:6px 0 2px;height:7px}.ach .bar i{background:var(--tc,var(--ind2))}
+.pips{display:flex;gap:4px;margin-top:6px}.pips i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--line);display:block}.pips i.on{border-color:var(--tc);background:var(--tc)}
+.rankc{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--card);margin:6px 0 14px}
+.rankc .big{font-size:28px;font-weight:900;line-height:1.1}
+.rankc .bar{margin:8px 0 2px}
+.achstrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:0 0 14px}
+button.achmini{display:flex;gap:10px;align-items:center;text-align:left;font-weight:400;padding:8px 12px;width:100%}
+button.achmini b{display:block;font-size:14px;line-height:1.3}button.achmini .bar{margin:4px 0 0;height:5px}button.achmini .bar i{background:var(--tc)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:10;display:flex;flex-direction:column;gap:8px;width:min(92vw,380px);pointer-events:none}
+#toast button{pointer-events:auto;display:flex;gap:12px;align-items:center;text-align:left;font-weight:400;padding:10px 14px;border-radius:14px;box-shadow:0 14px 34px -12px rgba(5,10,25,.45);animation:pop .35s ease-out}
+#toast b{display:block}
+@keyframes pop{from{transform:translateY(16px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#toast button{animation:none}}
+/* icons:start — Lucide icons, ISC licence, (c) Lucide Icons and Contributors, https://lucide.dev. Built by tools/icons.py */
+:root{--i-play:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z%22 /%3E%3C/svg%3E");--i-arrow-left:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22m12 19-7-7 7-7%22 /%3E%3Cpath d=%22M19 12H5%22 /%3E%3C/svg%3E");--i-external-link:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M15 3h6v6%22 /%3E%3Cpath d=%22M10 14 21 3%22 /%3E%3Cpath d=%22M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6%22 /%3E%3C/svg%3E");--i-x:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M18 6 6 18%22 /%3E%3Cpath d=%22m6 6 12 12%22 /%3E%3C/svg%3E");--i-dices:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Crect width=%2212%22 height=%2212%22 x=%222%22 y=%2210%22 rx=%222%22 ry=%222%22 /%3E%3Cpath d=%22m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6%22 /%3E%3Cpath d=%22M6 18h.01%22 /%3E%3Cpath d=%22M10 14h.01%22 /%3E%3Cpath d=%22M15 6h.01%22 /%3E%3Cpath d=%22M18 9h.01%22 /%3E%3C/svg%3E");--i-blocks:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2%22 /%3E%3Crect x=%2214%22 y=%222%22 width=%228%22 height=%228%22 rx=%221%22 /%3E%3C/svg%3E");--i-drama:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M10 11h.01%22 /%3E%3Cpath d=%22M14 6h.01%22 /%3E%3Cpath d=%22M18 6h.01%22 /%3E%3Cpath d=%22M6.5 13.1h.01%22 /%3E%3Cpath d=%22M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3%22 /%3E%3Cpath d=%22M17.4 9.9c-.8.8-2 .8-2.8 0%22 /%3E%3Cpath d=%22M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7%22 /%3E%3Cpath d=%22M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4%22 /%3E%3C/svg%3E");--i-square-check-big:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344%22 /%3E%3Cpath d=%22m9 11 3 3L22 4%22 /%3E%3C/svg%3E");--i-square:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Crect width=%2218%22 height=%2218%22 x=%223%22 y=%223%22 rx=%222%22 /%3E%3C/svg%3E");--i-lightbulb:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5%22 /%3E%3Cpath d=%22M9 18h6%22 /%3E%3Cpath d=%22M10 22h4%22 /%3E%3C/svg%3E");--i-user-round:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Ccircle cx=%2212%22 cy=%228%22 r=%225%22 /%3E%3Cpath d=%22M20 21a8 8 0 0 0-16 0%22 /%3E%3C/svg%3E");--i-party-popper:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M10 2.015a3 3 0 0 1 .836 3.216%22 /%3E%3Cpath d=%22M14.53 8.849c0-.798.37-1.596 1.755-1.596 1.126 0 1.855-.515 1.855-1.684C18.153 2.948 20.6 2 22 2%22 /%3E%3Cpath d=%22M15 2h.01%22 /%3E%3Cpath d=%22M21 16h.01%22 /%3E%3Cpath d=%22M22 11.764a3 3 0 0 0-4.246.247%22 /%3E%3Cpath d=%22M22 7h.01%22 /%3E%3Cpath d=%22M3.828 15.828 8.13 20.13%22 /%3E%3Cpath d=%22m5.46 11.462 7.001 7%22 /%3E%3Cpath d=%22M6 3h.01%22 /%3E%3Cpath d=%22M6.591 8.465a1 1 0 0 1 1.585-.249l7.595 7.454a1 1 0 0 1-.341 1.646l-12.134 4.68A1 1 0 0 1 2 20.713L6.54 8.579z%22 /%3E%3C/svg%3E");--i-sun:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%224%22 /%3E%3Cpath d=%22M12 2v2%22 /%3E%3Cpath d=%22M12 20v2%22 /%3E%3Cpath d=%22m4.93 4.93 1.41 1.41%22 /%3E%3Cpath d=%22m17.66 17.66 1.41 1.41%22 /%3E%3Cpath d=%22M2 12h2%22 /%3E%3Cpath d=%22M20 12h2%22 /%3E%3Cpath d=%22m6.34 17.66-1.41 1.41%22 /%3E%3Cpath d=%22m19.07 4.93-1.41 1.41%22 /%3E%3C/svg%3E");--i-messages-square:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z%22 /%3E%3Cpath d=%22M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1%22 /%3E%3C/svg%3E");--i-book-a:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20%22 /%3E%3Cpath d=%22m8 13 4-7 4 7%22 /%3E%3Cpath d=%22M9.1 11h5.7%22 /%3E%3C/svg%3E");--i-tv:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22m17 2-5 5-5-5%22 /%3E%3Crect width=%2220%22 height=%2215%22 x=%222%22 y=%227%22 rx=%222%22 /%3E%3C/svg%3E");--i-graduation-cap:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z%22 /%3E%3Cpath d=%22M22 10v6%22 /%3E%3Cpath d=%22M6 12.5V16a6 3 0 0 0 12 0v-3.5%22 /%3E%3C/svg%3E");--i-landmark:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M10 18v-7%22 /%3E%3Cpath d=%22M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z%22 /%3E%3Cpath d=%22M14 18v-7%22 /%3E%3Cpath d=%22M18 18v-7%22 /%3E%3Cpath d=%22M3 22h18%22 /%3E%3Cpath d=%22M6 18v-7%22 /%3E%3C/svg%3E");--i-clipboard-check:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Crect width=%228%22 height=%224%22 x=%228%22 y=%222%22 rx=%221%22 ry=%221%22 /%3E%3Cpath d=%22M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2%22 /%3E%3Cpath d=%22m9 14 2 2 4-4%22 /%3E%3C/svg%3E");--i-brush:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22m11 10 3 3%22 /%3E%3Cpath d=%22M6.5 21A3.5 3.5 0 1 0 3 17.5a2.62 2.62 0 0 1-.708 1.792A1 1 0 0 0 3 21z%22 /%3E%3Cpath d=%22M9.969 17.031 21.378 5.624a1 1 0 0 0-3.002-3.002L6.967 14.031%22 /%3E%3C/svg%3E");--i-settings:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915%22 /%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%223%22 /%3E%3C/svg%3E");--i-trophy:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2%22 /%3E%3Cpath d=%22M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2%22 /%3E%3Cpath d=%22M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3%22 /%3E%3Cpath d=%22M4 22h16%22 /%3E%3Cpath d=%22M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z%22 /%3E%3Cpath d=%22M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3%22 /%3E%3C/svg%3E");--i-flame:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4%22 /%3E%3C/svg%3E");--i-repeat:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22m17 2 4 4-4 4%22 /%3E%3Cpath d=%22M3 11v-1a4 4 0 0 1 4-4h14%22 /%3E%3Cpath d=%22m7 22-4-4 4-4%22 /%3E%3Cpath d=%22M21 13v1a4 4 0 0 1-4 4H3%22 /%3E%3C/svg%3E");--i-circle-plus:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%2210%22 /%3E%3Cpath d=%22M8 12h8%22 /%3E%3Cpath d=%22M12 8v8%22 /%3E%3C/svg%3E");--i-book-open-text:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M12 5v16%22 /%3E%3Cpath d=%22M16 13h2%22 /%3E%3Cpath d=%22M16 9h2%22 /%3E%3Cpath d=%22M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z%22 /%3E%3Cpath d=%22M6 13h2%22 /%3E%3Cpath d=%22M6 9h2%22 /%3E%3C/svg%3E");--i-headphones:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3%22 /%3E%3C/svg%3E");--i-message-square-quote:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M14 14a2 2 0 0 0 2-2V8h-2%22 /%3E%3Cpath d=%22M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z%22 /%3E%3Cpath d=%22M8 14a2 2 0 0 0 2-2V8H8%22 /%3E%3C/svg%3E");--i-target:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%2210%22 /%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%226%22 /%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%222%22 /%3E%3C/svg%3E");--i-calendar-check:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M8 2v3%22 /%3E%3Cpath d=%22M16 2v3%22 /%3E%3Crect x=%223%22 y=%223%22 width=%2218%22 height=%2218%22 rx=%222%22 /%3E%3Cpath d=%22M3 9h18%22 /%3E%3Cpath d=%22m9 15 2 2 4-4%22 /%3E%3C/svg%3E");--i-moon:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401%22 /%3E%3C/svg%3E");--i-sunrise:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M12 3v6%22 /%3E%3Cpath d=%22M16 17a4 4 0 0 0-8 0%22 /%3E%3Cpath d=%22m19.07 9.93-1.41 1.41%22 /%3E%3Cpath d=%22M2 17h2%22 /%3E%3Cpath d=%22M20 17h2%22 /%3E%3Cpath d=%22M22 21H2%22 /%3E%3Cpath d=%22m4.93 9.93 1.41 1.41%22 /%3E%3Cpath d=%22m9 6 3-3 3 3%22 /%3E%3C/svg%3E");--i-undo-2:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M9 14 4 9l5-5%22 /%3E%3Cpath d=%22M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11%22 /%3E%3C/svg%3E");--i-map:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z%22 /%3E%3Cpath d=%22M15 5.764v15%22 /%3E%3Cpath d=%22M9 3.236v15%22 /%3E%3C/svg%3E");--i-award:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526%22 /%3E%3Ccircle cx=%2212%22 cy=%228%22 r=%226%22 /%3E%3C/svg%3E");--i-medal:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15%22 /%3E%3Cpath d=%22M11 12 5.12 2.2%22 /%3E%3Cpath d=%22m13 12 5.88-9.8%22 /%3E%3Cpath d=%22M8 7h8%22 /%3E%3Ccircle cx=%2212%22 cy=%2217%22 r=%225%22 /%3E%3Cpath d=%22M12 18v-2h-.5%22 /%3E%3C/svg%3E");--i-crown:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z%22 /%3E%3Cpath d=%22M5 21h14%22 /%3E%3C/svg%3E");--i-lock:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Crect width=%2218%22 height=%2211%22 x=%223%22 y=%2211%22 rx=%222%22 ry=%222%22 /%3E%3Cpath d=%22M7 11V7a5 5 0 0 1 10 0v4%22 /%3E%3C/svg%3E");--i-chevron-right:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22m9 18 6-6-6-6%22 /%3E%3C/svg%3E");--i-check:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M20 6 9 17l-5-5%22 /%3E%3C/svg%3E");--i-mic:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M12 19v3%22 /%3E%3Cpath d=%22M19 10v2a7 7 0 0 1-14 0v-2%22 /%3E%3Crect x=%229%22 y=%222%22 width=%226%22 height=%2213%22 rx=%223%22 /%3E%3C/svg%3E");--i-book-open:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M12 5v16%22 /%3E%3Cpath d=%22M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z%22 /%3E%3C/svg%3E");--i-clipboard-list:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Crect width=%228%22 height=%224%22 x=%228%22 y=%222%22 rx=%221%22 ry=%221%22 /%3E%3Cpath d=%22M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2%22 /%3E%3Cpath d=%22M12 11h4%22 /%3E%3Cpath d=%22M12 16h4%22 /%3E%3Cpath d=%22M8 11h.01%22 /%3E%3Cpath d=%22M8 16h.01%22 /%3E%3C/svg%3E");--i-sparkles:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z%22 /%3E%3Cpath d=%22M20 2v4%22 /%3E%3Cpath d=%22M22 4h-4%22 /%3E%3Ccircle cx=%224%22 cy=%2220%22 r=%222%22 /%3E%3C/svg%3E");--i-volume-2:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z%22 /%3E%3Cpath d=%22M16 9a5 5 0 0 1 0 6%22 /%3E%3Cpath d=%22M19.364 18.364a9 9 0 0 0 0-12.728%22 /%3E%3C/svg%3E");--i-star:url("data:image/svg+xml,%3Csvg%0A  xmlns=%22http://www.w3.org/2000/svg%22%0A  width=%2224%22%0A  height=%2224%22%0A  viewBox=%220 0 24 24%22%0A  fill=%22none%22%0A  stroke=%22black%22%0A  stroke-width=%222%22%0A  stroke-linecap=%22round%22%0A  stroke-linejoin=%22round%22%0A%3E%3Cpath d=%22M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z%22 /%3E%3C/svg%3E")}
+.i-play{--i:var(--i-play)}.i-arrow-left{--i:var(--i-arrow-left)}.i-external-link{--i:var(--i-external-link)}.i-x{--i:var(--i-x)}.i-dices{--i:var(--i-dices)}.i-blocks{--i:var(--i-blocks)}.i-drama{--i:var(--i-drama)}.i-square-check-big{--i:var(--i-square-check-big)}.i-square{--i:var(--i-square)}.i-lightbulb{--i:var(--i-lightbulb)}.i-user-round{--i:var(--i-user-round)}.i-party-popper{--i:var(--i-party-popper)}.i-sun{--i:var(--i-sun)}.i-messages-square{--i:var(--i-messages-square)}.i-book-a{--i:var(--i-book-a)}.i-tv{--i:var(--i-tv)}.i-graduation-cap{--i:var(--i-graduation-cap)}.i-landmark{--i:var(--i-landmark)}.i-clipboard-check{--i:var(--i-clipboard-check)}.i-brush{--i:var(--i-brush)}.i-settings{--i:var(--i-settings)}.i-trophy{--i:var(--i-trophy)}.i-flame{--i:var(--i-flame)}.i-repeat{--i:var(--i-repeat)}.i-circle-plus{--i:var(--i-circle-plus)}.i-book-open-text{--i:var(--i-book-open-text)}.i-headphones{--i:var(--i-headphones)}.i-message-square-quote{--i:var(--i-message-square-quote)}.i-target{--i:var(--i-target)}.i-calendar-check{--i:var(--i-calendar-check)}.i-moon{--i:var(--i-moon)}.i-sunrise{--i:var(--i-sunrise)}.i-undo-2{--i:var(--i-undo-2)}.i-map{--i:var(--i-map)}.i-award{--i:var(--i-award)}.i-medal{--i:var(--i-medal)}.i-crown{--i:var(--i-crown)}.i-lock{--i:var(--i-lock)}.i-chevron-right{--i:var(--i-chevron-right)}.i-check{--i:var(--i-check)}.i-mic{--i:var(--i-mic)}.i-book-open{--i:var(--i-book-open)}.i-clipboard-list{--i:var(--i-clipboard-list)}.i-sparkles{--i:var(--i-sparkles)}.i-volume-2{--i:var(--i-volume-2)}.i-star{--i:var(--i-star)}
+/* icons:end */
 </style>
 </head>
 <body>
@@ -189,21 +227,22 @@ textarea{width:100%;min-height:200px;font:14px/1.5 ui-monospace,monospace;border
       <div class="c"><div class="big"><ruby class="on">今日<rt>きょう</rt></ruby></div><div class="rom">KYŌ · TODAY</div></div>
       <div class="side r"><span>あした Tomorrow →</span><b id="tmr">0 due</b></div>
     </div>
-    <div class="stripe"><span><span class="dot">MJ</span>Mainichi Japanese</span><span id="streak">Streak 0 days</span><span id="known">0 phrases known</span></div>
+    <div class="stripe"><span><span class="dot">MJ</span>Mainichi Japanese</span><span><i class="ic i-flame"></i><span id="streak">Streak 0 days</span></span><span><i class="ic i-check"></i><span id="known">0 phrases known</span></span><button type="button" class="rankb" id="rankb"><i class="ic i-trophy"></i><span id="rankt">Badges</span></button></div>
   </section>
 
   <nav id="tabs">
-    <button data-t="today" aria-current="true">Today</button>
-    <button data-t="deck">Phrases</button>
-    <button data-t="tango">Tango 単語</button>
-    <button data-t="media">Real media</button>
-    <button data-t="library">Lessons</button>
-    <button data-t="culture">Culture</button>
-    <button data-t="quiz">Quiz</button>
-    <button data-t="build">Builders</button>
-    <button data-t="rp">Roleplay</button>
-    <button data-t="kanji">Kanji</button>
-    <button data-t="tutor">Tutor &amp; settings</button>
+    <button data-t="today" aria-current="true"><i class="ic i-sun"></i>Today</button>
+    <button data-t="badges"><i class="ic i-trophy"></i>Badges</button>
+    <button data-t="deck"><i class="ic i-messages-square"></i>Phrases</button>
+    <button data-t="tango"><i class="ic i-book-a"></i>Tango 単語</button>
+    <button data-t="media"><i class="ic i-tv"></i>Real media</button>
+    <button data-t="library"><i class="ic i-graduation-cap"></i>Lessons</button>
+    <button data-t="culture"><i class="ic i-landmark"></i>Culture</button>
+    <button data-t="quiz"><i class="ic i-clipboard-check"></i>Quiz</button>
+    <button data-t="build"><i class="ic i-blocks"></i>Builders</button>
+    <button data-t="rp"><i class="ic i-drama"></i>Roleplay</button>
+    <button data-t="kanji"><i class="ic i-brush"></i>Kanji</button>
+    <button data-t="tutor"><i class="ic i-settings"></i>Tutor &amp; settings</button>
   </nav>
 
   <main>
@@ -218,7 +257,9 @@ textarea{width:100%;min-height:200px;font:14px/1.5 ui-monospace,monospace;border
     <section id="v-quiz" class="hidden"></section>
     <section id="v-rp" class="hidden"></section>
     <section id="v-tutor" class="hidden"></section>
+    <section id="v-badges" class="hidden"></section>
   </main>
+  <div id="toast" role="status" aria-live="polite"></div>
   <p class="mute small" id="sync">Progress saves in this browser.</p>
 </div>
 
@@ -752,13 +793,14 @@ function romaToKana(s,final){
 const KEY="mainichi-jp-v1";
 let S={items:{},placed:false,newPerDay:6,romaji:true,rate:0.9,scheme:"matcha",va:"claude:glassy",vb:"claude:rounded",log:{},savedAt:0,theme:null,themeDate:null,kanji:{},kw:{},gDone:[],gDate:null,gToday:null,cDone:[],cLast:null,gScores:{},jScores:{}};
 try{const l=JSON.parse(localStorage.getItem(KEY)||"null");if(l&&l.items)S=Object.assign(S,l)}catch(e){}
-S.kanji=S.kanji||{};S.kw=S.kw||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.gScores=S.gScores||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.cq=S.cq||null;S.kqz=S.kqz||null;S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];
-let db=null,remoteReady=false,saveT=null,sample=null,tts=null;
+S.kanji=S.kanji||{};S.kw=S.kw||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.gScores=S.gScores||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.cq=S.cq||null;S.kqz=S.kqz||null;S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];S.ach=S.ach||{};S.ax=Object.assign({ob:0,owl:0,bird:0,pd:{}},S.ax||{});
+let achT=null,db=null,remoteReady=false,saveT=null,sample=null,tts=null;
 function save(){
  S.savedAt=Date.now();
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
  if(db&&remoteReady){clearTimeout(saveT);saveT=setTimeout(pushRemote,1500)}
  renderBoard();
+ clearTimeout(achT);achT=setTimeout(achCheck,400);
 }
 async function pushRemote(){
  try{await db.doc("progress/main").set({savedAt:S.savedAt,state:JSON.stringify(S),summary:summary()});$("#sync").textContent="Progress synced to your Claude account · tutor can read it."}
@@ -789,6 +831,7 @@ function grade(id,g){
   s.ivl=ivl;s.relearn=false;s.due=now+Math.round(ivl)*DAY-3*3600e3;
  }
  s.reps++;s.last=g;s.seen=now;
+ {const hr=new Date().getHours();if(hr>=23||hr<3)S.ax.owl++;else if(hr>=5&&hr<7)S.ax.bird++}
  todayLog().r++;save();
 }
 function preview(id,g){
@@ -855,19 +898,22 @@ function renderBoard(){
  $("#yday").textContent=(yl?yl.r:0)+" reviews";
  const t1=endToday()+DAY;$("#tmr").textContent=Object.values(S.items).filter(s=>s.due>endToday()&&s.due<=t1).length+" due";
  $("#streak").textContent="Streak "+streak()+(streak()===1?" day":" days");
+ try{const r=achRank();$("#rankt").textContent=r.cur[1]+" · "+r.pts}catch(e){}
  $("#known").textContent=Object.keys(S.items).filter(id=>isPhrase(id)&&statusOf(id)==="known").length+" of "+D.length+" phrases known";
 }
 
 /* ---------- today / session ---------- */
 let Q=[],qTotal=0,phase="home",listenDone=false;
 const T=$("#v-today");
+const STEPIC={review:"repeat",new:"circle-plus",grammar:"book-open-text",listen:"headphones",media:"tv",culture:"landmark"};
 function steps(cur){
  const lg=todayLog(),due=dueIds().length;
  const st=[["review","Review",due?due+" due":"All done",!due&&lg.r>0],(()=>{const t=themeToday();if(!t)return["new","New phrases","Pick a theme",false];const i=planP(t),k="p:"+t+":"+i,dn=loggedToday(k);return["new","New phrases",TAGS[t]+" "+(i+1)+(dn?"":pDone(t,i)?" · review":" · "+newIds().length+" new"),dn]})(),["grammar","Grammar",grammarToday()?plain(grammarToday().title).split(":")[0]+(grammarIsReview()?" · review":""):"All learned",grammarDoneToday()],["listen","Listen","Short dialogue",listenDone],["media","Real Japanese",inpTot()+" / "+S.inp.goal+" min",inpTot()>=S.inp.goal]];
  const cu=cultureToday();
  if(cu){const dn=loggedToday("c:"+cu.id);st.push(["culture","+ Culture",cu.title+(!dn&&S.cDone.includes(cu.id)?" · review":""),dn])}
+ if(st.every(s=>s[3])&&!S.ax.pd[ymd()]){S.ax.pd[ymd()]=1;save()}
  const tagN=cur===""?"button":"div";
- return '<div class="steps">'+st.map(s=>`<${tagN} ${tagN==="button"?`type="button" data-step="${s[0]}"`:""} class="step ${s[3]?"done":""} ${cur===s[0]?"now":""}"><b>${s[1]}</b>${s[2]}</${tagN}>`).join("")+"</div>"+(cur===""?'<p class="mute small" style="margin:-8px 0 14px">Tap any step to do it, in any order.</p>':'<div class="row" style="margin:-8px 0 12px"><button type="button" data-home class="small">← All steps</button><span class="mute small">Your answers so far are saved.</span></div>');
+ return '<div class="steps">'+st.map(s=>`<${tagN} ${tagN==="button"?`type="button" data-step="${s[0]}"`:""} class="step ${s[3]?"done":""} ${cur===s[0]?"now":""}"><b>${STEPIC[s[0]]?`<i class="ic i-${STEPIC[s[0]]}"></i>`:""}${s[1].replace(/^\+ /,"")}</b>${s[2]}</${tagN}>`).join("")+"</div>"+(cur===""?'<p class="mute small" style="margin:-8px 0 14px">Tap any step to do it, in any order.</p>':'<div class="row" style="margin:-8px 0 12px"><button type="button" data-home class="small"><i class="ic i-arrow-left"></i>All steps</button><span class="mute small">Your answers so far are saved.</span></div>');
 }
 function home(){
  phase="home";
@@ -880,7 +926,8 @@ function home(){
  <div class="themes">${TAGSORT.map(t=>{const st=themeStats(t);return `<button data-th="${t}" aria-pressed="${t===th}" ${st.started>=st.all?'class="full"':''}>${TAGS[t]}<small>${st.started}/${st.all} started</small></button>`}).join("")}</div>
  ${th&&!nl&&!loggedToday("p:"+th+":"+planP(th))?`<p class="note">You already did ${esc(TAGS[th])} ${planP(th)+1}, so today it's a review. Tap New phrases to review it, or pick any lesson in the Lessons tab.</p>`:""}
  ${fails?`<p class="note"><b>${fails} missed phrase${fails>1?"s":""}</b> waiting. Each stays in your session until you get it right.</p>`:""}
- <div class="row"><button class="pri" id="go" ${due+nl?"":"disabled"}>Start all: ${due} reviews${th?" + "+nl+" new":""}</button>${grammarToday()&&!grammarDoneToday()?`<button id="go-gram">${grammarIsReview()?"Grammar review":"Grammar"}: ${ruby(grammarToday().title.split(":")[0])}</button>`:""}${cultureDue()?`<button id="go-cult">Culture: ${esc(cultureDue().title)}</button>`:""}<button id="go-listen">Listening dialogue</button><button id="go-media">Real media picks</button><button id="go-lessons">All lessons →</button></div>
+ <div class="row"><button class="pri" id="go" ${due+nl?"":"disabled"}>Start all: ${due} reviews${th?" + "+nl+" new":""}</button>${grammarToday()&&!grammarDoneToday()?`<button id="go-gram">${grammarIsReview()?"Grammar review":"Grammar"}: ${ruby(grammarToday().title.split(":")[0])}</button>`:""}${cultureDue()?`<button id="go-cult">Culture: ${esc(cultureDue().title)}</button>`:""}<button id="go-listen">Listening dialogue</button><button id="go-media">Real media picks</button><button id="go-lessons"><i class="ic i-graduation-cap"></i>All lessons</button></div>
+ ${achStrip()}
  ${th?"":'<p class="mute small">Pick a theme to add new phrases. You can start your reviews without one.</p>'}`;
  T.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{S.theme=b.dataset.th;S.themeDate=ymd();save();home()});
  T.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{const k=b.dataset.step;
@@ -914,7 +961,7 @@ function next(){
  const m=modeFor(it.id);
  if(m==="mc")return mcReview(it);
  if(m==="listen"){
-  T.innerHTML=head("listen","Listen · what does it mean?")+`${whoHTML(it)?`<p style="margin:0 0 10px">${whoHTML(it)}</p>`:""}<button class="play" id="pl" aria-label="Play audio">▶</button><p class="mute">Listen, say the meaning to yourself, then check.</p><div id="rev"></div><div class="row" id="act"><button class="pri" id="show">Show answer</button></div></div></div>`;
+  T.innerHTML=head("listen","Listen · what does it mean?")+`${whoHTML(it)?`<p style="margin:0 0 10px">${whoHTML(it)}</p>`:""}<button class="play" id="pl" aria-label="Play audio"><i class="ic i-play"></i></button><p class="mute">Listen, say the meaning to yourself, then check.</p><div id="rev"></div><div class="row" id="act"><button class="pri" id="show">Show answer</button></div></div></div>`;
   $("#pl").onclick=()=>say(it.jp);say(it.jp);$("#show").onclick=()=>reveal(it,null);
  }else if(m==="read"){
   T.innerHTML=head("read","Read · type the reading")+`<div class="jp huge">${esc(plain(it.jp))}</div>${ansBox()}<div id="rev"></div></div></div>`;
@@ -1020,7 +1067,7 @@ function reveal(it,res){
  const af=$("#af");if(af)af.remove();const idk=$("#idk");if(idk)idk.parentElement.remove();const act=$("#act");if(act)act.remove();
  const sug=res?{correct:3,close:2,wrong:1}[res.v]:0;
  $("#rev").innerHTML=(res?`<div class="verdict ${res.v}"><b>${{correct:"Correct",close:"Close",wrong:"Not yet"}[res.v]}</b>${res.you?'You typed: '+esc(res.you)+'<br>':''}${esc(res.fb||"")}${res.nat?'<br>Natural: '+esc(res.nat):''}</div>`:"")+
- `<div class="jp" id="rj" style="margin-top:12px">${ruby(it.jp)}</div><div class="row" style="margin-top:4px"><button id="rp" aria-label="Play">▶ Play</button><button id="ra">Show readings</button></div><p class="en">${ruby(it.en)}</p>${whoHTML(it)}${it.cas?`<div class="cas"><span class="lab">Casual</span>${ruby(it.cas)}</div>`:""}${it.tb?`<div class="cas tb"><span class="lab">Textbook</span>${ruby(it.tb)} <span class="mute" style="font-size:13px">· correct but stiffer</span></div>`:""}${obBtn(it)}${it.note?`<div class="note">${ruby(it.note)}</div>`:""}${wbHTML(it.id)}${kanjiRow(it.jp)}
+ `<div class="jp" id="rj" style="margin-top:12px">${ruby(it.jp)}</div><div class="row" style="margin-top:4px"><button id="rp"><i class="ic i-volume-2"></i>Play</button><button id="ra">Show readings</button></div><p class="en">${ruby(it.en)}</p>${whoHTML(it)}${it.cas?`<div class="cas"><span class="lab">Casual</span>${ruby(it.cas)}</div>`:""}${it.tb?`<div class="cas tb"><span class="lab">Textbook</span>${ruby(it.tb)} <span class="mute" style="font-size:13px">· correct but stiffer</span></div>`:""}${obBtn(it)}${it.note?`<div class="note">${ruby(it.note)}</div>`:""}${wbHTML(it.id)}${kanjiRow(it.jp)}
  ${res&&res.v==="wrong"?`<p class="small mute" style="margin-top:14px">Say it out loud twice. It comes back later in this session until you get it right.</p><div class="grades" style="grid-template-columns:1fr"><button class="pri" data-g="1">Got it, show me again later</button></div>`:
  `<div class="grades" ${res&&res.v==="close"?'style="grid-template-columns:repeat(2,minmax(0,1fr))"':""}>${(res&&res.v==="close"?[[1,"Again"],[2,"Hard"]]:[[1,"Again"],[2,"Hard"],[3,"Good"],[4,"Easy"]]).map(([g,l])=>`<button data-g="${g}" class="${g===sug?"sug":""}">${l}<small>${preview(it.id,g)}</small></button>`).join("")}</div>${res&&res.v==="close"?'<p class="small mute">Close isn’t right yet, so it comes back this session.</p>':""}`}`;
  seenK(it.jp,it.cas);
@@ -1029,7 +1076,7 @@ function reveal(it,res){
  T.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const g=+b.dataset.g;grade(it.id,g);if(g<=2)Q.splice(Math.min(Q.length,3+Math.floor(Math.random()*3)),0,{id:it.id,kind:"rev"});next()});
 }
 function intro(it){
- T.innerHTML=head("new","New phrase")+`<span class="tag">${esc(TAGS[it.tag])}</span>${whoHTML(it)}<div class="jp" id="rj">${ruby(it.jp)}</div><div class="row" style="margin-top:4px"><button id="rp">▶ Play</button><button id="ra">Show readings</button></div><p class="en">${esc(it.en)}</p>${it.cas?`<div class="cas"><span class="lab">Casual</span>${ruby(it.cas)}</div>`:""}${it.tb?`<div class="cas tb"><span class="lab">Textbook</span>${ruby(it.tb)} <span class="mute" style="font-size:13px">· correct but stiffer</span></div>`:""}${obBtn(it)}${it.note?`<div class="note">${esc(it.note)}</div>`:""}${wbHTML(it.id)}${kanjiRow(it.jp)}<p class="mute small">Hear it, repeat it out loud twice (shadowing), then test yourself right away.</p><div class="row"><button class="pri" id="ok">Got it, test me</button><button id="knew">I already know this</button></div></div></div>`;
+ T.innerHTML=head("new","New phrase")+`<span class="tag">${esc(TAGS[it.tag])}</span>${whoHTML(it)}<div class="jp" id="rj">${ruby(it.jp)}</div><div class="row" style="margin-top:4px"><button id="rp"><i class="ic i-volume-2"></i>Play</button><button id="ra">Show readings</button></div><p class="en">${esc(it.en)}</p>${it.cas?`<div class="cas"><span class="lab">Casual</span>${ruby(it.cas)}</div>`:""}${it.tb?`<div class="cas tb"><span class="lab">Textbook</span>${ruby(it.tb)} <span class="mute" style="font-size:13px">· correct but stiffer</span></div>`:""}${obBtn(it)}${it.note?`<div class="note">${esc(it.note)}</div>`:""}${wbHTML(it.id)}${kanjiRow(it.jp)}<p class="mute small">Hear it, repeat it out loud twice (shadowing), then test yourself right away.</p><div class="row"><button class="pri" id="ok">Got it, test me</button><button id="knew">I already know this</button></div></div></div>`;
  $("#rp").onclick=()=>say(it.jp);$("#ra").onclick=()=>$("#rj").classList.toggle("allr");say(it.jp);seenK(it.jp,it.cas);
  $("#ok").onclick=()=>{S.items[it.id]={ivl:0,ease:2.5,reps:0,lapses:0,due:Date.now()};todayLog().n++;save();Q.splice(Math.min(Q.length,2),0,{id:it.id,kind:"rev"});next()};
  $("#knew").onclick=()=>{S.items[it.id]={ivl:7,ease:2.6,reps:2,lapses:0,due:Date.now()+7*DAY};save();next()};
@@ -1962,9 +2009,9 @@ function openVList(l){
  const V=$("#v-tango"),ws=vWords(l);
  const draw=()=>{
   const toAdd=ws.filter(v=>!S.items[VID(v)]&&!S.vKnown[VID(v)]).length;
-  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="vback">← All lists</button></div><h2>${esc(VLIST[l].name)}</h2><p class="mute small">${esc(VLIST[l].group)} · ${ws.length} words${S.vLv?" at N"+S.vLv:""} · tap kanji for readings</p>
+  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="vback"><i class="ic i-arrow-left"></i>All lists</button></div><h2>${esc(VLIST[l].name)}</h2><p class="mute small">${esc(VLIST[l].group)} · ${ws.length} words${S.vLv?" at N"+S.vLv:""} · tap kanji for readings</p>
   <div class="row" style="margin:0 0 10px"><button class="pri" id="vall" ${toAdd?"":"disabled"}>+ Add ${toAdd} to reviews</button><button id="vquiz">Quiz (${Math.min(10,ws.length)})</button>${S.vq[l]?`<span class="small mute">Best ${S.vq[l].best}/${S.vq[l].of} · Last ${S.vq[l].last}/${S.vq[l].of} · ${S.vq[l].date}</span>`:""}</div>
-  <div>${ws.map(v=>{const id=VID(v),inR=!!S.items[id],kn=!!S.vKnown[id];return `<div class="vrow${kn?" kn":""}"><button data-vp="${esc(id)}" aria-label="Play">▶</button><div><div class="j" lang="ja">${ruby(v[2])} ${lvBadge(v[1])}</div><div>${esc(v[3])} ${posHTML(v[4])}</div><div class="vex"><button class="mini" data-vs="${esc(v[5])}" aria-label="Play example">▶</button> <span lang="ja">${ruby(v[5])}</span> <span class="mute">${esc(v[6])}</span></div>${kanjiRow(v[2])}</div><div class="vbtn"><button data-vr="${esc(id)}" ${inR?"disabled":""}>${inR?"In reviews ✓":"+ Review"}</button><button data-vk="${esc(id)}" aria-pressed="${kn}">${kn?"Known ✓":"I know it"}</button></div></div>`}).join("")}</div>`;
+  <div>${ws.map(v=>{const id=VID(v),inR=!!S.items[id],kn=!!S.vKnown[id];return `<div class="vrow${kn?" kn":""}"><button data-vp="${esc(id)}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j" lang="ja">${ruby(v[2])} ${lvBadge(v[1])}</div><div>${esc(v[3])} ${posHTML(v[4])}</div><div class="vex"><button class="mini" data-vs="${esc(v[5])}" aria-label="Play example"><i class="ic i-volume-2"></i></button> <span lang="ja">${ruby(v[5])}</span> <span class="mute">${esc(v[6])}</span></div>${kanjiRow(v[2])}</div><div class="vbtn"><button data-vr="${esc(id)}" ${inR?"disabled":""}>${inR?"In reviews ✓":"+ Review"}</button><button data-vk="${esc(id)}" aria-pressed="${kn}">${kn?"Known ✓":"I know it"}</button></div></div>`}).join("")}</div>`;
   seenK(...ws.map(v=>v[2]),...ws.map(v=>v[5]));
   $("#vback").onclick=renderTango;$("#vquiz").onclick=()=>vQuiz(l);
   $("#vall").onclick=()=>{ws.forEach(v=>{if(!S.vKnown[VID(v)])vAdd(VID(v))});save();draw()};
@@ -1984,15 +2031,15 @@ function vQuiz(l){
   const v=qs[i],canRead=/[一-鿿]/.test(plain(v[2]))&&kanjiW.length>=4,types=["meaning","listen",...(canRead?["reading"]:[])],t=types[Math.floor(Math.random()*types.length)];
   let prompt,choices,label,key;
   if(t==="meaning"){label="What does it mean?";prompt=`<div class="jp" lang="ja">${ruby(v[2])}</div>`;key=x=>x[3];choices=opts(v,key,pool).map(x=>[x===v,esc(x[3])])}
-  else if(t==="listen"){label="Listen · what does it mean?";prompt=`<button class="play" id="vpl" aria-label="Play audio">▶</button>`;key=x=>x[3];choices=opts(v,key,pool).map(x=>[x===v,esc(x[3])])}
+  else if(t==="listen"){label="Listen · what does it mean?";prompt=`<button class="play" id="vpl" aria-label="Play audio"><i class="ic i-play"></i></button>`;key=x=>x[3];choices=opts(v,key,pool).map(x=>[x===v,esc(x[3])])}
   else{label="How do you read it?";prompt=`<div class="jp huge" lang="ja">${esc(plain(v[2]))}</div>`;key=x=>kana(x[2]);choices=opts(v,key,kanjiW).map(x=>[x===v,esc(kana(x[2]))])}
-  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="vback">← ${esc(VLIST[l].name)}</button></div><div class="bar" aria-hidden="true"><i style="width:${Math.round(i/qs.length*100)}%"></i></div><div class="card"><div class="ctop place"><span>${esc(VLIST[l].name)} quiz · ${label}</span><span>${i+1} / ${qs.length}</span></div><div class="cbody">${prompt}<div class="opts">${choices.map((c,j)=>`<button data-c="${j}">${c[1]}</button>`).join("")}</div><div id="rev"></div></div></div>`;
+  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="vback"><i class="ic i-arrow-left"></i>${esc(VLIST[l].name)}</button></div><div class="bar" aria-hidden="true"><i style="width:${Math.round(i/qs.length*100)}%"></i></div><div class="card"><div class="ctop place"><span>${esc(VLIST[l].name)} quiz · ${label}</span><span>${i+1} / ${qs.length}</span></div><div class="cbody">${prompt}<div class="opts">${choices.map((c,j)=>`<button data-c="${j}">${c[1]}</button>`).join("")}</div><div id="rev"></div></div></div>`;
   $("#vback").onclick=()=>openVList(l);
   if(t==="listen"){$("#vpl").onclick=()=>say(v[2]);say(v[2])}
   if(t!=="listen")seenK(v[2]);
   V.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const box=b.parentElement;if(box.dataset.done)return;box.dataset.done=1;const ok=choices[+b.dataset.c][0];
    box.querySelectorAll("button").forEach(x=>{if(choices[+x.dataset.c][0])x.classList.add("right")});if(!ok){b.classList.add("bad");missed.push(v)}else score++;
-   $("#rev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not yet"}</b><span lang="ja">${ruby(v[2])}</span> (${esc(kana(v[2]))}) = ${esc(v[3])} ${posHTML(v[4])}<br><span lang="ja">${ruby(v[5])}</span> <span class="mute">${esc(v[6])}</span>${ok?"":"<br>Added to your reviews until you get it right."}</div><div class="row"><button class="pri" id="vnx">${i+1<qs.length?"Next":"See score"}</button><button id="vrp">▶ Play</button></div>`;
+   $("#rev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not yet"}</b><span lang="ja">${ruby(v[2])}</span> (${esc(kana(v[2]))}) = ${esc(v[3])} ${posHTML(v[4])}<br><span lang="ja">${ruby(v[5])}</span> <span class="mute">${esc(v[6])}</span>${ok?"":"<br>Added to your reviews until you get it right."}</div><div class="row"><button class="pri" id="vnx">${i+1<qs.length?"Next":"See score"}</button><button id="vrp"><i class="ic i-volume-2"></i>Play</button></div>`;
    if(t!=="listen")say(v[2]);
    $("#vrp").onclick=()=>say(v[2]);$("#vnx").onclick=()=>{i++;ask()};$("#vnx").focus()});
  };
@@ -2000,7 +2047,7 @@ function vQuiz(l){
   const prev=S.vq[l];S.vq[l]={best:Math.max(score,prev?prev.best:0),last:score,of:qs.length,date:ymd()};
   missed.forEach(v=>{const id=VID(v);if(S.items[id]){S.items[id].due=Date.now();S.items[id].relearn=true}else{vAdd(id);S.items[id].relearn=true}delete S.vKnown[id]});
   save();
-  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="vback">← ${esc(VLIST[l].name)}</button></div><div class="card"><div class="ctop place"><span>Quiz score</span><span>${ymd()}</span></div><div class="cbody"><p class="jp">${score} / ${qs.length}</p><p class="mute">Best ${S.vq[l].best}/${qs.length}</p>${missed.length?`<p><b>Missed (now in your reviews until you get them right):</b></p><div>${missed.map(v=>`<div lang="ja" style="margin:4px 0">${ruby(v[2])} <span class="mute">${esc(kana(v[2]))} · ${esc(v[3])}</span></div>`).join("")}</div>`:"<p>Perfect. 完璧！</p>"}<div class="row"><button class="pri" id="vagain">Retake quiz</button><button id="vlist">Back to list</button></div></div></div>`;
+  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="vback"><i class="ic i-arrow-left"></i>${esc(VLIST[l].name)}</button></div><div class="card"><div class="ctop place"><span>Quiz score</span><span>${ymd()}</span></div><div class="cbody"><p class="jp">${score} / ${qs.length}</p><p class="mute">Best ${S.vq[l].best}/${qs.length}</p>${missed.length?`<p><b>Missed (now in your reviews until you get them right):</b></p><div>${missed.map(v=>`<div lang="ja" style="margin:4px 0">${ruby(v[2])} <span class="mute">${esc(kana(v[2]))} · ${esc(v[3])}</span></div>`).join("")}</div>`:"<p>Perfect. 完璧！</p>"}<div class="row"><button class="pri" id="vagain">Retake quiz</button><button id="vlist">Back to list</button></div></div></div>`;
   $("#vback").onclick=$("#vlist").onclick=()=>openVList(l);$("#vagain").onclick=()=>vQuiz(l);window.scrollTo(0,0);
  };
  ask();window.scrollTo(0,0);
@@ -2100,7 +2147,7 @@ function mountOB(el,pk){
    (P.items?`<div class="obg"><span class="lab">Item</span>${P.items.map((x,i)=>chip(sel.item===i,`data-obi="${i}"`,esc(x[0]))).join("")}</div>`:"")+
    P.groups.map((g,gi)=>`<div class="obg"><span class="lab">${esc(g.en)}${g.one?"":" · any"}</span>${g.o.map((o,oi)=>chip((sel.g[gi]||[]).includes(oi),`data-obg="${gi}" data-obo="${oi}"`,esc(o[0]))).join("")}</div>`).join("")+
    (P.count?`<div class="obg"><span class="lab">How many</span>${chip(sel.c<0,'data-obc="-1"',"1")}${OBCOUNT.map((c,i)=>chip(sel.c===i,`data-obc="${i}"`,c[0])).join("")}</div>`:"")+
-   `<div class="obout">${out?`<div class="jp" style="font-size:22px">${ruby(out.jp)}</div><p class="en" style="margin:6px 0 0">${esc(out.en)}</p>`:'<p class="mute">Pick something above.</p>'}<div class="row" style="margin-top:10px"><button type="button" data-oba="play"${out?"":" disabled"}>▶ Play</button><button type="button" data-oba="rand">🎲 Random order</button><button type="button" data-oba="clear">Clear</button></div></div>`+
+   `<div class="obout">${out?`<div class="jp" style="font-size:22px">${ruby(out.jp)}</div><p class="en" style="margin:6px 0 0">${esc(out.en)}</p>`:'<p class="mute">Pick something above.</p>'}<div class="row" style="margin-top:10px"><button type="button" data-oba="play"${out?"":" disabled"}><i class="ic i-volume-2"></i>Play</button><button type="button" data-oba="rand"><i class="ic i-dices"></i>Random order</button><button type="button" data-oba="clear">Clear</button></div></div>`+
    `<p class="small mute" style="margin:8px 0 0">${pk==="ramen"?"Ramen shops often take the noodle/flavour/oil requests in one breath: かため、こいめ、おおめ. Extra noodles later: {替玉|かえだま}お願いします.":pk==="konbini"?"These are your replies when the clerk asks. You only need the ones that come up.":"Item first, then each change + で. Tap readings on kanji."}</p></div>`;
   el.querySelectorAll("ruby").length;
   if(out)seenK(out.jp);
@@ -2120,7 +2167,7 @@ function mountOB(el,pk){
   draw()};
  draw();
 }
-const obBtn=it=>OBFOR[it.id]?`<div class="obbox"><button type="button" class="obopen" data-ob="${OBFOR[it.id]}">🧩 Build a full order</button><div class="obwrap"></div></div>`:"";
+const obBtn=it=>OBFOR[it.id]?`<div class="obbox"><button type="button" class="obopen" data-ob="${OBFOR[it.id]}"><i class="ic i-blocks"></i>Build a full order</button><div class="obwrap"></div></div>`:"";
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ob]");if(!b)return;const w=b.parentElement.querySelector(".obwrap");
  if(w.firstChild){w.innerHTML="";b.setAttribute("aria-expanded","false");return}
  b.setAttribute("aria-expanded","true");mountOB(w,b.dataset.ob)});
@@ -2130,11 +2177,11 @@ function orderPlaces(){return Object.keys(OB).filter(k=>Object.keys(S.items).fil
 function orderCard(o){
  const M=o.bk?BL[o.bk]:OB[o.pk];
  const it={id:"_order",tag:M.tag,jp:o.jp,en:o.en,cas:"",tb:"",ord:o.bk?"":M.name,bld:o.bk?M.name:""};
- T.innerHTML=head("speak",o.bk?"Say this in Japanese":"Order this in Japanese")+`<span class="tag">🧩 ${esc(M.name)}</span><p class="prompt">${esc(o.en)}</p><p class="mute small">${o.pk==="konbini"?"You're at the register. Reply to the clerk with all of these.":o.bk?"Say it all out loud, then type it. Include every part.":"Say the whole order out loud, then type it. Include every option."}</p>${ansBox()}<div id="rev"></div></div></div>`;
+ T.innerHTML=head("speak",o.bk?"Say this in Japanese":"Order this in Japanese")+`<span class="tag"><i class="ic i-blocks"></i> ${esc(M.name)}</span><p class="prompt">${esc(o.en)}</p><p class="mute small">${o.pk==="konbini"?"You're at the register. Reply to the clerk with all of these.":o.bk?"Say it all out loud, then type it. Include every part.":"Say the whole order out loud, then type it. Include every option."}</p>${ansBox()}<div id="rev"></div></div></div>`;
  const inp=$("#ai");inp.focus();romajiInput(inp);
  const done=res=>{const af=$("#af");if(af)af.remove();const idk=$("#idk");if(idk)idk.parentElement.remove();
   const again=res.v!=="correct";
-  $("#rev").innerHTML=`<div class="verdict ${res.v}"><b>${{correct:"Correct",close:"Close",wrong:"Not yet"}[res.v]}</b>${res.you?"You typed: "+esc(res.you)+"<br>":""}${esc(res.fb||"")}${res.nat?"<br>Natural: "+esc(res.nat):""}</div><div class="jp" id="rj" style="margin-top:12px">${ruby(o.jp)}</div><div class="row" style="margin-top:4px"><button id="rp">▶ Play</button><button id="ra">Show readings</button></div>${again?'<p class="small mute" style="margin-top:14px">Say it out loud twice. This order comes back later in this session until you get it right.</p>':""}<div class="row"><button class="pri" id="nx">${again?"Got it, show me again later":"Next"}</button></div>`;
+  $("#rev").innerHTML=`<div class="verdict ${res.v}"><b>${{correct:"Correct",close:"Close",wrong:"Not yet"}[res.v]}</b>${res.you?"You typed: "+esc(res.you)+"<br>":""}${esc(res.fb||"")}${res.nat?"<br>Natural: "+esc(res.nat):""}</div><div class="jp" id="rj" style="margin-top:12px">${ruby(o.jp)}</div><div class="row" style="margin-top:4px"><button id="rp"><i class="ic i-volume-2"></i>Play</button><button id="ra">Show readings</button></div>${again?'<p class="small mute" style="margin-top:14px">Say it out loud twice. This order comes back later in this session until you get it right.</p>':""}<div class="row"><button class="pri" id="nx">${again?"Got it, show me again later":"Next"}</button></div>`;
   seenK(o.jp);say(o.jp);$("#rp").onclick=()=>say(o.jp);$("#ra").onclick=()=>$("#rj").classList.toggle("allr");
   $("#nx").onclick=()=>{if(again)Q.splice(Math.min(Q.length,3+Math.floor(Math.random()*3)),0,{kind:"order",o});next()};$("#nx").focus()};
  $("#idk").onclick=()=>done({v:"wrong",fb:o.bk?"No problem. Build it one short sentence at a time.":o.pk==="konbini"?"No problem. One short reply per thing the clerk asks.":"No problem. Build it in your head: item first, then each change + で."});
@@ -2354,7 +2401,7 @@ function counterChart(el){
  const ids=Object.keys(CT);let open=null;
  const draw=()=>{el.innerHTML=`<h2 style="margin-top:22px">Counter chart</h2><p class="mute small">Japanese counts things by shape and kind. Tap a counter for 1–10. Watch the sound changes on 1, 3, 6, 8 and 10 (いっぽん, さんぼん, ろっぽん…).</p>
  <div class="row" style="margin:0 0 10px;align-items:center"><button class="pri" id="cquiz">Counter quiz (10)</button><span class="small mute">${S.cq?`Best ${S.cq.best}/${S.cq.of} · last ${S.cq.last}/${S.cq.of}`:""}</span></div>
- ${ids.map(id=>{const c=CT[id];return `<div class="card" style="margin:0 0 8px"><button type="button" class="obc" data-ct="${id}" aria-expanded="${open===id}" style="width:100%;text-align:left;display:flex;gap:10px;align-items:center;border:0;background:none"><span lang="ja" style="font-size:24px;min-width:2.2em">${esc(c.k)}</span><span><b>${esc(c.en)}</b><br><span class="small mute">${esc(c.ex)}</span></span></button>${open===id?`<div class="cbody" style="padding-top:0">${c.r.map((r,i)=>`<div class="drow"><button data-cts="${i}" aria-label="Play">▶</button><div><div class="j">${ruby(ctW(id,i+1))}</div><div class="small mute">${esc(r)}</div></div></div>`).join("")}<p class="small mute">How many? <span lang="ja">${esc(c.q)}</span></p></div>`:""}</div>`}).join("")}`;
+ ${ids.map(id=>{const c=CT[id];return `<div class="card" style="margin:0 0 8px"><button type="button" class="obc" data-ct="${id}" aria-expanded="${open===id}" style="width:100%;text-align:left;display:flex;gap:10px;align-items:center;border:0;background:none"><span lang="ja" style="font-size:24px;min-width:2.2em">${esc(c.k)}</span><span><b>${esc(c.en)}</b><br><span class="small mute">${esc(c.ex)}</span></span></button>${open===id?`<div class="cbody" style="padding-top:0">${c.r.map((r,i)=>`<div class="drow"><button data-cts="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j">${ruby(ctW(id,i+1))}</div><div class="small mute">${esc(r)}</div></div></div>`).join("")}<p class="small mute">How many? <span lang="ja">${esc(c.q)}</span></p></div>`:""}</div>`}).join("")}`;
   el.querySelectorAll("[data-ct]").forEach(b=>b.onclick=()=>{open=open===b.dataset.ct?null:b.dataset.ct;draw()});
   el.querySelectorAll("[data-cts]").forEach(b=>b.onclick=()=>say(ctW(open,+b.dataset.cts+1)));
   $("#cquiz").onclick=()=>counterQuiz(el,()=>draw());
@@ -2367,12 +2414,12 @@ function counterQuiz(el,back){
   if(q.t==="read"){const c=CT[q.id];prompt=`<p class="mute">How do you read it? <span class="small">(${esc(c.en)})</span></p><div class="jp huge" lang="ja">${esc(plain(ctW(q.id,q.n)))}</div>`;ans=c.r[q.n-1];choices=shuffle([ans,...ctWrong(q.id,q.n)]);say1=ctW(q.id,q.n)}
   else{const o=q.o,c=CT[o[2]];prompt=`<p class="mute">Which counter for <b>${esc(o[0])}</b>?</p><div class="jp" lang="ja">${ruby(o[1])}</div>`;ans=c.k;
    const pool=Object.keys(CT).filter(k=>k!==o[2]&&!(o[2]==="nin"&&k==="mei")&&!(o[2]==="mei"&&k==="nin")).map(k=>CT[k].k);choices=shuffle([ans,...shuffle(pool).slice(0,3)]);say1=o[1].replace(/^.*$/,m=>m)+ctW(o[2],2)}
-  el.innerHTML=`<div class="row" style="margin:22px 0 12px"><button id="cqb">← Counter chart</button></div><div class="bar" aria-hidden="true"><i style="width:${i*10}%"></i></div><div class="card"><div class="ctop place"><span>Counter quiz</span><span>${i+1} / ${qs.length}</span></div><div class="cbody">${prompt}<div class="opts">${choices.map((c,j)=>`<button data-cc="${j}" lang="ja">${esc(c)}</button>`).join("")}</div><div id="crev"></div></div></div>`;
+  el.innerHTML=`<div class="row" style="margin:22px 0 12px"><button id="cqb"><i class="ic i-arrow-left"></i>Counter chart</button></div><div class="bar" aria-hidden="true"><i style="width:${i*10}%"></i></div><div class="card"><div class="ctop place"><span>Counter quiz</span><span>${i+1} / ${qs.length}</span></div><div class="cbody">${prompt}<div class="opts">${choices.map((c,j)=>`<button data-cc="${j}" lang="ja">${esc(c)}</button>`).join("")}</div><div id="crev"></div></div></div>`;
   $("#cqb").onclick=back;
   el.querySelectorAll("[data-cc]").forEach(b=>b.onclick=()=>{const box=b.parentElement;if(box.dataset.done)return;box.dataset.done=1;const ok=choices[+b.dataset.cc]===ans;
    box.querySelectorAll("button").forEach(x=>{if(choices[+x.dataset.cc]===ans)x.classList.add("right")});if(ok)score++;else b.classList.add("bad");
    const ex=q.t==="read"?`${esc(plain(ctW(q.id,q.n)))} = ${esc(ans)}`:`${esc(q.o[0])} → ${esc(ans)} (${esc(CT[q.o[2]].en)}): <span lang="ja">${ruby(q.o[1]+ctW(q.o[2],2))}</span>`;
-   $("#crev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not yet"}</b>${ex}</div><div class="row"><button class="pri" id="cqn">${i+1<qs.length?"Next":"See score"}</button><button id="cqp">▶ Play</button></div>`;
+   $("#crev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not yet"}</b>${ex}</div><div class="row"><button class="pri" id="cqn">${i+1<qs.length?"Next":"See score"}</button><button id="cqp"><i class="ic i-volume-2"></i>Play</button></div>`;
    say(say1);$("#cqp").onclick=()=>say(say1);$("#cqn").onclick=()=>{i++;ask()};$("#cqn").focus()});
  };
  const end=()=>{const pv=S.cq;S.cq={best:Math.max(score,pv?pv.best:0),last:score,of:qs.length,date:ymd()};save();
@@ -2402,7 +2449,7 @@ function mountBL(el,bk){
  const draw=()=>{
   const B=BL[bk],out=blCompose(bk,sel);
   el.innerHTML=`<div class="ob">`+B.groups.map((g,gi)=>`<div class="obg"><span class="lab">${esc(g.en)}${g.one?"":" · any"}</span>${g.o.map((o,oi)=>chip((sel.g[gi]||[]).includes(oi),`data-blg="${gi}" data-blo="${oi}"`,esc(o[0]))).join("")}</div>`).join("")+
-   `<div class="obout">${out?`<div class="jp" style="font-size:22px">${ruby(out.jp)}</div><p class="en" style="margin:6px 0 0">${esc(out.en)}</p>`:'<p class="mute">Pick something above.</p>'}<div class="row" style="margin-top:10px"><button type="button" data-bla="play"${out?"":" disabled"}>▶ Play</button><button type="button" data-bla="rand">🎲 Random</button><button type="button" data-bla="clear">Clear</button></div></div>`+
+   `<div class="obout">${out?`<div class="jp" style="font-size:22px">${ruby(out.jp)}</div><p class="en" style="margin:6px 0 0">${esc(out.en)}</p>`:'<p class="mute">Pick something above.</p>'}<div class="row" style="margin-top:10px"><button type="button" data-bla="play"${out?"":" disabled"}><i class="ic i-volume-2"></i>Play</button><button type="button" data-bla="rand"><i class="ic i-dices"></i>Random</button><button type="button" data-bla="clear">Clear</button></div></div>`+
    `<p class="small mute" style="margin:8px 0 0">${ruby(B.hint)}</p></div>`;
   if(out)seenK(out.jp);
  };
@@ -2420,7 +2467,7 @@ function mountBL(el,bk){
 let bTab="resv";
 function renderBuild(){
  const V=$("#v-build"),keys=[...Object.keys(BL),"order"],nm=k=>k==="order"?"Orders (café, food, bar…)":BL[k].name;
- V.innerHTML=`<h1 class="ltitle">Builders</h1><p class="mute small">Tap options and a full, natural sentence builds itself. ▶ plays it; 🎲 gives you a random one to say out loud. Once you've studied 3+ phrases in a theme, random ones also show up in your reviews.</p><div class="obtabs" style="margin-top:12px">${keys.map(k=>`<button type="button" class="obc${k===bTab?" on":""}" data-bt="${k}" aria-pressed="${k===bTab}">${esc(nm(k))}</button>`).join("")}</div><div id="bwrap"></div><div id="bextra"></div>`;
+ V.innerHTML=`<h1 class="ltitle">Builders</h1><p class="mute small">Tap options and a full, natural sentence builds itself. <i class="ic i-volume-2"></i> plays it; <i class="ic i-dices"></i> gives you a random one to say out loud. Once you've studied 3+ phrases in a theme, random ones also show up in your reviews.</p><div class="obtabs" style="margin-top:12px">${keys.map(k=>`<button type="button" class="obc${k===bTab?" on":""}" data-bt="${k}" aria-pressed="${k===bTab}">${esc(nm(k))}</button>`).join("")}</div><div id="bwrap"></div><div id="bextra"></div>`;
  V.querySelectorAll("[data-bt]").forEach(b=>b.onclick=()=>{bTab=b.dataset.bt;renderBuild()});
  const w=$("#bwrap");if(bTab==="order")mountOB(w,"coffee");else mountBL(w,bTab);if(bTab==="count")counterChart($("#bextra"));
 }
@@ -2511,12 +2558,12 @@ Reply with JSON only: {"jp":"your next line in Japanese, with kanji readings mar
 }
 function rpDraw(){
  const V=$("#v-rp"),s=rpS,r=s.r;
- V.innerHTML=`<div class="row" style="margin:0 0 10px"><button id="rpback">← Scenarios</button></div>
- <div class="card"><div class="ctop speak"><span>🎭 ${esc(r.name)}</span><span>${s.mode==="mission"?`Mission ${s.tasks.filter(t=>t.done).length}/${s.tasks.length}`:"Freestyle"}</span></div><div class="cbody">
- ${s.tasks.length?`<div class="small" style="margin:0 0 10px"><b>Your mission</b>${s.tasks.map(t=>`<div style="margin:3px 0">${t.done?"✅":"⬜"} ${esc(t.t)}</div>`).join("")}</div>`:""}
- <div id="rplog">${s.lines.map((l,i)=>`<div class="line ${l.me?"B":"A"}"><span class="who">${l.me?"You":"🗣"}</span><div><div class="t" lang="ja">${l.me?esc(l.jp):ruby(l.jp)}</div>${l.me?"":`<div class="row" style="margin:2px 0 0;gap:6px"><button type="button" class="obc" data-rpp="${i}">▶</button><button type="button" class="obc" data-rpe="${i}" aria-expanded="${!!l.showEn}">${l.showEn?"Hide":"English"}</button></div>${l.showEn?`<div class="e">${esc(l.en)}</div>`:""}`}</div></div>`).join("")}</div>
+ V.innerHTML=`<div class="row" style="margin:0 0 10px"><button id="rpback"><i class="ic i-arrow-left"></i>Scenarios</button></div>
+ <div class="card"><div class="ctop speak"><span><i class="ic i-drama"></i>${esc(r.name)}</span><span>${s.mode==="mission"?`Mission ${s.tasks.filter(t=>t.done).length}/${s.tasks.length}`:"Freestyle"}</span></div><div class="cbody">
+ ${s.tasks.length?`<div class="small" style="margin:0 0 10px"><b>Your mission</b>${s.tasks.map(t=>`<div style="margin:3px 0">${t.done?'<i class="ic i-square-check-big" style="color:var(--ok)" aria-label="done"></i>':'<i class="ic i-square" aria-label="to do"></i>'} ${esc(t.t)}</div>`).join("")}</div>`:""}
+ <div id="rplog">${s.lines.map((l,i)=>`<div class="line ${l.me?"B":"A"}"><span class="who">${l.me?"You":'<i class="ic i-user-round" style="width:16px;height:16px"></i>'}</span><div><div class="t" lang="ja">${l.me?esc(l.jp):ruby(l.jp)}</div>${l.me?"":`<div class="row" style="margin:2px 0 0;gap:6px"><button type="button" class="obc" data-rpp="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><button type="button" class="obc" data-rpe="${i}" aria-expanded="${!!l.showEn}">${l.showEn?"Hide":"English"}</button></div>${l.showEn?`<div class="e">${esc(l.en)}</div>`:""}`}</div></div>`).join("")}</div>
  ${s.busy?'<p class="mute">…</p>':""}${s.err?`<p class="note">${esc(s.err)}</p>`:""}
- ${s.hint?`<p class="note">💡 Try: <span lang="ja">${ruby(s.hint.jp)}</span> <span class="mute">(${esc(s.hint.en)})</span></p>`:""}
+ ${s.hint?`<p class="note"><i class="ic i-lightbulb"></i> Try: <span lang="ja">${ruby(s.hint.jp)}</span> <span class="mute">(${esc(s.hint.en)})</span></p>`:""}
  ${s.ended?'<p class="note">The scene has wrapped up. See how you did.</p>':""}
  <form class="ans" id="rpf"><input type="text" id="ai" autocomplete="off" autocapitalize="off" spellcheck="false" lang="ja" placeholder="${S.romaji?"type romaji or Japanese":"日本語で"}"${s.busy||s.ended?" disabled":""}>${S.romaji?'<button type="button" class="kk" id="kk" aria-pressed="false">あ</button>':""}<button class="pri"${s.busy||s.ended?" disabled":""}>Send</button></form>
  <div class="row"><button id="rphint"${s.busy||s.ended?" disabled":""}>💡 Hint</button><button id="rpend" class="${s.ended?"pri":""}"${s.busy?" disabled":""}>Finish & get feedback</button></div>
@@ -2541,7 +2588,7 @@ async function rpFinish(){
  const mine=s.lines.filter(l=>l.me);
  S.rpLog.push({d:ymd(),s:r.id,m:s.mode,done:s.tasks.filter(t=>t.done).length,of:s.tasks.length,turns:s.turns});S.rpLog=S.rpLog.slice(-30);save();
  if(!mine.length){rpS=null;return renderRoleplay()}
- V.innerHTML=`<div class="card"><div class="ctop place"><span>🎭 ${esc(r.name)} · feedback</span><span>${ymd()}</span></div><div class="cbody"><p class="mute">Claude is reviewing your Japanese…</p></div></div>`;
+ V.innerHTML=`<div class="card"><div class="ctop place"><span><i class="ic i-drama"></i>${esc(r.name)} · feedback</span><span>${ymd()}</span></div><div class="cbody"><p class="mute">Claude is reviewing your Japanese…</p></div></div>`;
  let f=null;
  try{f=await sample.json(`You are a friendly Japanese teacher. A learner (polite-first, relearning for travel and media) just did a roleplay. Scene: ${r.scene} The other person was ${r.who}.${s.tasks.length?` Their checklist: ${s.tasks.map(t=>t.t+(t.done?" (done)":" (not done)")).join("; ")}.`:""}
 Transcript:
@@ -2551,11 +2598,11 @@ Give feedback on the learner's lines only. Reply with JSON only: {"overall":"one
  const words=(Array.isArray(f.words)?f.words:[]).slice(0,8).map(w=>({jp:String(w.jp||""),en:String(w.en||"")})).filter(w=>w.jp);
  const fixes=(Array.isArray(f.fixes)?f.fixes:[]).slice(0,5);
  const idOf=w=>{const p=plain(w.jp),v=VOC.find(x=>plain(x[2])===p);return v?VID(v):"r:"+p};
- V.innerHTML=`<div class="card"><div class="ctop place"><span>🎭 ${esc(r.name)} · feedback</span><span>${s.mode==="mission"?`Mission ${s.tasks.filter(t=>t.done).length}/${s.tasks.length}`:`${s.turns} turns`}</span></div><div class="cbody">
+ V.innerHTML=`<div class="card"><div class="ctop place"><span><i class="ic i-drama"></i>${esc(r.name)} · feedback</span><span>${s.mode==="mission"?`Mission ${s.tasks.filter(t=>t.done).length}/${s.tasks.length}`:`${s.turns} turns`}</span></div><div class="cbody">
  <p>${esc(String(f.overall||""))}</p>
- ${s.tasks.length?`<div class="small" style="margin:8px 0">${s.tasks.map(t=>`<div>${t.done?"✅":"⬜"} ${esc(t.t)}</div>`).join("")}</div>${f.missed?`<p class="small">For next time: <span lang="ja">${ruby(String(f.missed))}</span></p>`:""}`:""}
+ ${s.tasks.length?`<div class="small" style="margin:8px 0">${s.tasks.map(t=>`<div>${t.done?'<i class="ic i-square-check-big" style="color:var(--ok)" aria-label="done"></i>':'<i class="ic i-square" aria-label="to do"></i>'} ${esc(t.t)}</div>`).join("")}</div>${f.missed?`<p class="small">For next time: <span lang="ja">${ruby(String(f.missed))}</span></p>`:""}`:""}
  <h3>Fixes</h3>${fixes.length?fixes.map(x=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div><div class="small mute">You: ${esc(String(x.you||""))}</div><div class="j" lang="ja">${ruby(String(x.better||""))}</div><div class="small mute">${esc(String(x.why||""))}</div></div></div>`).join(""):"<p>Nothing to fix. Nice.</p>"}
- <h3>New words</h3>${words.map((w,i)=>{const id=idOf(w),inR=!!S.items[id];return `<div class="drow"><button data-rws="${i}" aria-label="Play">▶</button><div><div class="j" lang="ja">${ruby(w.jp)}</div><div class="small mute">${esc(w.en)}</div></div><button data-rwa="${i}" style="white-space:nowrap;min-width:max-content;padding-inline:10px" aria-label="Add to reviews"${inR?" disabled":""}>${inR?"✓":"+ Add"}</button></div>`}).join("")||"<p class='mute'>None this time.</p>"}
+ <h3>New words</h3>${words.map((w,i)=>{const id=idOf(w),inR=!!S.items[id];return `<div class="drow"><button data-rws="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j" lang="ja">${ruby(w.jp)}</div><div class="small mute">${esc(w.en)}</div></div><button data-rwa="${i}" style="white-space:nowrap;min-width:max-content;padding-inline:10px" aria-label="Add to reviews"${inR?" disabled":""}>${inR?"✓":"+ Add"}</button></div>`}).join("")||"<p class='mute'>None this time.</p>"}
  ${words.length>1?'<div class="row"><button id="rwall">+ Add all to reviews</button></div>':""}
  <p class="small mute">Tap a word for its reading.</p>
  <div class="row"><button class="pri" id="rpagain">Play it again</button><button id="rpnew">New roleplay</button></div></div></div>`;
@@ -3225,7 +3272,7 @@ function mcReview(it){
 }
 function runMock(lv){
  const L=$("#v-library"),qs=J[lv];let i=0,score=0;const missed=[];
- const shell=(right,body)=>{L.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="back">← Lessons</button></div><div class="card"><div class="ctop place"><span>JLPT N${lv} mini mock</span><span>${right}</span></div><div class="cbody">${body}</div></div>`;$("#back").onclick=renderLibrary;window.scrollTo(0,0)};
+ const shell=(right,body)=>{L.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="back"><i class="ic i-arrow-left"></i>Lessons</button></div><div class="card"><div class="ctop place"><span>JLPT N${lv} mini mock</span><span>${right}</span></div><div class="cbody">${body}</div></div>`;$("#back").onclick=renderLibrary;window.scrollTo(0,0)};
  const ask=()=>{
   if(i>=qs.length)return finish();
   const q=qs[i],ord=shuffle(q.o.map((_,j)=>j));
@@ -3240,7 +3287,7 @@ function runMock(lv){
   const prev=S.jScores[lv];S.jScores[lv]={best:Math.max(score,prev?prev.best:0),last:score,date:ymd(),of:qs.length};save();
   shell(`${score} / ${qs.length}`,`<p class="prompt">N${lv} score: ${score} / ${qs.length}</p><p class="mute">${score===qs.length?"Perfect. Try the next level up, or a full mock test.":score>=6?"Good. You're around this level; review the misses below.":"This level is a stretch right now. Review the misses, and try the level below."}</p>
    ${missed.length?`<h3>To review</h3>${missed.map(k=>{const q=qs[k];return `<div class="drow"><span></span><div><div class="j">${esc(q.o[q.a])}</div><div class="m">${esc(q.s.replace(/\[\[|\]\]/g,""))} · ${esc(q.ex)}</div></div><span></span></div>`}).join("")}<p class="small mute">These are in your reviews now and stay until you get them right.</p>`:""}
-   <div class="row"><button class="red" id="again">Retake</button><a class="btn" href="https://nihonez.com/jlpt-n${lv}-test" target="_blank" rel="noopener">Full N${lv} mock tests (Nihonez) ↗</a><button id="al">Back</button></div>`);
+   <div class="row"><button class="red" id="again">Retake</button><a class="btn" href="https://nihonez.com/jlpt-n${lv}-test" target="_blank" rel="noopener">Full N${lv} mock tests (Nihonez) <i class="ic i-external-link"></i></a><button id="al">Back</button></div>`);
   $("#again").onclick=()=>runMock(lv);$("#al").onclick=renderLibrary;
  };
  ask();
@@ -3248,7 +3295,7 @@ function runMock(lv){
 const NMLIST={5:["grammar","kanji","vocabulary"],4:["grammar","kanji","vocabulary"],3:["grammar","kanji","vocabulary"],2:["kanji","vocabulary"],1:["kanji","vocabulary"]};
 function jlptHTML(){
  return `<h2>JLPT practice</h2><p class="mute small">Mini mocks use original questions in the real JLPT formats (kanji reading, kanji writing, word in context, paraphrase, grammar, ★ sentence order, reading). Real past papers are copyrighted, so for full-length tests and study lists use the linked free sites.</p>
- <div class="scroll"><table class="stack gl"><thead><tr><th>Level</th><th>Mini mock</th><th>Your score</th><th>Practise elsewhere</th></tr></thead><tbody>${[5,4,3,2,1].map(l=>{const sc=S.jScores[l];return `<tr><td><b>N${l}</b><div class="m">${LVNAME[l]}</div></td><td><button data-mock="${l}">Start · ${J[l].length} questions</button></td><td>${sc?`<b>Best ${sc.best}/${sc.of}</b><div class="m">Last ${sc.last}/${sc.of} · ${esc(sc.date)}</div>`:'<span class="mute">—</span>'}</td><td class="links"><a href="https://nihonez.com/jlpt-n${l}-test" target="_blank" rel="noopener">Full mock tests ↗</a>${NMLIST[l].map(t=>` · <a href="https://www.nihongomaster.com/jlpt-n${l}-${t}-list" target="_blank" rel="noopener">${t} list ↗</a>`).join("")}</td></tr>`}).join("")}</tbody></table></div>`;
+ <div class="scroll"><table class="stack gl"><thead><tr><th>Level</th><th>Mini mock</th><th>Your score</th><th>Practise elsewhere</th></tr></thead><tbody>${[5,4,3,2,1].map(l=>{const sc=S.jScores[l];return `<tr><td><b>N${l}</b><div class="m">${LVNAME[l]}</div></td><td><button data-mock="${l}">Start · ${J[l].length} questions</button></td><td>${sc?`<b>Best ${sc.best}/${sc.of}</b><div class="m">Last ${sc.last}/${sc.of} · ${esc(sc.date)}</div>`:'<span class="mute">—</span>'}</td><td class="links"><a href="https://nihonez.com/jlpt-n${l}-test" target="_blank" rel="noopener">Full mock tests <i class="ic i-external-link"></i></a>${NMLIST[l].map(t=>` · <a href="https://www.nihongomaster.com/jlpt-n${l}-${t}-list" target="_blank" rel="noopener">${t} list <i class="ic i-external-link"></i></a>`).join("")}</td></tr>`}).join("")}</tbody></table></div>`;
 }
 
 
@@ -3262,13 +3309,13 @@ function tableHTML(g){
 }
 function openLesson(g){
  const L=$("#v-library");
- L.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="back">← All lessons</button></div><div class="card"><div class="ctop gram"><span>Grammar ${G.indexOf(g)+1} of ${G.length} · JLPT N${LV[g.id]}</span><span>${esc(scoreText(g.id))}</span></div><div class="cbody">
+ L.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="back"><i class="ic i-arrow-left"></i>All lessons</button></div><div class="card"><div class="ctop gram"><span>Grammar ${G.indexOf(g)+1} of ${G.length} · JLPT N${LV[g.id]}</span><span>${esc(scoreText(g.id))}</span></div><div class="cbody">
  <p class="prompt">${ruby(g.title)}</p><p class="pattern">${ruby(g.pattern)}</p>
  <h3>How to make it</h3><ul class="how">${g.how.map(h=>`<li>${ruby(h)}</li>`).join("")}</ul>
  ${COLS[g.id]?`<h3>By verb type</h3><p class="mute small">Tap any kanji to see its reading. Scroll sideways on a phone.</p>${tableHTML(g)}`:""}
- ${g.vs?`<h3>Compare</h3>${g.vs.map((e,i)=>`<div class="drow"><button data-vs="${i}" aria-label="Play">▶</button><div><div class="j">${ruby(e[0])}</div><div class="m">${esc(e[1])} · <i>${ruby(e[2])}</i></div></div><span></span></div>`).join("")}`:""}
+ ${g.vs?`<h3>Compare</h3>${g.vs.map((e,i)=>`<div class="drow"><button data-vs="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j">${ruby(e[0])}</div><div class="m">${esc(e[1])} · <i>${ruby(e[2])}</i></div></div><span></span></div>`).join("")}`:""}
  <div class="note">${ruby(g.use)}</div>
- <h3>Examples</h3>${g.ex.map((e,i)=>`<div class="drow"><button data-ex="${i}" aria-label="Play">▶</button><div><div class="j">${ruby(e[0])}</div><div class="m">${esc(e[1])}</div>${wbHTML("g:"+g.id+":"+i)}</div><span></span></div>`).join("")}
+ <h3>Examples</h3>${g.ex.map((e,i)=>`<div class="drow"><button data-ex="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j">${ruby(e[0])}</div><div class="m">${esc(e[1])}</div>${wbHTML("g:"+g.id+":"+i)}</div><span></span></div>`).join("")}
  <div class="row"><button class="pri" id="lp">Practice: hints and retries</button><button class="red" id="lq">Quiz: 10 scored questions</button></div></div></div>`;
  $("#back").onclick=renderLibrary;
  L.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>say(g.ex[+b.dataset.ex][0]));
@@ -3307,7 +3354,7 @@ function addMiss(g,it){
 function runItems(g,items,mode){
  const quiz=mode==="quiz",total=items.length;let n=0,score=0;const missed=[];
  const L=$("#v-library");
- const shell=(right,body)=>{L.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="back">← Back to the lesson</button></div><div class="card"><div class="ctop ${quiz?"place":"gram"}"><span>${quiz?"Quiz":"Practice"} · ${esc(plain(g.title).split(":")[0])}</span><span>${right}</span></div><div class="cbody">${body}</div></div>`;$("#back").onclick=()=>openLesson(g)};
+ const shell=(right,body)=>{L.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="back"><i class="ic i-arrow-left"></i>Back to the lesson</button></div><div class="card"><div class="ctop ${quiz?"place":"gram"}"><span>${quiz?"Quiz":"Practice"} · ${esc(plain(g.title).split(":")[0])}</span><span>${right}</span></div><div class="cbody">${body}</div></div>`;$("#back").onclick=()=>openLesson(g)};
  const nextQ=()=>{
   if(!items.length)return quiz?quizDone():ownSentence(g);
   const it=items.shift();n++;const c=it.v?COLS[g.id][it.ci]:null;
@@ -3346,7 +3393,7 @@ function runItems(g,items,mode){
   else{if(!ok){addMiss(g,it);items.push(it)}else if(it.type==="tr")grade(it.id,3)}
   const c=it.v?COLS[g.id][it.ci]:null;
   const right=it.type==="fix"?it.full:it.ans;
-  $("#rev").innerHTML=`<div class="verdict ${v}"><b>${ok?"Correct":v==="close"?"Close (½ point)":"Not quite"}</b>${typed?"You typed: "+esc(typed)+"<br>":""}${r&&r.fb?esc(r.fb)+"<br>":""}${r&&r.nat?"Natural: "+esc(r.nat)+"<br>":""}${c?ruby(hintFor(it.v,c)):""}${it.why?ruby(it.why):""}</div><div class="jp" style="margin-top:12px">${ruby(right)}</div><div class="row"><button id="rp">▶ Play</button><button class="pri" id="nx">${!ok&&!quiz?"Got it, I'll try again later":items.length?"Next":quiz?"See my score":"Finish practice"}</button></div>${!ok?`<p class="small mute">${it.type==="pmc"?(quiz?"":"It comes back in this practice."):quiz?"Added to your reviews.":"Added to your reviews, and it comes back in this practice."}</p>`:""}`;
+  $("#rev").innerHTML=`<div class="verdict ${v}"><b>${ok?"Correct":v==="close"?"Close (½ point)":"Not quite"}</b>${typed?"You typed: "+esc(typed)+"<br>":""}${r&&r.fb?esc(r.fb)+"<br>":""}${r&&r.nat?"Natural: "+esc(r.nat)+"<br>":""}${c?ruby(hintFor(it.v,c)):""}${it.why?ruby(it.why):""}</div><div class="jp" style="margin-top:12px">${ruby(right)}</div><div class="row"><button id="rp"><i class="ic i-volume-2"></i>Play</button><button class="pri" id="nx">${!ok&&!quiz?"Got it, I'll try again later":items.length?"Next":quiz?"See my score":"Finish practice"}</button></div>${!ok?`<p class="small mute">${it.type==="pmc"?(quiz?"":"It comes back in this practice."):quiz?"Added to your reviews.":"Added to your reviews, and it comes back in this practice."}</p>`:""}`;
   seenK(right);say(right);$("#rp").onclick=()=>say(right);$("#nx").onclick=nextQ;$("#nx").focus();
  };
  const quizDone=()=>{
@@ -3376,17 +3423,17 @@ function ownSentence(g){
 
 function cultureHTML(c){
  return `<span class="tag">${esc(c.topic)}</span><p class="prompt">${esc(c.title)}</p>${c.p.map(x=>`<p>${ruby(x)}</p>`).join("")}
- <h3>Words</h3>${c.w.map((w,i)=>`<div class="drow"><button data-cw="${i}" aria-label="Play">▶</button><div><div class="j">${ruby(w[0])}</div><div class="m">${esc(w[1])}</div></div><span></span></div>`).join("")}`;
+ <h3>Words</h3>${c.w.map((w,i)=>`<div class="drow"><button data-cw="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j">${ruby(w[0])}</div><div class="m">${esc(w[1])}</div></div><span></span></div>`).join("")}`;
 }
 function startCulture(c,fromLib){
  phase=fromLib?"home":"culture";
  {const ord=shuffle(c.q[1].map((_,j)=>j));c={...c,q:[c.q[0],ord.map(j=>c.q[1][j]),ord.indexOf(c.q[2])]}}
  const inTab=fromLib==="cul",V=inTab?$("#v-culture"):fromLib?$("#v-library"):T;
  let L=inTab?cuList():[],at=L.findIndex(x=>x.id===c.id);if(inTab&&at<0){L=C;at=C.findIndex(x=>x.id===c.id)}
- V.innerHTML=(inTab?`<div class="row" style="margin:0 0 12px"><button id="back">← Culture</button><span class="small mute">${at+1} of ${L.length}</span></div>`:fromLib?'<div class="row" style="margin:0 0 12px"><button id="back">← Lessons</button></div>':steps("culture"))+`<div class="card"><div class="ctop cult"><span>Culture mini lesson</span><span>2–3 min</span></div><div class="cbody">${cultureHTML(c)}<div class="q"><p>${esc(c.q[0])}</p><div class="opts">${c.q[1].map((o,j)=>`<button data-o="${j}">${esc(o)}</button>`).join("")}</div></div><div id="cdone"></div></div></div>`;
+ V.innerHTML=(inTab?`<div class="row" style="margin:0 0 12px"><button id="back"><i class="ic i-arrow-left"></i>Culture</button><span class="small mute">${at+1} of ${L.length}</span></div>`:fromLib?'<div class="row" style="margin:0 0 12px"><button id="back"><i class="ic i-arrow-left"></i>Lessons</button></div>':steps("culture"))+`<div class="card"><div class="ctop cult"><span>Culture mini lesson</span><span>2–3 min</span></div><div class="cbody">${cultureHTML(c)}<div class="q"><p>${esc(c.q[0])}</p><div class="opts">${c.q[1].map((o,j)=>`<button data-o="${j}">${esc(o)}</button>`).join("")}</div></div><div id="cdone"></div></div></div>`;
  V.querySelectorAll("[data-cw]").forEach(b=>b.onclick=()=>say(c.w[+b.dataset.cw][0]));
  if(fromLib)$("#back").onclick=inTab?renderCulture:renderLibrary;
- if(inTab){$("#cdone").innerHTML=`<div class="row">${at>0?'<button id="cprev">← Previous</button>':""}${at<L.length-1?'<button class="pri" id="cnext">Next →</button>':'<button class="pri" id="cnext">Back to the list</button>'}</div>`;
+ if(inTab){$("#cdone").innerHTML=`<div class="row">${at>0?'<button id="cprev"><i class="ic i-arrow-left"></i>Previous</button>':""}${at<L.length-1?'<button class="pri" id="cnext">Next →</button>':'<button class="pri" id="cnext">Back to the list</button>'}</div>`;
   const go=d=>{const n=L[at+d];if(n)startCulture(n,"cul");else renderCulture();window.scrollTo(0,0)};
   if($("#cprev"))$("#cprev").onclick=()=>go(-1);$("#cnext").onclick=()=>go(1)}
  seenK(...c.p,...c.w.map(w=>w[0]));
@@ -3443,10 +3490,10 @@ function runQuiz(P){
  const V=$("#v-quiz"),qs=qzMake(P);let i=0,score=0;const missed=[];
  const ask=()=>{
   if(i>=qs.length)return end();const q=qs[i];
-  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="qzx">← Quit</button></div><div class="bar" aria-hidden="true"><i style="width:${Math.round(i/qs.length*100)}%"></i></div><div class="card"><div class="ctop place"><span>${esc(QZT[q.t])} · ${esc(q.label)}</span><span>${i+1} / ${qs.length}</span></div><div class="cbody">${q.prompt}${q.kind==="mc"?`<div class="opts">${q.choices.map((c,j)=>`<button data-qc="${j}"${q.big?' style="font-size:26px"':""}>${esc(c[1])}</button>`).join("")}</div>`:ansBox()}<div id="rev"></div></div></div>`;
+  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="qzx"><i class="ic i-arrow-left"></i>Quit</button></div><div class="bar" aria-hidden="true"><i style="width:${Math.round(i/qs.length*100)}%"></i></div><div class="card"><div class="ctop place"><span>${esc(QZT[q.t])} · ${esc(q.label)}</span><span>${i+1} / ${qs.length}</span></div><div class="cbody">${q.prompt}${q.kind==="mc"?`<div class="opts">${q.choices.map((c,j)=>`<button data-qc="${j}"${q.big?' style="font-size:26px"':""}>${esc(c[1])}</button>`).join("")}</div>`:ansBox()}<div id="rev"></div></div></div>`;
   $("#qzx").onclick=renderQuiz;
   const after=(ok,html)=>{if(ok)score++;else missed.push(q);
-   $("#rev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not yet · back to reviews"}</b>${html}</div><div class="row"><button class="pri" id="qzn">${i+1<qs.length?"Next":"See score"}</button>${q.jp?'<button id="qzp">▶ Play</button>':""}</div>`;
+   $("#rev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not yet · back to reviews"}</b>${html}</div><div class="row"><button class="pri" id="qzn">${i+1<qs.length?"Next":"See score"}</button>${q.jp?'<button id="qzp"><i class="ic i-volume-2"></i>Play</button>':""}</div>`;
    if(q.jp){seenK(q.jp);say(q.jp);$("#qzp").onclick=()=>say(q.jp)}
    $("#qzn").onclick=()=>{i++;ask()};$("#qzn").focus()};
   if(q.kind==="mc"){V.querySelectorAll("[data-qc]").forEach(b=>b.onclick=()=>{const box=b.parentElement;if(box.dataset.done)return;box.dataset.done=1;const ok=!!q.choices[+b.dataset.qc][0];
@@ -3481,7 +3528,7 @@ function renderCulture(){
  const chip=(on,attr,label)=>`<button type="button" class="obc${on?" on":""}" ${attr} aria-pressed="${!!on}">${label}</button>`;
  V.innerHTML=`<h1 class="ltitle">Culture</h1><p class="mute small">${C.length} short lessons on how Japan works: etiquette, food and seasons, pop culture, history. Read as many as you like; each ends with one question. ${S.cDone.length} of ${C.length} read. Read ones show up in the Quiz tab.</p>
  <div class="bar" aria-hidden="true" style="margin:8px 0 12px"><i style="width:${Math.round(S.cDone.length/C.length*100)}%"></i></div>
- <div class="row" style="margin:0 0 10px">${nx?`<button class="pri" id="cunext">Next unread: ${esc(nx.title)}</button>`:'<span class="mute">All read in this topic. 🎉</span>'}<button id="curand">🎲 Random</button></div>
+ <div class="row" style="margin:0 0 10px">${nx?`<button class="pri" id="cunext">Next unread: ${esc(nx.title)}</button>`:'<span class="mute">All read in this topic. <i class="ic i-party-popper"></i></span>'}<button id="curand"><i class="ic i-dices"></i>Random</button></div>
  <div class="obtabs" role="group" aria-label="Topic" style="margin:0 0 6px">${chip(cuTopic==="all",'data-cut="all"',"All topics")}${cuTopics().map(t=>chip(cuTopic===t,`data-cut="${esc(t)}"`,`${esc(t)} <small>${C.filter(c=>c.topic===t&&S.cDone.includes(c.id)).length}/${C.filter(c=>c.topic===t).length}</small>`)).join("")}</div>
  <div class="obtabs" role="group" aria-label="Show" style="margin:0 0 12px">${[["all","All"],["new","Unread"],["read","Read"]].map(([k,l])=>chip(cuShow===k,`data-cus="${k}"`,l)).join("")}</div>
  ${L.map(c=>`<button class="drow link" data-cuo="${c.id}" aria-label="Open ${esc(c.title)}"><span class="st ${S.cDone.includes(c.id)?"known":""}">${S.cDone.includes(c.id)?"read":"new"}</span><div><div class="j">${esc(c.title)}</div><div class="m">${esc(c.topic)}</div></div><span class="chev" aria-hidden="true">›</span></button>`).join("")||'<p class="mute">Nothing here. Try another filter.</p>'}`;
@@ -3527,7 +3574,7 @@ function placeNext(){
   else S.items[it.id]={ivl:0,ease:res.v==="close"?2.4:2.3,reps:0,lapses:0,due:Date.now(),relearn:true};
   seenK(it.jp,it.cas);
   const af=$("#af");if(af)af.remove();const idk=$("#idk");if(idk)idk.parentElement.remove();
-  $("#rev").innerHTML=`<div class="verdict ${res.v}"><b>${{correct:"Correct · +1",close:"Close · +½",wrong:"Not yet · 0"}[res.v]}</b>${res.you?"You typed: "+esc(res.you)+"<br>":""}${esc(res.fb||"")}${res.nat?"<br>Natural: "+esc(res.nat):""}</div><div class="jp" id="rj" style="margin-top:12px">${ruby(it.jp)}</div><p class="en">${esc(it.en)}</p><div class="row"><button id="rp">▶ Play</button><button class="pri" id="nx">${P.length?"Next":"See my score"}</button></div>`;
+  $("#rev").innerHTML=`<div class="verdict ${res.v}"><b>${{correct:"Correct · +1",close:"Close · +½",wrong:"Not yet · 0"}[res.v]}</b>${res.you?"You typed: "+esc(res.you)+"<br>":""}${esc(res.fb||"")}${res.nat?"<br>Natural: "+esc(res.nat):""}</div><div class="jp" id="rj" style="margin-top:12px">${ruby(it.jp)}</div><p class="en">${esc(it.en)}</p><div class="row"><button id="rp"><i class="ic i-volume-2"></i>Play</button><button class="pri" id="nx">${P.length?"Next":"See my score"}</button></div>`;
   $("#rp").onclick=()=>say(it.jp);$("#nx").onclick=placeNext;$("#nx").focus();
  };
  $("#idk").onclick=()=>finish({v:"wrong",fb:"Skipped. It goes into your review pile."});
@@ -3577,7 +3624,7 @@ async function startListen(){
 }
 function renderDialogue(d){
  const lb=$("#lb");let answered=0;
- lb.innerHTML=`<p class="prompt">${esc(d.title)}</p><div class="row"><button class="play" id="lp" aria-label="Play dialogue">▶</button><span class="mute small">Play it two or three times before reading. Answer the questions by ear.</span></div>
+ lb.innerHTML=`<p class="prompt">${esc(d.title)}</p><div class="row"><button class="play" id="lp" aria-label="Play dialogue"><i class="ic i-play"></i></button><span class="mute small">Play it two or three times before reading. Answer the questions by ear.</span></div>
  ${d.qs.map((q,i)=>`<div class="q"><p>${esc(q.q)}</p><div class="opts">${q.o.map((o,j)=>`<button data-q="${i}" data-o="${j}">${esc(o)}</button>`).join("")}</div></div>`).join("")}
  <div class="row"><button id="tr">Show transcript</button><button id="another">Another dialogue</button></div><div id="tx" class="hidden">${d.lines.map(l=>`<div class="line ${l[0]}"><span class="who">${l[0]}</span><div><div class="t">${ruby(l[1])}</div><div class="e">${esc(l[2]||"")}</div></div></div>`).join("")}</div>`;
  $("#lp").onclick=async()=>{
@@ -3596,10 +3643,10 @@ function renderDialogue(d){
 /* ---------- deck ---------- */
 function renderDeck(){
  const V=$("#v-deck");
- V.innerHTML=`<h2>All phrases</h2><div class="obbox" style="margin-bottom:12px"><button type="button" class="obopen" data-ob="coffee">🧩 Order builder</button><div class="obwrap"></div></div><p class="mute small">${D.length} phrases chosen for travel and media. Tap ▶ to hear one, tap kanji for readings.</p><div class="filters"><input type="text" id="fq" placeholder="Search English or Japanese"><select id="ft"><option value="">All topics</option><option value="_heard">Things you’ll hear</option>${TAGSORT.map(k=>[k,TAGS[k]]).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select><select id="fs"><option value="">Any status</option><option>new</option><option>learning</option><option>known</option></select></div><div id="dl"></div>`;
+ V.innerHTML=`<h2>All phrases</h2><div class="obbox" style="margin-bottom:12px"><button type="button" class="obopen" data-ob="coffee"><i class="ic i-blocks"></i>Order builder</button><div class="obwrap"></div></div><p class="mute small">${D.length} phrases chosen for travel and media. Tap <i class="ic i-volume-2"></i> to hear one, tap kanji for readings.</p><div class="filters"><input type="text" id="fq" placeholder="Search English or Japanese"><select id="ft"><option value="">All topics</option><option value="_heard">Things you’ll hear</option>${TAGSORT.map(k=>[k,TAGS[k]]).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select><select id="fs"><option value="">Any status</option><option>new</option><option>learning</option><option>known</option></select></div><div id="dl"></div>`;
  const draw=()=>{const q=$("#fq").value.trim().toLowerCase(),t=$("#ft").value,s=$("#fs").value;
   const rows=ORDER.map(id=>ITEM[id]).filter(it=>(!t||(t==="_heard"?!!it.who:it.tag===t))&&(!s||statusOf(it.id)===s)&&(!q||(it.en+plain(it.jp)+kana(it.jp)+plain(it.cas)).toLowerCase().includes(q)));
-  $("#dl").innerHTML=rows.length?rows.map(it=>`<div class="drow"><button data-p="${it.id}" aria-label="Play">▶</button><div><div class="j">${ruby(it.jp)}</div><div class="m">${esc(it.en)}${it.cas?" · casual: "+esc(plain(it.cas)):""}${it.tb?" · textbook: "+esc(plain(it.tb)):""}</div>${whoHTML(it)?`<div style="margin-top:4px">${whoHTML(it)}</div>`:""}</div><span class="st ${statusOf(it.id)}">${statusOf(it.id)}</span></div>`).join(""):'<p class="mute">No phrases match.</p>';
+  $("#dl").innerHTML=rows.length?rows.map(it=>`<div class="drow"><button data-p="${it.id}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j">${ruby(it.jp)}</div><div class="m">${esc(it.en)}${it.cas?" · casual: "+esc(plain(it.cas)):""}${it.tb?" · textbook: "+esc(plain(it.tb)):""}</div>${whoHTML(it)?`<div style="margin-top:4px">${whoHTML(it)}</div>`:""}</div><span class="st ${statusOf(it.id)}">${statusOf(it.id)}</span></div>`).join(""):'<p class="mute">No phrases match.</p>';
   $("#dl").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>say(ITEM[b.dataset.p].jp))};
  $("#fq").oninput=draw;$("#ft").onchange=draw;$("#fs").onchange=draw;draw();
 }
@@ -3640,7 +3687,7 @@ function trackerHTML(){
  <h3>Last 30 days</h3>
  <div class="ichart" role="img" aria-label="Minutes of real Japanese per day, last 30 days">${days.map(d=>{const x=inpDay(d),t=inpTot(d);return `<div class="ic" title="${d}: ${t} min"><div class="icb">${["a","p","r"].map(k=>x[k]?`<i style="height:${(x[k]/mx*100).toFixed(1)}%;background:${IK[k][1]}"></i>`:"").join("")}</div></div>`}).join("")}<div class="igoal" style="bottom:${(S.inp.goal/mx*100).toFixed(1)}%"><span>goal ${S.inp.goal} min</span></div></div>
  <div class="ilegend small">${Object.values(IK).map(v=>`<span><i style="background:${v[1]}"></i>${v[0]}</span>`).join("")}</div>
- ${S.inp.notes.length?`<h3>Recent</h3>${S.inp.notes.slice(0,8).map((n,i)=>`<div class="drow"><span></span><div><div>${esc(n.t||IK[n.k][0])}</div><div class="m">${esc(n.d)} · ${IK[n.k][0]} · ${n.m} min</div></div><button data-idel="${i}" aria-label="Delete this entry">✕</button></div>`).join("")}`:""}
+ ${S.inp.notes.length?`<h3>Recent</h3>${S.inp.notes.slice(0,8).map((n,i)=>`<div class="drow"><span></span><div><div>${esc(n.t||IK[n.k][0])}</div><div class="m">${esc(n.d)} · ${IK[n.k][0]} · ${n.m} min</div></div><button data-idel="${i}" aria-label="Delete this entry"><i class="ic i-x"></i></button></div>`).join("")}`:""}
  <div class="set"><label for="igoal">Daily goal (minutes)</label><select id="igoal">${[10,15,20,30,45,60].map(n=>`<option ${n===S.inp.goal?"selected":""}>${n}</option>`).join("")}</select></div>`;
 }
 function bindTracker(){
@@ -3698,7 +3745,7 @@ function kCombos(ch,have){
   kApp(ch).forEach(w=>{const p=plain(w.jp);if(!H.has(p)){H.add(p);list.push({...w,lv:wLv(w),app:1})}});
   ((C||{})[ch]||[]).forEach(x=>{if(!H.has(x[0])){H.add(x[0]);list.push({jp:`{${x[0]}|${x[1]}}`,en:x[2],lv:x[3]})}});
   const shown=list.filter(w=>lvWordOk(w.lv)).slice(0,24);
-  box.innerHTML=`<h3>More words with ${esc(ch)}</h3>${!C?'<p class="mute small">Couldn’t load the dictionary. Check your connection and open the kanji again.</p>':""}${shown.length?shown.map((w,i)=>{const id=kwId(w),inR=!!S.items[id];return `<div class="drow"><button data-kws="${i}" aria-label="Play">▶</button><div><div class="j">${ruby(w.jp)}</div><div class="small mute">${esc(w.en)} · <span class="tag" style="margin:0">${lvName(w.lv)}</span>${w.app?" · in the app":""}</div></div><button type="button" data-kwa="${i}" style="min-width:max-content"${inR?" disabled":""} aria-label="Add ${esc(plain(w.jp))} to reviews">${inR?"✓":"+ Add"}</button></div>`}).join("")+'<p class="small mute">Tap a word for its reading. <b>+ Add</b> puts it in your reviews.</p>':`<p class="mute small">${list.length?"No words at "+(kLv==="all"?"this level":"N"+kLv+" or easier")+". Pick All to see them.":"No common compounds found."}</p>`}`;
+  box.innerHTML=`<h3>More words with ${esc(ch)}</h3>${!C?'<p class="mute small">Couldn’t load the dictionary. Check your connection and open the kanji again.</p>':""}${shown.length?shown.map((w,i)=>{const id=kwId(w),inR=!!S.items[id];return `<div class="drow"><button data-kws="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j">${ruby(w.jp)}</div><div class="small mute">${esc(w.en)} · <span class="tag" style="margin:0">${lvName(w.lv)}</span>${w.app?" · in the app":""}</div></div><button type="button" data-kwa="${i}" style="min-width:max-content"${inR?" disabled":""} aria-label="Add ${esc(plain(w.jp))} to reviews">${inR?"✓":"+ Add"}</button></div>`}).join("")+'<p class="small mute">Tap a word for its reading. <b>+ Add</b> puts it in your reviews.</p>':`<p class="mute small">${list.length?"No words at "+(kLv==="all"?"this level":"N"+kLv+" or easier")+". Pick All to see them.":"No common compounds found."}</p>`}`;
   box.querySelectorAll("[data-kws]").forEach(b=>b.onclick=()=>say(shown[+b.dataset.kws].jp));
   box.querySelectorAll("[data-kwa]").forEach(b=>b.onclick=()=>{const w=shown[+b.dataset.kwa],id=kwId(w);if(id.startsWith("r:")&&!w.v){S.rpw[id]={jp:w.jp,en:w.en,src:"kanji"};registerRP(id)}vAdd(id);seenK(w.jp);save();b.disabled=true;b.textContent="✓"});
  });
@@ -3727,7 +3774,7 @@ function renderKanjiCats(V,tabs){
  V.querySelectorAll("[data-kk]").forEach(b=>b.onclick=()=>{kcSel=b.dataset.kk;renderKanji();$("#kdet").scrollIntoView({block:"nearest"})});
  if(kcSel&&d.by[kcSel]){const ws=d.by[kcSel];
   const wsF=ws.filter(w=>lvWordOk(wLv(w)));
-  $("#kdet").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ctop read"><span style="font-size:22px">${esc(kcSel)}</span><span>${lvName(KLVL[kcSel]||0)} · ${ws.length} word${ws.length>1?"s":""} in this group</span></div><div class="cbody"><div class="kwrap" id="kwt"><div class="kwbox"></div></div><h3>Words with ${esc(kcSel)}</h3>${wsF.map((w,i)=>`<div class="drow"><button data-kcs="${i}" aria-label="Play">▶</button><div><div class="j">${ruby(w.jp)}</div><div class="small mute">${esc(w.en)} · <span class="tag" style="margin:0">${lvName(wLv(w))}</span></div></div></div>`).join("")||`<p class="mute small">None at N${kLv} or easier in this group.</p>`}<div id="kcmb"></div></div></div>`;
+  $("#kdet").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ctop read"><span style="font-size:22px">${esc(kcSel)}</span><span>${lvName(KLVL[kcSel]||0)} · ${ws.length} word${ws.length>1?"s":""} in this group</span></div><div class="cbody"><div class="kwrap" id="kwt"><div class="kwbox"></div></div><h3>Words with ${esc(kcSel)}</h3>${wsF.map((w,i)=>`<div class="drow"><button data-kcs="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j">${ruby(w.jp)}</div><div class="small mute">${esc(w.en)} · <span class="tag" style="margin:0">${lvName(wLv(w))}</span></div></div></div>`).join("")||`<p class="mute small">None at N${kLv} or easier in this group.</p>`}<div id="kcmb"></div></div></div>`;
   writer(kcSel,$("#kwt .kwbox"));
   $("#kdet").querySelectorAll("[data-kcs]").forEach(b=>b.onclick=()=>say(wsF[+b.dataset.kcs].jp));
   seenK(...wsF.map(w=>w.jp));kCombos(kcSel,ws.map(w=>plain(w.jp)));
@@ -3751,18 +3798,18 @@ function kQuiz(cat){
   else{label="Which kanji is missing?";const k=ks[Math.floor(Math.random()*ks.length)];
    prompt=`<div class="jp huge" lang="ja">${esc(P.replace(k,"＿"))}</div><p class="mute">${esc(kana(w.jp))} · ${esc(w.en)}</p>`;
    const others=pick(d.ks,3,c=>c===k||P.includes(c));choices=shuffle([[true,k],...others.map(c=>[false,c])])}
-  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="kback">← ${esc(name)}</button></div><div class="bar" aria-hidden="true"><i style="width:${Math.round(i/qs.length*100)}%"></i></div><div class="card"><div class="ctop place"><span>${esc(name)} kanji · ${label}</span><span>${i+1} / ${qs.length}</span></div><div class="cbody">${prompt}<div class="opts">${choices.map((c,j)=>`<button data-c="${j}"${t==="fill"?' style="font-size:26px"':""}>${esc(c[1])}</button>`).join("")}</div><div id="rev"></div></div></div>`;
+  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="kback"><i class="ic i-arrow-left"></i>${esc(name)}</button></div><div class="bar" aria-hidden="true"><i style="width:${Math.round(i/qs.length*100)}%"></i></div><div class="card"><div class="ctop place"><span>${esc(name)} kanji · ${label}</span><span>${i+1} / ${qs.length}</span></div><div class="cbody">${prompt}<div class="opts">${choices.map((c,j)=>`<button data-c="${j}"${t==="fill"?' style="font-size:26px"':""}>${esc(c[1])}</button>`).join("")}</div><div id="rev"></div></div></div>`;
   $("#kback").onclick=back;
   V.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const box=b.parentElement;if(box.dataset.done)return;box.dataset.done=1;const ok=choices[+b.dataset.c][0];
    box.querySelectorAll("button").forEach(x=>{if(choices[+x.dataset.c][0])x.classList.add("right")});if(!ok){b.classList.add("bad");missed.push(w)}else score++;
-   $("#rev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not yet"}</b><span lang="ja">${esc(P)}</span> (${esc(kana(w.jp))}) = ${esc(w.en)}${!ok&&w.v?"<br>Added to your reviews until you get it right.":""}</div><div class="row"><button class="pri" id="knx">${i+1<qs.length?"Next":"See score"}</button><button id="krp">▶ Play</button></div>`;
+   $("#rev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not yet"}</b><span lang="ja">${esc(P)}</span> (${esc(kana(w.jp))}) = ${esc(w.en)}${!ok&&w.v?"<br>Added to your reviews until you get it right.":""}</div><div class="row"><button class="pri" id="knx">${i+1<qs.length?"Next":"See score"}</button><button id="krp"><i class="ic i-volume-2"></i>Play</button></div>`;
    seenK(w.jp);say(w.jp);$("#krp").onclick=()=>say(w.jp);$("#knx").onclick=()=>{i++;ask()};$("#knx").focus()});
  };
  const end=()=>{
   const prev=S.kq[cat];S.kq[cat]={best:Math.max(score,prev?prev.best:0),last:score,of:qs.length,date:ymd()};
   missed.forEach(w=>{if(!w.v)return;const id=VID(w.v);if(S.items[id]){S.items[id].due=Date.now();S.items[id].relearn=true}else{vAdd(id);S.items[id].relearn=true}delete S.vKnown[id]});
   save();
-  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="kback">← ${esc(name)}</button></div><div class="card"><div class="ctop place"><span>${esc(name)} kanji quiz</span><span>${ymd()}</span></div><div class="cbody"><p class="jp">${score} / ${qs.length}</p><p class="mute">Best ${S.kq[cat].best}/${qs.length}</p>${missed.length?`<p><b>Missed:</b></p>${missed.map(w=>`<div lang="ja" style="margin:4px 0">${ruby(w.jp)} <span class="mute">${esc(w.en)}</span></div>`).join("")}<p class="small mute">Words from Tango are now in your reviews until you get them right.</p>`:"<p>Perfect.</p>"}<div class="row"><button class="pri" id="kagain">Another quiz</button><button id="kdone">Done</button></div></div></div>`;
+  V.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="kback"><i class="ic i-arrow-left"></i>${esc(name)}</button></div><div class="card"><div class="ctop place"><span>${esc(name)} kanji quiz</span><span>${ymd()}</span></div><div class="cbody"><p class="jp">${score} / ${qs.length}</p><p class="mute">Best ${S.kq[cat].best}/${qs.length}</p>${missed.length?`<p><b>Missed:</b></p>${missed.map(w=>`<div lang="ja" style="margin:4px 0">${ruby(w.jp)} <span class="mute">${esc(w.en)}</span></div>`).join("")}<p class="small mute">Words from Tango are now in your reviews until you get them right.</p>`:"<p>Perfect.</p>"}<div class="row"><button class="pri" id="kagain">Another quiz</button><button id="kdone">Done</button></div></div></div>`;
   $("#kback").onclick=back;$("#kdone").onclick=back;$("#kagain").onclick=()=>kQuiz(cat);
  };
  ask();
@@ -3784,7 +3831,7 @@ function renderKanji(){
  bindTabs();bindLv(V);$("#ksort").value=kSort;$("#ksort").onchange=e=>{kSort=e.target.value;renderKanji()};
  V.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{kSel=b.dataset.k;renderKanji();$("#kdet").scrollIntoView({block:"nearest"})});
  if(kSel&&S.kanji[kSel]){const e=S.kanji[kSel];
-  $("#kdet").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ctop read"><span style="font-size:22px">${esc(kSel)}</span><span>first seen ${esc(e.f)} · seen ×${e.n}</span></div><div class="cbody"><div class="kwrap" id="kwt"><div class="kwbox"></div></div><h3>Words it appeared in</h3>${e.w.length?e.w.map(w=>{const x=S.kw[w]||{};return `<div class="drow"><button data-say="${esc(x.r||w)}" aria-label="Play">▶</button><div><div class="j"><ruby class="on">${esc(w)}<rt>${esc(x.r||"")}</rt></ruby></div>${(()=>{const L=lexOf(w);return L?`<div class="wbw">${L[0]!==w?`<span class="as">in ${esc(L[0])}</span> `:""}${posHTML(L[3])}</div>`:""})()}<div class="m">in: ${esc(x.p||"")}</div></div><span></span></div>`}).join(""):'<p class="mute">Seen on its own; no word reading recorded yet.</p>'}<div id="kcmb"></div></div></div>`;
+  $("#kdet").innerHTML=`<div class="card" style="margin-bottom:14px"><div class="ctop read"><span style="font-size:22px">${esc(kSel)}</span><span>first seen ${esc(e.f)} · seen ×${e.n}</span></div><div class="cbody"><div class="kwrap" id="kwt"><div class="kwbox"></div></div><h3>Words it appeared in</h3>${e.w.length?e.w.map(w=>{const x=S.kw[w]||{};return `<div class="drow"><button data-say="${esc(x.r||w)}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j"><ruby class="on">${esc(w)}<rt>${esc(x.r||"")}</rt></ruby></div>${(()=>{const L=lexOf(w);return L?`<div class="wbw">${L[0]!==w?`<span class="as">in ${esc(L[0])}</span> `:""}${posHTML(L[3])}</div>`:""})()}<div class="m">in: ${esc(x.p||"")}</div></div><span></span></div>`}).join(""):'<p class="mute">Seen on its own; no word reading recorded yet.</p>'}<div id="kcmb"></div></div></div>`;
   writer(kSel,$("#kwt .kwbox"));$("#kdet").querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>say(b.dataset.say));kCombos(kSel,e.w)}
 }
 /* every kanji on one JLPT list, in the list's order (commonest first) */
@@ -3810,7 +3857,7 @@ function summary(){
  const f=id=>plain(ITEM[id].jp)+" ("+ITEM[id].en+")";
  return `MAINICHI JAPANESE PROGRESS (${ymd()})
 Goals: travel + Japanese media. Skills: listening, speaking, reading/kanji. Polite form first. Types answers.
-Streak: ${streak()} days.${S.placement?` Placement test (${S.placement.date}): ${S.placement.score}/${S.placement.of} (basic ${S.placement.levels[1]}/8, everyday ${S.placement.levels[2]}/8, harder ${S.placement.levels[3]}/8).`:""} Known (7+ day interval): ${known.length}/${D.length}. Learning: ${learning.length}. Not started: ${D.length-ids.length}.
+Streak: ${streak()} days. Badges: ${(()=>{try{const r=achRank();return r.cur[2]+" rank, "+r.pts+"/"+r.max+" points"}catch(e){return"n/a"}})()}.${S.placement?` Placement test (${S.placement.date}): ${S.placement.score}/${S.placement.of} (basic ${S.placement.levels[1]}/8, everyday ${S.placement.levels[2]}/8, harder ${S.placement.levels[3]}/8).`:""} Known (7+ day interval): ${known.length}/${D.length}. Learning: ${learning.length}. Not started: ${D.length-ids.length}.
 WEAK (drill these): ${weak.map(f).join("; ")||"none yet"}
 LEARNING: ${learning.map(id=>plain(ITEM[id].jp)).join("、")||"none"}
 KNOWN: ${known.map(id=>plain(ITEM[id].jp)).join("、")||"none"}
@@ -3864,15 +3911,97 @@ function renderTutor(){
  V.querySelectorAll("[data-test]").forEach(b=>b.onclick=()=>speakWith(S[b.dataset.test],"いらっしゃいませ。何名様ですか？"));
  $("#rp2").onclick=()=>{S.placed=false;save();show("today")};
  $("#rs").onclick=()=>{const d=document.createElement("div");d.className="dlg";d.innerHTML='<div role="dialog" aria-modal="true"><p><b>Erase all progress?</b> This can\'t be undone.</p><div class="row"><button class="red" id="yy">Erase</button><button id="nn">Cancel</button></div></div>';document.body.append(d);
-  d.querySelector("#nn").onclick=()=>d.remove();d.querySelector("#yy").onclick=()=>{S.items={};S.log={};S.kanji={};S.gDone=[];S.gScores={};S.jScores={};S.inp={goal:15,log:{},notes:[],timer:null};S.gDate=null;S.cDone=[];S.cLast=null;S.kw={};S.theme=null;S.placed=false;save();d.remove();show("today")}};
+  d.querySelector("#nn").onclick=()=>d.remove();d.querySelector("#yy").onclick=()=>{S.items={};S.log={};S.kanji={};S.gDone=[];S.gScores={};S.jScores={};S.inp={goal:15,log:{},notes:[],timer:null};S.gDate=null;S.cDone=[];S.cLast=null;S.kw={};S.theme=null;S.placed=false;S.ach={};S.ax={ob:0,owl:0,bird:0,pd:{}};S.achInit=false;save();d.remove();show("today")}};
 }
+
+/* ---------- achievements: tiered badges worked out from progress; S.ach records when each tier was earned ---------- */
+const TIERN=["Bronze","Silver","Gold","Platinum","Diamond","Legend"];
+const achDays=()=>Object.keys(S.log).filter(d=>S.log[d]&&S.log[d].r>0).sort();
+function achBestStreak(){let best=0,run=0,prev=null;for(const d of achDays()){const t=new Date(d+"T12:00");run=prev&&(t-prev)<1.5*DAY?run+1:1;best=Math.max(best,run);prev=t}return Math.max(best,streak())}
+function achComeback(){let n=0,prev=null;for(const d of achDays()){const t=new Date(d+"T12:00");if(prev&&(t-prev)>=7*DAY)n++;prev=t}return n}
+const achKnown=pre=>Object.keys(S.items).filter(id=>(pre?id.startsWith(pre):isPhrase(id))&&S.items[id].ivl>=7).length;
+function achPerfect(){const all=x=>x&&x.best>=(x.bof||x.of);let n=Object.values(S.gScores).filter(x=>x.best>=10).length;
+ for(const o of [S.vq,S.kq,S.jScores])n+=Object.values(o||{}).filter(all).length;return n+(all(S.cq)?1:0)+(all(S.kqz)?1:0)}
+const ACH=[
+ {id:"streak",ic:"flame",n:"Daily habit",j:"毎日",u:"day streak (best)",v:achBestStreak,t:[3,7,14,30,100,365]},
+ {id:"days",ic:"calendar-check",n:"Study days",j:"勉強日",u:"days studied",v:()=>achDays().length,t:[5,30,100,250,500]},
+ {id:"rev",ic:"repeat",n:"Reviewer",j:"復習",u:"reviews",v:()=>Object.values(S.log).reduce((a,l)=>a+(l.r||0),0),t:[50,250,1000,3000,10000]},
+ {id:"phr",ic:"message-square-quote",n:"Phrasebook",j:"フレーズ",u:"phrases known",v:()=>achKnown(),t:[10,50,150,300,D.length]},
+ {id:"theme",ic:"map",n:"Theme master",j:"制覇",u:"themes fully known",v:()=>TAGSORT.filter(t=>ORDER.every(id=>ITEM[id].tag!==t||statusOf(id)==="known")).length,t:[1,4,8,TAGSORT.length]},
+ {id:"word",ic:"book-a",n:"Word hoard",j:"単語",u:"words known",v:()=>new Set([...Object.keys(S.vKnown),...Object.keys(S.items).filter(id=>id.startsWith("v:")&&S.items[id].ivl>=7)]).size,t:[25,100,300,VOC.length]},
+ {id:"kanji",ic:"brush",n:"Kanji collector",j:"漢字",u:"kanji met",v:()=>Object.keys(S.kanji).length,t:[25,100,300,800]},
+ {id:"gram",ic:"book-open-text",n:"Grammar",j:"文法",u:"grammar lessons",v:()=>S.gDone.length,t:[1,10,25,G.length]},
+ {id:"cult",ic:"landmark",n:"Culture buff",j:"文化",u:"culture lessons",v:()=>S.cDone.length,t:[1,10,30,C.length]},
+ {id:"rp",ic:"drama",n:"Conversationalist",j:"会話",u:"roleplays",v:()=>S.rpLog.length,t:[1,10,30,100]},
+ {id:"miss",ic:"target",n:"Mission accomplished",j:"任務完了",u:"perfect missions",v:()=>S.rpLog.filter(l=>l.m==="mission"&&l.of&&l.done>=l.of).length,t:[1,5,20]},
+ {id:"media",ic:"tv",n:"Immersion",j:"多聴多読",u:"min of real Japanese",v:()=>inpAll(),t:[60,300,1200,3000,6000]},
+ {id:"ace",ic:"award",n:"Ace",j:"満点",u:"perfect quiz scores",v:achPerfect,t:[1,5,15,40]},
+ {id:"build",ic:"blocks",n:"Builder",j:"組み立て",u:"sentences built",v:()=>S.ax.ob,t:[5,25,100]},
+ {id:"pday",ic:"sparkles",n:"Perfect day",j:"完璧",u:"days with every step done",v:()=>Object.keys(S.ax.pd).length,t:[1,7,30,100]},
+ {id:"back",ic:"undo-2",n:"Welcome back",j:"お帰り",u:"comeback after a week away",v:achComeback,t:[1]},
+ {id:"bird",ic:"sunrise",n:"Early bird",j:"早起き",u:"review between 5 and 7 am",v:()=>S.ax.bird,t:[1]},
+ {id:"owl",ic:"moon",n:"Night owl",j:"夜更かし",u:"review after 11 pm",v:()=>S.ax.owl,t:[1]}
+];
+ACH.forEach(a=>a.t=[...new Set(a.t.filter(x=>x>0))].sort((x,y)=>x-y));
+const RANKS=[[0,"入門","Newcomer"],[5,"初級","Beginner"],[15,"中級","Intermediate"],[28,"上級","Advanced"],[42,"達人","Expert"],[56,"名人","Master"]];
+function achState(a){let v=0;try{v=a.v()||0}catch(e){}const tier=a.t.filter(x=>v>=x).length,nx=a.t[tier];
+ const lo=tier?a.t[tier-1]:0;return{a,v,tier,nx,pct:nx?Math.max(0,Math.min(1,(v-lo)/(nx-lo))):1}}
+const achAll=()=>ACH.map(achState);
+function achRank(list){const pts=(list||achAll()).reduce((s,x)=>s+x.tier,0);let i=0;while(i+1<RANKS.length&&pts>=RANKS[i+1][0])i++;return{pts,cur:RANKS[i],nx:RANKS[i+1]||null,max:ACH.reduce((s,a)=>s+a.t.length,0)}}
+const tcol=t=>t?`var(--t${Math.min(5,t-1)})`:"var(--mute)";
+const medal=(x,sm,t)=>{const tt=t==null?x.tier:t;return `<span class="medal${sm?" sm":""}${tt?"":" lock"}" style="--tc:${tcol(tt)}" aria-hidden="true"><i class="ic i-${x.a.ic}"></i></span>`};
+const fmtN=n=>Math.round(n).toLocaleString("en-US");
+let achQ=[];
+function achCheck(){
+ const list=achAll(),fresh=[];
+ for(const x of list)for(let i=0;i<x.tier;i++){const k=x.a.id+":"+i;if(!S.ach[k]){S.ach[k]=ymd();fresh.push([x,i+1])}}
+ if(!fresh.length){if(!S.achInit){S.achInit=true;save()}return}
+ const quiet=!S.achInit;S.achInit=true;
+ if(!quiet){const best={};for(const f of fresh)if(!best[f[0].a.id]||best[f[0].a.id][1]<f[1])best[f[0].a.id]=f;achQ.push(...Object.values(best));achToast()}
+ save();if(!$("#v-badges").classList.contains("hidden"))renderBadges();
+}
+let achShowing=false;
+function achToast(){
+ if(achShowing||!achQ.length)return;achShowing=true;
+ const [x,t]=achQ.shift(),box=$("#toast"),b=document.createElement("button");b.type="button";
+ b.innerHTML=`${medal(x,true,t)}<span><b>Badge unlocked: ${esc(x.a.n)}</b><span class="small mute">${x.a.t.length>1?TIERN[Math.min(5,t-1)]+" · ":""}${fmtN(x.a.t[t-1])} ${esc(x.a.u)}</span></span>`;
+ b.onclick=()=>{b.remove();show("badges")};box.append(b);
+ setTimeout(()=>{b.remove();achShowing=false;achToast()},4200);
+}
+function achNext(list,n){return list.filter(x=>x.nx).sort((p,q)=>q.pct-p.pct||p.nx-q.nx).slice(0,n)}
+function achStrip(){
+ let nx;try{nx=achNext(achAll(),3)}catch(e){return""}if(!nx.length)return"";
+ return `<p class="small" style="margin:14px 0 6px"><b>Next badges</b> <span class="mute">· tap to see them all</span></p><div class="achstrip">${nx.map(x=>`<button type="button" class="achmini" data-badges style="--tc:${tcol(x.tier+1)}">${medal(x,true)}<span style="flex:1"><b>${esc(x.a.n)}</b><span class="small mute">${fmtN(x.v)} / ${fmtN(x.nx)} ${esc(x.a.u)}</span><span class="bar" aria-hidden="true"><i style="width:${Math.round(x.pct*100)}%"></i></span></span></button>`).join("")}</div>`;
+}
+function achCard(x){
+ const top=x.tier===x.a.t.length,tc=tcol(x.tier||1);
+ const lab=x.a.t.length>1?(x.tier?TIERN[Math.min(5,x.tier-1)]:"Not yet")+(top?" · complete":" · next: "+TIERN[Math.min(5,x.tier)]):(x.tier?"Earned":"Not yet");
+ return `<div class="ach" style="--tc:${tc}">${medal(x)}<div style="flex:1"><b>${esc(x.a.n)}<span class="jn" lang="ja">${x.a.j}</span></b><div class="small mute">${lab}${x.tier&&S.ach[x.a.id+":"+(x.tier-1)]?` · <span style="white-space:nowrap">${new Date(S.ach[x.a.id+":"+(x.tier-1)]+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span>`:""}</div>
+ <div class="bar" aria-hidden="true"><i style="width:${Math.round(x.pct*100)}%;--tc:${tcol(top?x.tier:x.tier+1)}"></i></div>
+ <div class="small">${top?fmtN(x.v):fmtN(x.v)+" / "+fmtN(x.nx)} ${esc(x.a.u)}</div>
+ ${x.a.t.length>1?`<div class="pips" aria-label="${x.tier} of ${x.a.t.length} tiers">${x.a.t.map((n,i)=>`<i class="${i<x.tier?"on":""}" style="--tc:${tcol(i+1)}" title="${TIERN[Math.min(5,i)]}: ${fmtN(n)}"></i>`).join("")}</div>`:""}</div></div>`;
+}
+function renderBadges(){
+ const V=$("#v-badges"),list=achAll(),r=achRank(list),got=list.filter(x=>x.tier).length;
+ const pct=r.nx?Math.round((r.pts-r.cur[0])/(r.nx[0]-r.cur[0])*100):100;
+ V.innerHTML=`<h2>${'<i class="ic i-trophy"></i>'} Badges</h2><p class="mute small">Earned from what you already do: reviews, lessons, roleplays, quizzes and real media. Each badge has tiers, from bronze up. Every tier is one point toward your rank.</p>
+ <div class="rankc"><span class="medal" style="--tc:var(--t2)" aria-hidden="true"><i class="ic i-crown"></i></span><div style="flex:1"><div class="big" lang="ja">${r.cur[1]} <span style="font-size:18px;font-weight:500">${r.cur[2]}</span></div>
+ <div class="small mute">${r.pts} of ${r.max} points · ${got} of ${ACH.length} badges started</div><div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+ <div class="small">${r.nx?`${r.nx[0]-r.pts} more point${r.nx[0]-r.pts>1?"s":""} to <b lang="ja">${r.nx[1]}</b> ${r.nx[2]}`:"Top rank. すごい！"}</div></div></div>
+ ${achNext(list,3).length?`<h3>Almost there</h3><div class="achg">${achNext(list,3).map(achCard).join("")}</div>`:""}
+ <h3>All badges</h3><div class="achg">${list.map(achCard).join("")}</div>`;
+}
+document.addEventListener("click",e=>{
+ if(e.target.closest("[data-badges],#rankb"))show("badges");
+ const b=e.target.closest('[data-oba="play"],[data-oba="rand"],[data-bla="play"],[data-bla="rand"]');if(b){S.ax.ob++;save()}
+});
 
 /* ---------- tabs ---------- */
 function show(t){
  document.querySelectorAll("#tabs button").forEach(b=>{b.setAttribute("aria-current",b.dataset.t===t);if(b.dataset.t===t)b.scrollIntoView({block:"nearest",inline:"nearest"})});
- ["today","deck","tango","media","library","culture","quiz","build","rp","kanji","tutor"].forEach(v=>$("#v-"+v).classList.toggle("hidden",v!==t));
+ ["today","badges","deck","tango","media","library","culture","quiz","build","rp","kanji","tutor"].forEach(v=>$("#v-"+v).classList.toggle("hidden",v!==t));
  if(t==="today"&&!["session","listen","grammar","culture"].includes(phase))home();
- if(t==="deck")renderDeck();if(t==="tango")renderTango();if(t==="kanji")renderKanji();if(t==="library")renderLibrary();if(t==="build")renderBuild();if(t==="rp")renderRoleplay();if(t==="culture")renderCulture();if(t==="quiz")renderQuiz();if(t==="media")renderMedia();if(t==="tutor")renderTutor();
+ if(t==="deck")renderDeck();if(t==="tango")renderTango();if(t==="kanji")renderKanji();if(t==="library")renderLibrary();if(t==="build")renderBuild();if(t==="rp")renderRoleplay();if(t==="culture")renderCulture();if(t==="quiz")renderQuiz();if(t==="media")renderMedia();if(t==="tutor")renderTutor();if(t==="badges")renderBadges();
 }
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>show(b.dataset.t));
 document.addEventListener("click",e=>{if(e.target.closest("[data-home]")){if(typeof stopSpeech==="function")stopSpeech();phase="home";show("today")}});
@@ -3893,7 +4022,7 @@ if(window.claude&&claude.use){
    const snap=await db.doc("progress/main").get();
    if(snap.metadata&&snap.metadata.fromCache){clearTimeout(timer);return}
    clearTimeout(timer);
-   if(snap.exists){const r=snap.data();if(r.savedAt>S.savedAt){try{S=Object.assign(S,JSON.parse(r.state));applyScheme();S.gScores=S.gScores||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.kanji=S.kanji||{};S.kw=S.kw||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.cq=S.cq||null;S.kqz=S.kqz||null;S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];Object.keys(S.rpw).forEach(registerRP);Object.keys(S.items).forEach(registerConj);Object.keys(S.items).forEach(registerJ);localStorage.setItem(KEY,JSON.stringify(S));renderBoard();if(phase==="home")home()}catch(e){}}}
+   if(snap.exists){const r=snap.data();if(r.savedAt>S.savedAt){try{S=Object.assign(S,JSON.parse(r.state));applyScheme();S.gScores=S.gScores||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.kanji=S.kanji||{};S.kw=S.kw||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.cq=S.cq||null;S.kqz=S.kqz||null;S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];S.ach=S.ach||{};S.ax=Object.assign({ob:0,owl:0,bird:0,pd:{}},S.ax||{});Object.keys(S.rpw).forEach(registerRP);Object.keys(S.items).forEach(registerConj);Object.keys(S.items).forEach(registerJ);localStorage.setItem(KEY,JSON.stringify(S));renderBoard();if(phase==="home")home()}catch(e){}}}
    remoteReady=true;$("#sync").textContent="Progress syncs to your Claude account · tutor can read it.";
    if(S.savedAt&&(!snap.exists||S.savedAt>snap.data().savedAt))pushRemote();
   }catch(e){clearTimeout(timer)}
