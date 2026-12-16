@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { S, save } from '../state/store';
-import { shuffle } from '../lib/util';
+import { shuffle, ymd } from '../lib/util';
 import { Ruby } from '../lib/Ruby';
-import { H } from '../react/legacyHooks';
+import { plan, logLesson } from '../plan/plan';
+import { say } from '../audio/speech';
 
 /* a lesson with its question's options in a random order (c.q = [question, options, answer index]) */
 export function shuffled(c) {
@@ -13,7 +14,8 @@ export function shuffled(c) {
 /* mark a culture lesson read (it then shows in the Quiz tab) */
 export function markRead(c) {
   if (!S.cDone.includes(c.id)) S.cDone.push(c.id);
-  H.cultureRead(c);
+  if (c.id === plan().c) S.cLast = ymd(); // today's suggested culture lesson is done
+  logLesson('c:' + c.id);
   save();
 }
 
@@ -28,7 +30,7 @@ export function CultureLesson({ lesson: c, footer }) {
       {c.p.map((x, i) => <p key={i}><Ruby text={x} /></p>)}
       <h3>Words</h3>
       {c.w.map((w, i) => (
-        <div key={i} className="drow"><button data-cw={i} aria-label="Play" onClick={() => H.say(w[0])}><i className="ic i-volume-2" /></button>
+        <div key={i} className="drow"><button data-cw={i} aria-label="Play" onClick={() => say(w[0])}><i className="ic i-volume-2" /></button>
           <div><div className="j"><Ruby text={w[0]} /></div><div className="m">{w[1]}</div></div><span /></div>
       ))}
       <div className="q"><p>{c.q[0]}</p>

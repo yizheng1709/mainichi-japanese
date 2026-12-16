@@ -7,9 +7,14 @@ import { KLV } from '../data/kanjiLevels';
 import { plain, kana } from '../lib/japanese';
 import { shuffle, ymd } from '../lib/util';
 import { Ruby } from '../lib/Ruby';
-import { H } from '../react/legacyHooks';
 import { KJW, kApp, kwId } from '../kanji/levels';
 import { AnswerBox } from './AnswerBox';
+import { say } from '../audio/speech';
+import { seenK } from '../lib/kanjiLog';
+import { ITEM } from '../state/items';
+import { G } from '../data/grammar';
+import { judge } from '../answer/typing';
+import { caps } from '../state/claude';
 
 export const QZT = { w: 'Words', k: 'Kanji', g: 'Grammar', p: 'Phrases', c: 'Culture' };
 /* the quiz settings, kept while the app is open */
@@ -18,12 +23,12 @@ let runs = 0; // each quiz run gets its own id
 
 /* what you already know, by type */
 export function quizPools() {
-  const ITEM = H.ITEM, ids = Object.keys(S.items).filter(id => ITEM[id]);
+  const ids = Object.keys(S.items).filter(id => ITEM[id]);
   const isW = id => ITEM[id].tag === 'vocab' || id.startsWith('v:') || id.startsWith('r:');
   const words = [...new Set([...ids.filter(id => isW(id) && statusOf(id) === 'known'), ...Object.keys(S.vKnown).filter(id => ITEM[id])])];
   const phrases = ids.filter(id => !isW(id) && statusOf(id) === 'known' && !ITEM[id].conj && !ITEM[id].mcq && D.some(d => d[0] === id));
   const kanji = Object.keys(S.kanji).filter(k => kApp(k).length);
-  const gram = S.gDone.filter(id => H.G.some(g => g.id === id && g.dr && g.dr.length));
+  const gram = S.gDone.filter(id => G.some(g => g.id === id && g.dr && g.dr.length));
   const cult = S.cDone.filter(id => C.some(c => c.id === id));
   return { w: words, k: kanji, g: gram, p: phrases, c: cult };
 }
@@ -32,7 +37,7 @@ const Huge = ({ children }) => <div className="jp huge" lang="ja">{children}</di
 /* the questions, drawn from the chosen types: words and kanji (meaning, reading, missing kanji) and
    culture are multiple choice; grammar and phrases are typed */
 function makeQuiz(P) {
-  const ITEM = H.ITEM, bag = [];
+  const bag = [];
   Object.keys(QZT).forEach(t => { if (Q.types[t]) P[t].forEach(x => bag.push([t, x])); });
   const qs = shuffle(bag).slice(0, Q.n);
   const allW = VOC.map(v => ({ jp: v[2], en: v[3] }));
@@ -51,7 +56,7 @@ function makeQuiz(P) {
       return { t, id: x, w, kind: 'mc', label: 'How do you read it?', prompt: <><Huge>{P0}</Huge><p className="mute">{w.en}</p></>, choices: shuffle([[1, R], ...o.map(r => [0, r])]), jp: w.jp, ex: `${P0} = ${R}` };
     }
     if (t === 'c') { const c = C.find(y => y.id === x), ord = shuffle(c.q[1].map((_, j) => j)); return { t, id: x, kind: 'mc', label: c.title, prompt: <p className="prompt">{c.q[0]}</p>, choices: ord.map(j => [j === c.q[2] ? 1 : 0, c.q[1][j]]), ex: c.title + ': ' + c.q[1][c.q[2]] }; }
-    if (t === 'g') { const g = H.G.find(y => y.id === x), d = g.dr[Math.floor(Math.random() * g.dr.length)]; return { t, id: x, kind: 'type', label: plain(g.title), prompt: <><p className="prompt">{d[0]}</p><p className="mute small">Use: {plain(g.pattern)}</p></>, it: { id: '_qz', jp: d[1], en: d[0], cas: '', tb: '' }, jp: d[1] }; }
+    if (t === 'g') { const g = G.find(y => y.id === x), d = g.dr[Math.floor(Math.random() * g.dr.length)]; return { t, id: x, kind: 'type', label: plain(g.title), prompt: <><p className="prompt">{d[0]}</p><p className="mute small">Use: {plain(g.pattern)}</p></>, it: { id: '_qz', jp: d[1], en: d[0], cas: '', tb: '' }, jp: d[1] }; }
     const it = ITEM[x];
     return { t, id: x, kind: 'type', label: 'Say it in Japanese', prompt: <p className="prompt"><Ruby text={it.en} /></p>, it, jp: it.jp };
   });
@@ -60,7 +65,7 @@ function makeQuiz(P) {
 /* a missed item goes back: words and phrases due now, grammar and culture lessons back to not done */
 function sendBack(q) {
   if (q.t === 'w' || q.t === 'p') { const id = q.id; if (S.items[id]) { S.items[id].due = Date.now(); S.items[id].ivl = 0; S.items[id].relearn = true; } delete S.vKnown[id]; }
-  else if (q.t === 'k' && q.w) { const id = kwId(q.w); if (H.ITEM[id] || q.w.v) { if (S.items[id]) { S.items[id].due = Date.now(); S.items[id].ivl = 0; S.items[id].relearn = true; } else { vAdd(id); S.items[id].relearn = true; } } }
+  else if (q.t === 'k' && q.w) { const id = kwId(q.w); if (ITEM[id] || q.w.v) { if (S.items[id]) { S.items[id].due = Date.now(); S.items[id].ivl = 0; S.items[id].relearn = true; } else { vAdd(id); S.items[id].relearn = true; } } }
   else if (q.t === 'g') S.gDone = S.gDone.filter(x => x !== q.id);
   else if (q.t === 'c') S.cDone = S.cDone.filter(x => x !== q.id);
 }
@@ -85,7 +90,7 @@ function Settings({ start, redraw }) {
         <span className="small mute">{tot ? tot + ' known things to draw from' : 'Nothing known yet in these types. Keep reviewing, read culture lessons or learn grammar.'}</span>
       </div>
       {z && <p className="small mute">Last quiz {z.date}: {z.last}/{z.of} · best {z.best}/{z.bof || z.of}</p>}
-      <p className="small mute">Words, kanji and culture are multiple choice. Phrases and grammar are typed{H.hasClaude() ? ' and checked by Claude' : '; you check them yourself against the answer'}.</p>
+      <p className="small mute">Words, kanji and culture are multiple choice. Phrases and grammar are typed{!!caps.sample ? ' and checked by Claude' : '; you check them yourself against the answer'}.</p>
     </>
   );
 }
@@ -97,7 +102,7 @@ function Question({ q, i, n, onQuit, onNext }) {
   const [verdict, setVerdict] = useState(null);  // {ok, body}
   const nextRef = useRef(null);
   useEffect(() => { if (verdict) nextRef.current?.focus(); }, [verdict]);
-  const after = (ok, body) => { setVerdict({ ok, body }); if (q.jp) { H.seenK(q.jp); H.say(q.jp); } };
+  const after = (ok, body) => { setVerdict({ ok, body }); if (q.jp) { seenK(q.jp); say(q.jp); } };
   const pick = j => { if (picked !== null) return; setPicked(j); after(!!q.choices[j][0], q.ex); };
   const shown = res => {
     if (res) {
@@ -105,7 +110,7 @@ function Question({ q, i, n, onQuit, onNext }) {
       after(res.v === 'correct', <>{res.you ? <>You typed: {res.you}<br /></> : null}{res.fb || ''}{res.nat ? <><br />Natural: {res.nat}</> : null}<div className="jp" style={{ marginTop: 8 }}><Ruby text={q.jp} /></div></>);
     } else setTyped('self');
   };
-  const answer = async typed => { setTyped('checking'); const r = await H.judge(q.it, 'say', typed); if (r) r.you = typed; shown(r && r.v === 'close' ? { ...r, v: 'wrong' } : r); };
+  const answer = async typed => { setTyped('checking'); const r = await judge(q.it, 'say', typed); if (r) r.you = typed; shown(r && r.v === 'close' ? { ...r, v: 'wrong' } : r); };
   const selfCheck = ok => { setTyped('done'); after(ok, ''); };
   return (
     <>
@@ -124,7 +129,7 @@ function Question({ q, i, n, onQuit, onNext }) {
           </>}
           {verdict && <>
             <div className={'verdict ' + (verdict.ok ? 'correct' : 'wrong')}><b>{verdict.ok ? 'Correct' : 'Not yet · back to reviews'}</b>{verdict.body}</div>
-            <div className="row"><button className="pri" id="qzn" ref={nextRef} onClick={() => onNext(verdict.ok)}>{i + 1 < n ? 'Next' : 'See score'}</button>{q.jp && <button id="qzp" onClick={() => H.say(q.jp)}><i className="ic i-volume-2" />Play</button>}</div>
+            <div className="row"><button className="pri" id="qzn" ref={nextRef} onClick={() => onNext(verdict.ok)}>{i + 1 < n ? 'Next' : 'See score'}</button>{q.jp && <button id="qzp" onClick={() => say(q.jp)}><i className="ic i-volume-2" />Play</button>}</div>
           </>}
         </div>
       </div></div>

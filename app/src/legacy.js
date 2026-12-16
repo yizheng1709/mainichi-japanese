@@ -1,6 +1,14 @@
 /* The original single-file app, being split into modules and React components piece by piece. */
 import { RP } from "./data/roleplays";
 import { $ } from "./lib/dom";
+import { caps } from "./state/claude";
+import { G, LV } from "./data/grammar";
+import { ITEM, registerConj, registerJ, registerRP, isPhrase, tagLabel, whoHTML } from "./state/items";
+import { dueIds, grade, preview, streak, todayLog } from "./state/srs";
+import { seenK } from "./lib/kanjiLog";
+import { PL_N, pChunks, pDone, pStarted, logLesson, loggedToday, plan, planP, grammarToday, grammarDoneToday, grammarIsReview, cultureToday, cultureDue, themeToday, newIds, themeStats } from "./plan/plan";
+import { CV, jaVoices, vLabel, say, speakWith, voices, kanaT, kanjiT, sayText, sysSpeak } from "./audio/speech";
+import { convert, judge, justComposed, romajiInput } from "./answer/typing";
 import { renderDeck } from "./phrases/bridge";
 import { renderLibrary, openLesson } from "./lessons/bridge";
 import { V, VB, vform, COLS, answer, TECAT, GCAT, TEPICK, GPICK, isTeBase, usesTe, vcat, hintFor, wrongs } from "./grammar/verbs";
@@ -34,15 +42,12 @@ import { VGROUPS, VOC } from "./data/vocab";
 import { D, TAGS, TAGS_JA, WHO, WHOID, TB, TAGSORT, ORDER, STATIC_DIALOGUES } from "./data/phrases";
 {
 /* ---------- content: [id, tag, level, japanese, english, casual, note] ; {漢字|かな} marks readings ---------- */
-const ITEM=Object.fromEntries(D.map(d=>{const m=d[4].match(/\s*\(([^)]+)\)\s*$/),w=m&&WHO[m[1]]||WHOID[d[0]]||"";return[d[0],{id:d[0],tag:d[1],lvl:d[2],jp:d[3],en:m&&WHO[m[1]]?d[4].slice(0,m.index):d[4],cas:d[5],note:d[6],who:w,tb:TB[d[0]]||""}]}));
-const HEARICON='<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 2.5h12v8.5H7.5L4 14v-3H2z" fill="currentColor"/></svg>';
-const whoHTML=it=>it&&it.who?`<span class="heard">${HEARICON}You’ll hear this · ${esc(it.who)}</span>`:"";
 
 
 /* ---------- helpers ---------- */
 
 /* ---------- state ---------- */
-let achT=null,db=null,remoteReady=false,saveT=null,sample=null,tts=null;
+let achT=null,db=null,remoteReady=false,saveT=null;
 onSave(()=>{
  if(db&&remoteReady){clearTimeout(saveT);saveT=setTimeout(pushRemote,1500)}
  renderBoard();
@@ -52,83 +57,16 @@ async function pushRemote(){
  try{await db.doc("progress/main").set({savedAt:S.savedAt,state:JSON.stringify(S),summary:summary()});$("#sync").textContent="Progress synced to your Claude account · tutor can read it."}
  catch(e){$("#sync").textContent="Couldn't sync just now; progress is still saved in this browser."}
 }
-const todayLog=()=>S.log[ymd()]||(S.log[ymd()]={r:0,n:0});
-function dueIds(){const e=endToday();return Object.keys(S.items).filter(id=>ITEM[id]&&S.items[id].due<=e).sort((a,b)=>S.items[a].due-S.items[b].due)}
-const themeToday=()=>S.themeDate===ymd()&&TAGS[S.theme]?S.theme:null;
-function newIds(){const t=themeToday();if(!t)return[];const c=pChunks(t)[planP(t)]||[];return c.filter(id=>!S.items[id])}
-function themeStats(t){const ids=ORDER.filter(id=>ITEM[id].tag===t);return{all:ids.length,started:ids.filter(id=>S.items[id]).length}}
-function newLeft(){return Math.max(0,S.newPerDay-todayLog().n)}
-
-function grade(id,g){
- const s=S.items[id]||(S.items[id]={ivl:0,ease:2.5,reps:0,lapses:0,due:0});delete s.mk;
- const now=Date.now();
- if(g<=2){
-  /* not right yet: relearn now, keep in today's session */
-  if(s.ivl>=1){if(g===1){s.lapses++;s.ease=Math.max(1.3,s.ease-.2);s.ivl=Math.max(1,s.ivl*.25)}else s.ease=Math.max(1.3,s.ease-.15)}
-  s.relearn=true;s.due=now+(g===1?60e3:5*60e3);
- }else{
-  let ivl;
-  if(s.relearn)ivl=g===3?Math.max(1,s.ivl):Math.max(2,s.ivl*1.5);
-  else if(s.ivl<1)ivl=g===3?1:4;
-  else if(g===3)ivl=s.ivl*s.ease;
-  else{s.ease+=.15;ivl=s.ivl*s.ease*1.3}
-  ivl=Math.min(365,ivl*(.95+Math.random()*.1));
-  s.ivl=ivl;s.relearn=false;s.due=now+Math.round(ivl)*DAY-3*3600e3;
- }
- s.reps++;s.last=g;s.seen=now;
- {const hr=new Date().getHours();if(hr>=23||hr<3)S.ax.owl++;else if(hr>=5&&hr<7)S.ax.bird++}
- todayLog().r++;save();
-}
-function preview(id,g){
- if(g<=2)return"again today";
- const s=S.items[id];let v;
- if(!s||(s.ivl<1&&!s.relearn))v=g===3?1:4;
- else if(s.relearn)v=g===3?Math.max(1,s.ivl):Math.max(2,s.ivl*1.5);
- else v=g===3?s.ivl*s.ease:s.ivl*(s.ease+.15)*1.3;
- return v<30?Math.round(v)+(Math.round(v)===1?" day":" days"):Math.round(v/30)+" mo";
-}
 
 /* ---------- kanji log: every kanji shown on screen ---------- */
-const KJ=/[\u4e00-\u9fff々]/;
-function seenK(...strs){
- let ch=false;const day=ymd();
- for(const str of strs){
-  if(!str)continue;
-  const words=[];String(str).replace(RB,(m,k,r)=>{words.push([k,r]);return""});
-  const bare=String(str).replace(RB,"");
-  for(const c of bare)if(KJ.test(c))words.push([c,""]);
-  for(const [k,r] of words){
-   if(!KJ.test(k))continue;
-   if(r&&!S.kw[k])S.kw[k]={r,p:plain(str)};
-   for(const c of k){if(!KJ.test(c))continue;const e=S.kanji[c]||(S.kanji[c]={f:day,n:0,w:[]});e.n++;if(r&&!e.w.includes(k)&&e.w.length<12)e.w.push(k);ch=true}
-  }
- }
- if(ch)save();
-}
 
 
 /* ---------- color schemes: tokens per scheme, light and dark ---------- */
 applyScheme();
 
 /* ---------- audio ---------- */
-/* Voices: "claude:<name>" or "sys:<voiceURI>". Two voices (A/B) alternate so you hear different speakers. Text keeps its kanji so the voice gets word breaks and pitch right. */
-const CV=[["glassy","Claude voice · Glassy"],["rounded","Claude voice · Rounded"],["airy","Claude voice · Airy"],["buttery","Claude voice · Buttery"]];
-const MACV={kyoko:"female",otoya:"male","o-ren":"female",hattori:"male"};
-const jaVoices=()=>{try{return speechSynthesis.getVoices().filter(v=>/^ja/i.test(v.lang))}catch(e){return[]}};
-const vLabel=v=>{const k=Object.keys(MACV).find(k=>v.name.toLowerCase().startsWith(k));return v.name+(k?" ("+MACV[k]+")":"")+(/enhanced|premium|siri/i.test(v.name)?" ★":"")};
-const sayText=t=>String(t||"").replace(/〜/g,"なになに");/* word breaks inside kanji compounds, so Claude voices don't mis-split kana (さつえい きんし, not さつえ いきんし) */
-const kanaT=t=>{const k=kana(t);return SPK[k]||k},kanjiT=t=>plain(t);
-let vTurn=0,refillV=()=>{};
-function sysSpeak(t,vid,pitch){return new Promise(res=>{try{const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";u.rate=S.rate;const vs=jaVoices();const v=vs.find(x=>x.voiceURI===vid)||vs[0];if(v)u.voice=v;if(pitch)u.pitch=pitch;u.onend=res;u.onerror=res;speechSynthesis.speak(u)}catch(e){res()}})}
-async function speakWith(vid,t){
- if(vid.startsWith("claude:")&&tts){try{await tts.speak(kanaT(t),{language:"ja",rate:S.rate,voice:vid.slice(7)});return}catch(e){}}
- try{speechSynthesis.cancel()}catch(e){}
- await sysSpeak(kanjiT(t),vid.startsWith("sys:")?vid.slice(4):"");
-}
-async function say(text){const vid=(vTurn++%2)?S.vb:S.va;await speakWith(vid,sayText(text))}
 
 /* ---------- board ---------- */
-function streak(){let n=0;const d=new Date();if(!S.log[ymd(d)])d.setDate(d.getDate()-1);while(S.log[ymd(d)]&&S.log[ymd(d)].r>0){n++;d.setDate(d.getDate()-1)}return n}
 function renderBoard(){
  const y=new Date();y.setDate(y.getDate()-1);const yl=S.log[ymd(y)];
  $("#yday").textContent=(yl?yl.r:0)+" reviews";
@@ -208,85 +146,6 @@ function next(){
  }
 }
 function ansBox(){return `<form class="ans" id="af"><input type="text" id="ai" autocomplete="off" autocapitalize="off" spellcheck="false" lang="ja" placeholder="${S.romaji?"type romaji or Japanese":"日本語で"}">${S.romaji?'<button type="button" class="kk" id="kk" aria-pressed="false" title="Switch hiragana / katakana (or hold Shift for katakana)">あ</button>':""}<button class="pri">Check</button></form><div class="row"><button id="idk">I don't know</button>${S.romaji?'<span class="mute small">あ/ア switches to katakana · or hold Shift while typing</span>':""}</div>`}
-async function judge(it,mode,typed,busy){
- const a=norm(typed);
- if(it.conj){const ok=[kana(it.jp),plain(it.jp)].map(norm).includes(a);return {v:ok?"correct":"wrong",fb:ok?"Correct.":"Answer: "+plain(it.jp),you:typed}}
- if(mode==="read"){const ok=a===norm(kana(it.jp));return {v:ok?"correct":"wrong",fb:ok?"Correct reading.":"Reading: "+kana(it.jp),you:typed}}
- const acc=[kana(it.jp),plain(it.jp),...(it.tb?[kana(it.tb),plain(it.tb)]:[]),...String(it.cas).split("/").flatMap(c=>[kana(c),plain(c)])].map(norm).filter(Boolean);
- if(acc.includes(a))return {v:"correct",fb:"Exactly right.",you:typed};
- if(sample){
-  if(busy)busy();
-  try{
-   const r=await sample.json(`You are a friendly Japanese teacher. A learner (polite-first, travel and media focus) was asked to say this in Japanese: "${plain(it.en)}".${it.ord?` It is an order at a ${it.ord}: every requested option must be included (any order, any natural phrasing such as で/にして/抜き/なし). A missing or wrong option makes it "close" at most.`:""}${it.bld?` It is a request (${it.bld}): every part of the model answer must be included (any order, any natural phrasing). A missing or wrong part makes it "close" at most.`:""}${it.gp?` This drills the grammar point "${it.gp}": they must use it; if they do not, the verdict is "close" at most.`:""} Model answer: "${plain(it.jp)}" (casual: "${plain(it.cas)||"none"}"${it.tb?`; textbook form "${plain(it.tb)}" is also correct, but mention the more natural way`:""}). The learner typed: "${typed}". Judge whether a Japanese person would understand it as meaning the same thing and whether it is natural. Accept other natural phrasings and the casual form. Ignore missing punctuation and kana vs kanji. Reply with JSON only: {"verdict":"correct"|"close"|"wrong","feedback":"one or two short sentences in English: what is good, the main fix if any","natural":"the most natural Japanese version of what they meant"}`,{modelTier:"quick"});
-   return {v:["correct","close","wrong"].includes(r.verdict)?r.verdict:"close",fb:r.feedback,nat:r.natural,you:typed};
-  }catch(err){}
- }
- return null;
-}
-const toKata=s=>s.replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
-let kataMode=false;
-function convert(v,final){
- /* lowercase runs follow the あ/ア toggle; UPPERCASE (Shift) runs become katakana */
- return v.replace(/[A-Z][A-Z'\-]*|[a-z'\-]+/g,run=>{const upper=/[A-Z]/.test(run[0]);const k=romaToKana(run,final);return(upper||kataMode)?toKata(k):k});
-}
-function romajiInput(inp){
- kataMode=false;
- inp.addEventListener("compositionend",()=>{inp.dataset.ce=Date.now()});
- inp.addEventListener("input",e=>{if(e.isComposing||!S.romaji)return;if(/[a-z]/i.test(inp.value))inp.value=convert(inp.value,false)});
- const kk=$("#kk");if(kk)kk.onclick=()=>{kataMode=!kataMode;kk.textContent=kataMode?"ア":"あ";kk.setAttribute("aria-pressed",kataMode);inp.focus()};
- kanjiAssist(inp);
-}
-/* ---------- kanji autofill: the kana you just typed -> kanji choices ----------
-   dictionary: IPADIC (dict/<hex of first kana>.json, loaded when first needed), app words ranked first.
-   Live bar under the box; Tab takes the first choice; Space or 漢 shows every choice. */
-const KD={},KDP={};
-const kdFile=ch=>ch.codePointAt(0).toString(16);
-function kdLoad(ch){const f=kdFile(ch);if(KD[f])return Promise.resolve(KD[f]);return KDP[f]||(KDP[f]=fetch("dict/"+f+".json").then(r=>r.ok?r.json():{}).catch(()=>({})).then(d=>{KD[f]=d;return d}))}
-const kdGet=k=>{const d=KD[kdFile(k)];return d&&d[k]};
-/* endings typed after a verb/adjective stem: ます forms, た/て forms, ない, たい, adjective endings */
-const KEND=/^(ます|ました|ません|ませんでした|ましょう|ますか|たい|たいです|たかった|た|て|ている|ています|てる|てください|る|ない|ないです|なかった|れる|られる|ば|よう|ろ|い|いです|く|くて|くない|かった|かったです|さ|そう|だ|で|です|でした)$/;
-/* する after a noun: 予約します, 勉強して */
-const KSURU=/^(します|しました|しません|しましょう|したい|したいです|して|している|しています|してください|した|する|しない|できます|できますか)$/;
-function kdCands(run,all){
- const out=[],seen=new Set(),add=(w,len,rd)=>{const key=len+"|"+w;if(!seen.has(key)){seen.add(key);out.push({w,len,rd})}};
- for(let i=0;i<run.length;i++){
-  const sub=run.slice(i);if(!all&&sub.length<2)continue;
-  (kdGet(sub)||[]).forEach(w=>{if(w[0]!=="~")add(w,sub.length,sub)});
-  /* conjugated: dictionary stem + the kana you typed after it (たべます → 食べます) */
-  for(let j=sub.length-1;j>=1;j--){const pre=sub.slice(0,j),rest=sub.slice(j);if(!KEND.test(rest)&&!KSURU.test(rest))continue;(kdGet(pre)||[]).filter(w=>w[0]==="~"||(KSURU.test(rest)&&w.length>=2&&KJW.test(w[w.length-1]))).slice(0,all?6:3).forEach(w=>add(w.replace(/^~/,"")+rest,sub.length,sub))}
- }
- return out.slice(0,all?40:5);
-}
-function kanjiAssist(inp){
- if(S.kaf===false||inp.dataset.kaf)return;inp.dataset.kaf=1;
- const bar=document.createElement("div");bar.className="kbar";bar.setAttribute("aria-label","Kanji choices");
- (inp.form||inp).after(bar);
- let all=false,cands=[],run="";
- const tail=()=>{const pos=inp.selectionStart??inp.value.length,m=inp.value.slice(0,pos).match(/[ぁ-ゖー]{1,12}$/);return {pos,run:m?m[0]:""}};
- const draw=()=>{
-  bar.innerHTML=`<button type="button" class="kbtn" data-kall aria-label="Show all kanji choices" title="Show all kanji choices (Space)">漢</button>`+
-   (cands.length?cands.map((c,i)=>`<button type="button" data-kc2="${i}" title="${esc(c.rd)}"><span lang="ja">${esc(c.w)}</span>${i===0?'<small>Tab</small>':""}</button>`).join(""):`<span class="small mute">${run?(all?"No kanji for “"+esc(run)+"”":""):"Type in kana; kanji choices show here."}</span>`);
- };
- const update=async()=>{
-  const t=tail();run=t.run;if(!run){cands=[];all=false;return draw()}
-  await Promise.all([...new Set(run)].map(kdLoad));
-  if(tail().run!==run)return;
-  cands=kdCands(run,all);draw();
- };
- const pick=i=>{const c=cands[i];if(!c)return;const t=tail();const st=t.pos-c.len;
-  inp.value=inp.value.slice(0,st)+c.w+inp.value.slice(t.pos);const np=st+c.w.length;inp.setSelectionRange(np,np);inp.focus();seenK(c.w);all=false;update()};
- inp.addEventListener("input",e=>{if(e.isComposing)return;all=false;update()});
- inp.addEventListener("keyup",e=>{if(/^Arrow|Home|End/.test(e.key))update()});
- inp.addEventListener("keydown",e=>{if(e.isComposing||e.keyCode===229)return;
-  if(e.key==="Tab"&&!e.shiftKey&&cands.length){e.preventDefault();pick(0)}
-  else if(e.key===" "&&run){e.preventDefault();all=true;update()}
-  else if(e.key==="Escape"&&all){all=false;update()}});
- bar.addEventListener("mousedown",e=>e.preventDefault());
- bar.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.kall!=null){all=!all;update();inp.focus()}else pick(+b.dataset.kc2)};
- draw();
-}
-/* Safari submits the form on the Enter that confirms a kanji choice; ignore that one */
-const justComposed=inp=>Date.now()-(+inp.dataset.ce||0)<150;
 function bindAns(it,mode){
  const inp=$("#ai");inp.focus();romajiInput(inp);
  $("#idk").onclick=()=>reveal(it,{v:"wrong",fb:"No problem. Read it, hear it, and say it out loud twice."});
@@ -319,7 +178,6 @@ function intro(it){
 }
 
 /* ---------- Tango (単語): the tab is React (tango/); its words are reviewable items ---------- */
-VOC.forEach(v=>{ITEM[VID(v)]={id:VID(v),tag:"vocab",lvl:+v[1],jp:v[2],en:v[3],cas:"",note:"",who:"",tb:"",v:{list:v[0],jl:+v[1],pos:v[4],ex:v[5],exen:v[6]}}});
 /* ---------- order builder: tap options, the full order builds itself ---------- */
 const obBtn=it=>OBFOR[it.id]?`<div class="obbox"><button type="button" class="obopen" data-ob="${OBFOR[it.id]}"><i class="ic i-blocks"></i>Build a full order</button><div class="obwrap"></div></div>`:"";
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ob]");if(!b)return;const w=b.parentElement.querySelector(".obwrap");
@@ -356,354 +214,9 @@ function orderCard(o){
 function buildKeys(){const n=Object.keys(S.items);return Object.keys(BL).filter(k=>BL[k].tag?n.filter(id=>ITEM[id]&&ITEM[id].tag===BL[k].tag).length>=3:n.length>=20)}
 
 /* ---------- roleplay: the tab is React (roleplay/); words saved from it become review items ---------- */
-/* words saved from roleplays become review items, shown as Tango · From roleplays */
-VLIST.rp={name:"From roleplays",group:"Roleplay"};VLIST.kj={name:"From the Kanji tab",group:"Kanji"};
-function registerRP(id){if(ITEM[id]||!S.rpw[id])return;const w=S.rpw[id];ITEM[id]={id,tag:"vocab",lvl:0,jp:w.jp,en:w.en,cas:"",note:w.src==="kanji"?"Saved from the Kanji tab.":"Saved from a roleplay.",who:"",tb:"",v:{list:w.src==="kanji"?"kj":"rp",jl:0,pos:"n",ex:"",exen:""}}}
-Object.keys(S.rpw).forEach(registerRP);
 
 /* ---------- grammar: one point a day; its drills join the reviews ---------- */
-/* each: id, title, pattern, how[], use, examples[[jp,en]], drills[[english prompt, answer, hint]] */
-const G=[
-{id:"masu",title:"Polite verbs: 〜ます forms",pattern:"verb stem + ます / ません / ました / ませんでした",
- how:["Group 1 (u-verbs): change the last -u sound to -i, add ます: {行|い}く → {行|い}きます, {飲|の}む → {飲|の}みます, {買|か}う → {買|か}います","Group 2 (ru-verbs): drop る, add ます: {食|た}べる → {食|た}べます, {見|み}る → {見|み}ます","Irregular: する → します, {来|く}る → {来|き}ます","Negative ません · past ました · past negative ませんでした"],
- use:"The default with anyone you don't know well: staff, strangers, coworkers.",
- ex:[["{明日|あした}{東京|とうきょう}に{行|い}きます","I'm going to Tokyo tomorrow."],["お{酒|さけ}は{飲|の}みません","I don't drink alcohol."],["{昨日|きのう}ラーメンを{食|た}べました","I ate ramen yesterday."]],
- dr:[["I'll go to Kyoto tomorrow.","{明日|あした}{京都|きょうと}に{行|い}きます","{行|い}く → {行|い}きます"],["I don't eat meat.","{肉|にく}は{食|た}べません","Negative: ません"],["I bought it yesterday.","{昨日|きのう}{買|か}いました","Past: ました"]]},
-{id:"te",title:"The て-form: the glue of Japanese",pattern:"verb → 〜て / 〜で",
- how:["う・つ・る → って: {買|か}う → {買|か}って, {待|ま}つ → {待|ま}って, {乗|の}る → {乗|の}って","む・ぶ・ぬ → んで: {飲|の}む → {飲|の}んで, {遊|あそ}ぶ → {遊|あそ}んで","く → いて, ぐ → いで: {書|か}く → {書|か}いて, {泳|およ}ぐ → {泳|およ}いで (exception: {行|い}く → {行|い}って)","す → して: {話|はな}す → {話|はな}して","Group 2: drop る + て: {食|た}べる → {食|た}べて · Irregular: する → して, {来|く}る → {来|き}て"],
- use:"Needed for requests, 'and then', ongoing actions and permission. Worth learning cold.",
- ex:[["ちょっと{待|ま}ってください","Please wait a moment."],["{駅|えき}に{行|い}って、{電車|でんしゃ}に{乗|の}ります","I'll go to the station and get on the train."]],
- dr:[["Make the て-form of {飲|の}む (to drink).","{飲|の}んで","む → んで"],["Please wait.","{待|ま}ってください","{待|ま}つ → {待|ま}って"],["Make the て-form of {行|い}く (to go).","{行|い}って","The one exception to く → いて"]]},
-{id:"tai",title:"I want to ~: 〜たいです",pattern:"verb stem + たいです",
- how:["Take the ます form and swap ます for たい: {行|い}きます → {行|い}きたい, {食|た}べます → {食|た}べたい","Add です to be polite: {行|い}きたいです","Don't want: 〜たくないです · wanted: 〜たかったです"],
- use:"For things (nouns) you want, use 〜がほしいです. When asking for help, 〜たいんですが sounds softer. Don't ask a superior 〜たいですか; it sounds blunt.",
- ex:[["{温泉|おんせん}に{行|い}きたいです","I want to go to an onsen."],["お{寿司|すし}が{食|た}べたいです","I want to eat sushi."],["{今日|きょう}は{出|で}かけたくないです","I don't want to go out today."]],
- dr:[["I want to go to Osaka.","{大阪|おおさか}に{行|い}きたいです","{行|い}きます → {行|い}きたい"],["I want to eat ramen.","ラーメンが{食|た}べたいです","が or を both work"],["I don't want to go.","{行|い}きたくないです","たい → たくない"]]},
-{id:"request",title:"Asking for things: 〜てください / 〜てもらえますか",pattern:"て-form + ください / もらえますか",
- how:["て-form + ください: {見|み}せてください","Softer: て-form + もらえますか: {見|み}せてもらえますか","More formal: 〜ていただけますか"],
- use:"〜てください can sound like an instruction. With staff and strangers, 〜てもらえますか is friendlier.",
- ex:[["もう{一度|いちど}{言|い}ってもらえますか","Could you say that again?"],["ここに{書|か}いてください","Please write it here."]],
- dr:[["Could you speak slowly?","ゆっくり{話|はな}してもらえますか","{話|はな}す → {話|はな}して"],["Please show me.","{見|み}せてください","{見|み}せる → {見|み}せて"],["Could you write it here?","ここに{書|か}いてもらえますか","{書|か}く → {書|か}いて"]]},
-{id:"temoii",title:"May I ~?: 〜てもいいですか",pattern:"て-form + もいいですか",
- how:["{撮|と}る → {撮|と}って → {撮|と}ってもいいですか","Yes: いいですよ / どうぞ","No: すみません、ちょっと…"],
- use:"Casual: 〜ていい？ ({撮|と}っていい？).",
- ex:[["ここに{座|すわ}ってもいいですか","May I sit here?"],["{試着|しちゃく}してもいいですか","May I try it on?"]],
- dr:[["May I take a photo?","{写真|しゃしん}を{撮|と}ってもいいですか","{撮|と}る → {撮|と}って"],["May I sit here?","ここに{座|すわ}ってもいいですか","{座|すわ}る → {座|すわ}って"],["May I use this?","これを{使|つか}ってもいいですか","{使|つか}う → {使|つか}って"]]},
-{id:"teiru",title:"Doing now, or a state: 〜ています",pattern:"て-form + います",
- how:["{待|ま}つ → {待|ま}って → {待|ま}っています","Spoken Japanese drops the い: {待|ま}ってます; casual {待|ま}ってる","States, too: {住|す}んでいます (I live), {知|し}っています (I know)"],
- use:"'I don't know' is {知|し}りません, not {知|し}っていません. ~てる is everywhere in anime.",
- ex:[["{今|いま}、{駅|えき}で{待|ま}ってます","I'm waiting at the station now."],["{雨|あめ}が{降|ふ}っています","It's raining."]],
- dr:[["I'm waiting at the station.","{駅|えき}で{待|ま}っています","{待|ま}つ → {待|ま}って + います"],["It's raining.","{雨|あめ}が{降|ふ}っています","{降|ふ}る → {降|ふ}って"],["Do you know (it)?","{知|し}っていますか","{知|し}る → {知|し}って"]]},
-{id:"plain",title:"Plain forms: how friends and anime talk",pattern:"dictionary · ない · た · なかった",
- how:["Dictionary: {行|い}く, {食|た}べる, する, {来|く}る","Negative: group 1 -u → -anai ({行|い}かない, {買|か}わない); group 2 drop る + ない ({食|た}べない); しない, {来|こ}ない","Past: same sound changes as て-form, with た/だ: {行|い}った, {飲|の}んだ, {食|た}べた","Past negative: ない → なかった: {行|い}かなかった"],
- use:"Used with friends and family, and in anime and inner thoughts. Also the base for んです, と思います and ほうがいい.",
- ex:[["{明日|あした}{行|い}く？ — うん、{行|い}く","Going tomorrow? — Yeah, I'm going."],["{昨日|きのう}{何|なに}{食|た}べた？","What did you eat yesterday?"]],
- dr:[["Plain past of {食|た}べる (ate).","{食|た}べた","Group 2: drop る + た"],["Plain negative of {行|い}く (don't go).","{行|い}かない","-u → -anai"],["Casual: Did you see it?","{見|み}た？","{見|み}る → {見|み}た"]]},
-{id:"takoto",title:"Have done before: 〜たことがあります",pattern:"た-form + ことがあります",
- how:["た-form: {行|い}った, {食|た}べた, した","+ ことがあります: {行|い}ったことがあります","Never: 〜たことがありません (or ないです)"],
- use:"Great small-talk question: 〜たことがありますか? (Have you ever…?)",
- ex:[["{京都|きょうと}に{行|い}ったことがあります","I've been to Kyoto."],["{納豆|なっとう}を{食|た}べたことがありますか","Have you ever eaten natto?"]],
- dr:[["I've been to Kyoto.","{京都|きょうと}に{行|い}ったことがあります","{行|い}く → {行|い}った"],["Have you ever eaten natto?","{納豆|なっとう}を{食|た}べたことがありますか","{食|た}べる → {食|た}べた"],["I've never climbed Mt. Fuji.","{富士山|ふじさん}に{登|のぼ}ったことがありません","{登|のぼ}る → {登|のぼ}った"]]},
-{id:"tari",title:"Things like A and B: 〜たり〜たりします",pattern:"た-form + り, た-form + り + します",
- how:["Put each action in た-form and add り: {食|た}べたり, {飲|の}んだり","Finish with します (habit/plan) or しました (past): {食|た}べたり{飲|の}んだりしました","Want to: 〜たり〜たりしたいです"],
- use:"Means 'things like … and …', a sample, not the full list. Perfect for 'What did you do on the weekend?'",
- ex:[["{週末|しゅうまつ}は{映画|えいが}を{見|み}たり、{買|か}い{物|もの}したりしました","On the weekend I watched a movie, went shopping, that kind of thing."],["{京都|きょうと}でお{寺|てら}を{見|み}たり、{抹茶|まっちゃ}を{飲|の}んだりしたいです","In Kyoto I want to see temples, drink matcha and so on."]],
- dr:[["On weekends I do things like watch movies and read books.","{週末|しゅうまつ}は{映画|えいが}を{見|み}たり、{本|ほん}を{読|よ}んだりします","{読|よ}む → {読|よ}んだり"],["In Tokyo I did things like shopping and eating.","{東京|とうきょう}で{買|か}い{物|もの}したり、{食|た}べたりしました","Past: end with しました"],["I want to do things like go to an onsen and eat sushi.","{温泉|おんせん}に{行|い}ったり、お{寿司|すし}を{食|た}べたりしたいです","End with したいです"]]},
-{id:"hougaii",title:"It's better to ~: 〜たほうがいいです",pattern:"た-form + ほうがいいです · ない-form + ほうがいいです",
- how:["Do it: た-form + ほうがいいです: {予約|よやく}したほうがいいです","Better not: ない-form (not た!) + ほうがいいです: {行|い}かないほうがいいです","Soften it: 〜たほうがいいと{思|おも}いますよ"],
- use:"It's fairly strong advice. Japanese speakers often soften it with と思います.",
- ex:[["{早|はや}く{行|い}ったほうがいいですよ","You'd better go early."],["{夜|よる}は{一人|ひとり}で{歩|ある}かないほうがいいです","Better not to walk alone at night."]],
- dr:[["You'd better make a reservation.","{予約|よやく}したほうがいいです","する → した"],["It's better to bring cash.","{現金|げんきん}を{持|も}って{行|い}ったほうがいいです","{持|も}って{行|い}く → {持|も}って{行|い}った"],["It's better not to eat it.","{食|た}べないほうがいいです","ない-form, not た-form"]]},
-{id:"ndesu",title:"Explaining and softening: 〜んです / 〜んですが",pattern:"plain form + んです · noun + なんです",
- how:["Plain form + んです: {行|い}くんです, {行|い}ったんです","Nouns and な-adjectives: + なんです: {初|はじ}めてなんです","Add が at the end to open a request: {予約|よやく}してないんですが…","Ask for an explanation: どうしたんですか (What happened?)"],
- use:"Adds 'the thing is…'. Real speech is full of it; textbooks underuse it.",
- ex:[["{財布|さいふ}をなくしたんです","The thing is, I lost my wallet."],["{道|みち}に{迷|まよ}ったんですが…","I'm lost… (could you help?)"]],
- dr:[["The thing is, I lost my phone.","スマホをなくしたんです","なくした + んです"],["I'd like to go to Shibuya… (asking for help)","{渋谷|しぶや}に{行|い}きたいんですが","たい + んですが"],["What happened?","どうしたんですか","した + んですか"]]},
-{id:"mashou",title:"Let's / shall I: 〜ましょう / 〜ましょうか",pattern:"verb stem + ましょう(か)",
- how:["stem + ましょう: {行|い}きましょう (Let's go)","+ か to offer or suggest: {手伝|てつだ}いましょうか (Shall I help?)","Casual: {行|い}こう / {行|い}こうか"],
- use:"Offers with ましょうか are very polite and common from staff.",
- ex:[["そろそろ{行|い}きましょう","Let's get going."],["{写真|しゃしん}を{撮|と}りましょうか","Shall I take a photo for you?"]],
- dr:[["Let's eat.","{食|た}べましょう","{食|た}べます → {食|た}べましょう"],["Shall I take a photo (for you)?","{写真|しゃしん}を{撮|と}りましょうか","Add か to offer"],["Let's go together.","{一緒|いっしょ}に{行|い}きましょう","{行|い}きます → {行|い}きましょう"]]},
-{id:"masenka",title:"Inviting: 〜ませんか",pattern:"verb stem + ませんか",
- how:["{行|い}きます → {行|い}きませんか (Won't you go? = Want to go?)","Casual: {行|い}かない？"],
- use:"Softer than ましょう because it leaves room to say no.",
- ex:[["{今度|こんど}{飲|の}みに{行|い}きませんか","Want to go for a drink sometime?"],["お{茶|ちゃ}しませんか","Want to grab a coffee?"]],
- dr:[["Would you like to have dinner together?","{一緒|いっしょ}に{晩|ばん}ご{飯|はん}を{食|た}べませんか","{食|た}べます → {食|た}べませんか"],["Want to go for a drink sometime?","{今度|こんど}{飲|の}みに{行|い}きませんか","{飲|の}みに{行|い}く = go drinking"],["Would you like to watch a movie?","{映画|えいが}を{見|み}ませんか","{見|み}ます → {見|み}ませんか"]]},
-{id:"omou",title:"I think ~: 〜と思います",pattern:"plain form + と{思|おも}います · noun + だと{思|おも}います",
- how:["Plain form + と{思|おも}います: {雨|あめ}が{降|ふ}ると{思|おも}います","Nouns and な-adjectives need だ: {大丈夫|だいじょうぶ}だと{思|おも}います","I don't think…: make the first part negative: {来|こ}ないと{思|おも}います"],
- use:"Softens opinions. Japanese speakers use it much more than English speakers say 'I think'.",
- ex:[["{明日|あした}は{雨|あめ}だと{思|おも}います","I think it'll rain tomorrow."],["それはちょっと{高|たか}いと{思|おも}います","I think that's a bit expensive."]],
- dr:[["I think it's delicious.","{美味|おい}しいと{思|おも}います","い-adjective + と{思|おも}います"],["I think it will rain tomorrow.","{明日|あした}は{雨|あめ}が{降|ふ}ると{思|おも}います","{降|ふ}る (plain) + と"],["I don't think he'll come.","{彼|かれ}は{来|こ}ないと{思|おも}います","Negative goes in the first part"]]},
-{id:"nakya",title:"Have to: 〜ないといけません / 〜なきゃ",pattern:"ない-form − い + ければなりません · ないと · なきゃ",
- how:["Formal: {行|い}かない → {行|い}かなければなりません","Everyday: {行|い}かないといけません","Casual: {行|い}かなきゃ / {行|い}かないと"],
- use:"なきゃ is everywhere in anime and real life: もう{行|い}かなきゃ! (I gotta go!)",
- ex:[["もう{帰|かえ}らないといけません","I have to go home now."],["{明日|あした}{早|はや}く{起|お}きなきゃ","I gotta get up early tomorrow."]],
- dr:[["I have to go now.","もう{行|い}かないといけません","{行|い}かない + といけません"],["I have to buy a ticket.","{切符|きっぷ}を{買|か}わないといけません","{買|か}う → {買|か}わない"],["Casual: Gotta go home!","{帰|かえ}らなきゃ","{帰|かえ}る → {帰|かえ}らない → {帰|かえ}らなきゃ"]]},
-{id:"sugiru",title:"Too much: 〜すぎます",pattern:"verb stem / adjective stem + すぎます",
- how:["Verb stem + すぎます: {食|た}べすぎました (I ate too much)","い-adjective: drop い: {高|たか}い → {高|たか}すぎます","な-adjective: {静|しず}か → {静|しず}かすぎます"],
- use:"Also as a noun: {飲|の}みすぎ (drinking too much).",
- ex:[["{昨日|きのう}{飲|の}みすぎました","I drank too much yesterday."],["これはちょっと{高|たか}すぎます","This is a bit too expensive."]],
- dr:[["I ate too much.","{食|た}べすぎました","{食|た}べ + すぎました"],["It's too expensive.","{高|たか}すぎます","{高|たか}い → {高|たか}"],["It's too hot (weather).","{暑|あつ}すぎます","{暑|あつ}い → {暑|あつ}"]]},
-{id:"temiru",title:"Try doing: 〜てみます",pattern:"て-form + みます",
- how:["{食|た}べる → {食|た}べて → {食|た}べてみます (I'll try eating it)","Want to try: 〜てみたいです","Please try: 〜てみてください"],
- use:"Great for food and new experiences.",
- ex:[["{納豆|なっとう}を{食|た}べてみました","I tried natto."],["{着物|きもの}を{着|き}てみたいです","I want to try wearing a kimono."]],
- dr:[["I'll try asking.","{聞|き}いてみます","{聞|き}く → {聞|き}いて"],["I want to try wearing a kimono.","{着物|きもの}を{着|き}てみたいです","〜てみたいです"],["Please try it (eating).","{食|た}べてみてください","〜てみてください"]]},
-{id:"node",title:"Because: 〜から / 〜ので",pattern:"reason + から / ので + result",
- how:["Reason + から + result: {高|たか}いから{買|か}いません","ので is softer and more polite: {時間|じかん}がないので、タクシーで{行|い}きます","Nouns and な-adjectives: {雨|あめ}だから / {雨|あめ}なので"],
- use:"Use ので for polite explanations and excuses; から is more direct.",
- ex:[["{疲|つか}れたので、{先|さき}に{帰|かえ}ります","I'm tired, so I'll head home first."],["{雨|あめ}だから、タクシーで{行|い}こう","It's raining, so let's take a taxi."]],
- dr:[["Because I'm tired, I'll go home first.","{疲|つか}れたので、{先|さき}に{帰|かえ}ります","{疲|つか}れた + ので"],["It's expensive, so I won't buy it.","{高|たか}いので、{買|か}いません","い-adjective + ので"],["It's raining, so let's take a taxi.","{雨|あめ}なので、タクシーで{行|い}きましょう","Noun + なので"]]},
-{id:"nagara",title:"While doing: 〜ながら",pattern:"verb stem + ながら",
- how:["{歩|ある}きます → {歩|ある}きながら","{食|た}べます → {食|た}べながら","Same person does both actions; the main action comes last."],
- use:"Cultural note: eating while walking ({食|た}べ{歩|ある}き) is frowned on in many places.",
- ex:[["{音楽|おんがく}を{聞|き}きながら{勉強|べんきょう}します","I study while listening to music."]],
- dr:[["I study while listening to music.","{音楽|おんがく}を{聞|き}きながら{勉強|べんきょう}します","{聞|き}きます → {聞|き}きながら"],["Let's talk while eating.","{食|た}べながら{話|はな}しましょう","{食|た}べ + ながら"],["I watch YouTube while eating.","{食|た}べながらYouTubeを{見|み}ます","Main action last"]]},
-{id:"tsumori",title:"Plan to: 〜つもりです",pattern:"dictionary form + つもりです",
- how:["{行|い}く + つもりです: {行|い}くつもりです","Not planning to: {行|い}かないつもりです","For fixed schedules: 〜{予定|よてい}です"],
- use:"Talks about your intention; {予定|よてい} is for things already arranged.",
- ex:[["{来年|らいねん}また{日本|にほん}に{行|い}くつもりです","I plan to go to Japan again next year."]],
- dr:[["I plan to go to Japan again next year.","{来年|らいねん}また{日本|にほん}に{行|い}くつもりです","Dictionary form + つもり"],["I plan to stay in Kyoto for three days.","{京都|きょうと}に{三日|みっか}{泊|と}まるつもりです","{泊|と}まる = stay overnight"],["I'm not planning to buy it.","{買|か}わないつもりです","ない-form + つもり"]]},
-{id:"sou",title:"Looks like: 〜そうです",pattern:"adjective stem / verb stem + そうです",
- how:["い-adjective: drop い: {美味|おい}しい → {美味|おい}しそう","な-adjective: {元気|げんき} → {元気|げんき}そう","Verb stem: {降|ふ}ります → {降|ふ}りそう (looks like it'll fall)","Exception: いい → よさそう"],
- use:"Constant on food TV and in real life: {美味|おい}しそう！ (That looks delicious!)",
- ex:[["うわ、{美味|おい}しそう！","Wow, that looks delicious!"],["{雨|あめ}が{降|ふ}りそうですね","Looks like it's going to rain."]],
- dr:[["That looks delicious!","{美味|おい}しそうですね","{美味|おい}しい → {美味|おい}しそう"],["Looks like it will rain.","{雨|あめ}が{降|ふ}りそうです","{降|ふ}ります → {降|ふ}りそう"],["Looks good, doesn't it?","よさそうですね","いい → よさそう"]]},
-{id:"kiita",title:"I heard: 〜によると / 〜そうです / 〜らしい",pattern:"source + によると、plain form + そうです",how:["Plain form + そうです = 'I heard that…': {雨|あめ}が{降|ふ}るそうです","Noun / な-adjective + だそうです: {休|やす}みだそうです · {有名|ゆうめい}だそうです","Name the source with によると: ニュースによると · {噂|うわさ}によると (rumor has it)","らしい = apparently, from what I hear: {結婚|けっこん}するらしいです","Casual: 〜って: {明日|あした}{雨|あめ}だって","Don't mix up: {降|ふ}るそうです (I heard it'll fall) · {降|ふ}りそうです (it looks like it'll fall)"],use:"For passing on news, forecasts and gossip. {噂|うわさ}によると… is how a juicy story starts, and dramas use らしい and って constantly.",ex:[["{天気予報|てんきよほう}によると、{明日|あした}は{雪|ゆき}だそうです","According to the forecast, it'll snow tomorrow."],["{噂|うわさ}によると、あの{二人|ふたり}は{付|つ}き{合|あ}っているらしいです","Rumor has it those two are dating."],["あの{店|みせ}、すごく{美味|おい}しいそうですよ","I hear that place is really good."],["{田中|たなか}さん、{会社|かいしゃ}を{辞|や}めるって","Apparently Tanaka is quitting the company."]],dr:[["I heard it'll rain tomorrow.","{明日|あした}は{雨|あめ}が{降|ふ}るそうです","{降|ふ}る + そうです"],["According to the news, there was an earthquake.","ニュースによると、{地震|じしん}があったそうです","ニュースによると + past + そうです"],["Rumor has it he's getting married.","{噂|うわさ}によると、{彼|かれ}は{結婚|けっこん}するらしいです","{噂|うわさ}によると + らしい"],["I hear that museum is closed today.","あの{美術館|びじゅつかん}は{今日|きょう}{休|やす}みだそうです","Noun + だそうです"],["Apparently it's really popular.","すごく{人気|にんき}らしいです","Noun + らしい"]],mc:[["{明日|あした}は{雨|あめ}が＿＿そうです","I heard it'll rain tomorrow.",["{降|ふ}る","{降|ふ}り","{降|ふ}って"],0,"Hearsay: plain form + そうです"],["{雨|あめ}が＿＿そうですね（{空|そら}を{見|み}て）","Looks like it'll rain (looking at the sky).",["{降|ふ}り","{降|ふ}る","{降|ふ}った"],0,"Looks like: stem + そう"],["あの{人|ひと}は{先生|せんせい}＿＿そうです","I heard that person is a teacher.",["だ","の","な"],0,"Noun + だそうです"],["ニュース＿＿、{電車|でんしゃ}が{止|と}まっているそうです","According to the news, the trains are stopped.",["によると","にとって","について"],0,"Source + によると"],["{噂|うわさ}によると、{二人|ふたり}は{別|わか}れた＿＿","Rumor has it the two broke up.",["らしいです","ようにです","そうだです"],0,"らしい = apparently"],["あのラーメン{屋|や}は{美味|おい}しい＿＿よ","I hear that ramen shop is good.",["そうです","そうな","らしいな"],0,"い-adjective + そうです (hearsay)"],["{彼女|かのじょ}、{来週|らいしゅう}{日本|にほん}に{来|く}る＿＿","She's coming to Japan next week, apparently. (casual)",["って","でも","から"],0,"Casual hearsay: って"]]}
-];
-
-/* ---------- culture & history: a mini lesson every 3 days ---------- */
-
-/* ---------- N3–N1 grammar lessons ---------- */
-G.push(
-{id:"kotoni",title:"Making it a rule: 〜ことにしています",pattern:"dictionary / ない-form + ことにしています",
- how:["Dictionary form + ことにしています: {毎朝|まいあさ}{走|はし}ることにしています","Rule NOT to: ない-form + ことにしています","Compare: ことにする = decide (once); ことにしている = a rule you keep"],
- use:"A personal rule or habit you decided on. Good for self-introductions and interviews.",
- ex:[["{毎朝|まいあさ}ジョギングすることにしています","I make it a rule to jog every morning."],["{寝|ね}る{前|まえ}はコーヒーを{飲|の}まないことにしています","I make it a rule not to drink coffee before bed."]],
- dr:[["I make it a rule to read every night.","{毎晩|まいばん}{本|ほん}を{読|よ}むことにしています","{読|よ}む + ことにしています"],["I make it a rule not to eat after 9.","{九時|くじ}{以降|いこう}は{食|た}べないことにしています","ない-form + ことにしています"],["I make it a rule to call my mother on Sundays.","{日曜日|にちようび}に{母|はは}に{電話|でんわ}することにしています","する + ことにしています"]]},
-{id:"bakari",title:"Doing nothing but ~: 〜てばかりいます",pattern:"て-form + ばかりいます",
- how:["て-form + ばかりいます: {寝|ね}てばかりいます","Past: 〜てばかりいました","Casual: 〜てばっかり(いる)"],
- use:"Usually a complaint: someone does only that, too much.",
- ex:[["{弟|おとうと}はゲームをしてばかりいます","My little brother does nothing but play games."],["{休|やす}みの{日|ひ}は{寝|ね}てばかりいました","On my day off I just slept."]],
- dr:[["He does nothing but play games.","{彼|かれ}はゲームをしてばかりいます","する → して + ばかり"],["I've been doing nothing but eating.","{食|た}べてばかりいます","{食|た}べて + ばかり"],["Don't just watch TV, study!","テレビを{見|み}てばかりいないで、{勉強|べんきょう}しなさい","〜てばかりいないで"]]},
-{id:"wakeniwa",title:"Can't very well ~: 〜わけにはいきません",pattern:"dictionary / ない-form + わけにはいきません",
- how:["Dictionary form + わけにはいきません: {休|やす}むわけにはいきません","ない-form + わけにはいきません = can't NOT do it (must): {行|い}かないわけにはいきません","Casual: 〜わけにはいかない"],
- use:"Not a physical 'can't': social or moral reasons make it impossible.",
- ex:[["{明日|あした}{試験|しけん}だから、{遊|あそ}ぶわけにはいきません","I have an exam tomorrow, so I can't very well go out."],["{先輩|せんぱい}の{誘|さそ}いだから、{行|い}かないわけにはいかない","It's my senpai's invitation, so I can't not go."]],
- dr:[["I can't very well take a day off.","{休|やす}むわけにはいきません","dict + わけにはいきません"],["I'm driving, so I can't drink.","{運転|うんてん}するので、{飲|の}むわけにはいきません","{飲|の}む + わけには"],["I can't not go.","{行|い}かないわけにはいきません","ない-form + わけには"]]},
-{id:"uchini",title:"Before it changes: 〜うちに",pattern:"ない-form / ている / adjective + うちに",
- how:["ない-form + うちに: {暗|くら}くならないうちに (before it gets dark)","ている + うちに: {話|はな}しているうちに (while talking, something changed)","Adjectives and nouns: {若|わか}いうちに, {学生|がくせい}のうちに"],
- use:"Do it while the situation lasts, before it changes.",
- ex:[["{冷|さ}めないうちに{食|た}べてください","Please eat it before it gets cold."],["{日本|にほん}にいるうちに{富士山|ふじさん}に{登|のぼ}りたい","I want to climb Mt. Fuji while I'm in Japan."]],
- dr:[["Please eat it before it gets cold.","{冷|さ}めないうちに{食|た}べてください","ない-form + うちに"],["Let's go home before it gets dark.","{暗|くら}くならないうちに{帰|かえ}りましょう","{暗|くら}くならない + うちに"],["While I was reading, I fell asleep.","{本|ほん}を{読|よ}んでいるうちに{寝|ね}てしまいました","〜ているうちに"]]},
-{id:"zuniwa",title:"Can't help ~ing: 〜ずにはいられません",pattern:"ない-form − ない + ずにはいられません",
- how:["Drop ない, add ず: {笑|わら}わない → {笑|わら}わず","+ にはいられません: {笑|わら}わずにはいられません","Irregular: する → せず, {来|く}る → {来|こ}ず"],
- use:"An urge you can't hold back. Casual equivalent: つい〜しちゃう.",
- ex:[["あの{映画|えいが}を{見|み}ると、{泣|な}かずにはいられません","I can't help crying when I watch that movie."],["{彼|かれ}の{話|はなし}を{聞|き}いて、{笑|わら}わずにはいられなかった","Hearing his story, I couldn't help laughing."]],
- dr:[["I can't help laughing.","{笑|わら}わずにはいられません","{笑|わら}う → {笑|わら}わず"],["I couldn't help buying it.","{買|か}わずにはいられませんでした","{買|か}う → {買|か}わず"],["I can't help worrying.","{心配|しんぱい}せずにはいられません","する → せず"]]},
-{id:"wakeganai",title:"There's no way ~: 〜わけがない",pattern:"plain form + わけがありません",
- how:["Plain form + わけがない: {彼|かれ}が{来|く}るわけがない","Polite: 〜わけがありません","Don't mix up: わけではない (it's not that…) · わけにはいかない (can't very well…)"],
- use:"A strong denial based on reasoning. Dramas love it: そんなわけないでしょ！",
- ex:[["あんなに{練習|れんしゅう}したんだから、{負|ま}けるわけがない","We practiced that hard; there's no way we'll lose."],["{彼女|かのじょ}がそんなことを{言|い}うわけがありません","There's no way she'd say that."]],
- dr:[["There's no way he'll come.","{彼|かれ}が{来|く}るわけがありません","{来|く}る + わけがない"],["There's no way I'd forget.","{忘|わす}れるわけがありません","{忘|わす}れる + わけが"],["No way! (casual)","そんなわけないでしょ","そんな + わけない"]]},
-{id:"nimokaka",title:"Despite ~: 〜にもかかわらず",pattern:"plain form / noun + にもかかわらず",
- how:["Plain form + にもかかわらず: {雨|あめ}が{降|ふ}っているにもかかわらず","Past: {注意|ちゅうい}したにもかかわらず","Noun: {雨|あめ}にもかかわらず"],
- use:"Formal and written: news, notices, reports. In conversation, のに is more common.",
- ex:[["{雨|あめ}にもかかわらず、たくさんの{人|ひと}が{集|あつ}まった","Despite the rain, lots of people gathered."],["{何度|なんど}も{注意|ちゅうい}したにもかかわらず、{彼|かれ}はまた{遅刻|ちこく}した","Despite repeated warnings, he was late again."]],
- dr:[["Despite the rain, the game was held.","{雨|あめ}にもかかわらず、{試合|しあい}は{行|おこな}われた","Noun + にもかかわらず"],["Despite studying hard, I failed.","{一生懸命|いっしょうけんめい}{勉強|べんきょう}したにもかかわらず、{落|お}ちてしまった","た-form + にもかかわらず"],["Despite being busy, she helped me.","{忙|いそが}しいにもかかわらず、{彼女|かのじょ}は{手伝|てつだ}ってくれた","い-adjective + にもかかわらず"]]},
-{id:"zaru",title:"Have no choice but to ~: 〜ざるを得ない",pattern:"ない-form − ない + ざるを{得|え}ない",
- how:["Drop ない, add ざるを{得|え}ない: {行|い}かない → {行|い}かざるを{得|え}ない","Irregular: する → せざるを{得|え}ない, {来|く}る → {来|こ}ざるを{得|え}ない","Polite: 〜ざるを{得|え}ません"],
- use:"Formal: forced by circumstances, often reluctantly. Spoken equivalent: 〜しかない.",
- ex:[["{上司|じょうし}の{命令|めいれい}なら、{従|したが}わざるを{得|え}ない","If it's my boss's order, I have no choice but to follow it."],["{台風|たいふう}のため、{旅行|りょこう}を{中止|ちゅうし}せざるを{得|え}なかった","Because of the typhoon, we had to cancel the trip."]],
- dr:[["I have no choice but to go.","{行|い}かざるを{得|え}ません","{行|い}く → {行|い}かざる"],["We had no choice but to cancel.","{中止|ちゅうし}せざるを{得|え}ませんでした","する → せざる"],["I have no choice but to admit it.","{認|みと}めざるを{得|え}ません","{認|みと}める → {認|みと}めざる"]]},
-{id:"beku",title:"In order to ~: 〜べく",pattern:"dictionary form + べく",
- how:["Dictionary form + べく: {調|しら}べるべく","する → するべく or すべく","Meaning: with the aim of ~, in order to ~"],
- use:"Stiffer than ために; appears in news, speeches and N1 reading.",
- ex:[["{夢|ゆめ}を{実現|じつげん}すべく、{毎日|まいにち}{努力|どりょく}している","I work hard every day to make my dream come true."],["{事故|じこ}の{原因|げんいん}を{調|しら}べるべく、{調査|ちょうさ}が{行|おこな}われた","An investigation was carried out to find the cause of the accident."]],
- dr:[["In order to pass, he studied every day.","{合格|ごうかく}すべく、{彼|かれ}は{毎日|まいにち}{勉強|べんきょう}した","する → すべく"],["To make the last train, I ran to the station.","{終電|しゅうでん}に{間|ま}に{合|あ}うべく、{駅|えき}まで{走|はし}った","{間|ま}に{合|あ}う + べく"],["She went to Japan in order to study Japanese.","{日本語|にほんご}を{学|まな}ぶべく、{彼女|かのじょ}は{日本|にほん}へ{渡|わた}った","{学|まな}ぶ + べく"]]},
-{id:"nari",title:"The moment ~: 〜なり",pattern:"dictionary form + なり",
- how:["Dictionary form + なり: {家|いえ}に{帰|かえ}るなり","The second action is sudden or surprising","Used about someone else, not your own plans (for those: 〜たらすぐ)"],
- use:"Literary, N1-level. Common in novels and reading passages.",
- ex:[["{彼|かれ}は{部屋|へや}に{入|はい}るなり、{窓|まど}を{開|あ}けた","The moment he entered the room, he opened the window."],["{子|こ}どもは{母親|ははおや}の{顔|かお}を{見|み}るなり{泣|な}き{出|だ}した","The child burst into tears the moment it saw its mother."]],
- dr:[["The moment he got home, he went to bed.","{彼|かれ}は{家|いえ}に{帰|かえ}るなり、{寝|ね}てしまった","{帰|かえ}る + なり"],["The moment she saw me, she ran off.","{彼女|かのじょ}は{私|わたし}を{見|み}るなり、{走|はし}って{行|い}った","{見|み}る + なり"],["The moment he sat down, he started eating.","{彼|かれ}は{座|すわ}るなり、{食|た}べ{始|はじ}めた","{座|すわ}る + なり"]]}
-);
-/* ---------- foundation lessons: particles, adjectives, describing. mc = fill-the-blank [sentence with ＿＿, English, options, right index, why]; vs = compare rows [jp, en, note] ---------- */
-G.push(
-{id:"wa",title:"The topic: 〜は〜です",pattern:"A は B です · A は B じゃないです",
- how:["は (written は, said 'wa') marks the topic: 'as for A…'","A は B です = A is B: {私|わたし}は{学生|がくせい}です","Not: じゃないです (casual じゃない; formal ではありません)","Question: add か: {駅|えき}はどこですか","Once the topic is clear, drop it: ({私|わたし}は) アメリカ{人|じん}です"],
- use:"Japanese drops known topics all the time. Saying {私|わたし}は in every sentence sounds stiff; say it once, then leave it out.",
- ex:[["{私|わたし}はアメリカ{人|じん}です","I'm American."],["トイレはどこですか","Where's the toilet?"],["{今日|きょう}は{休|やす}みです","Today is my day off."]],
- dr:[["I'm a student.","{私|わたし}は{学生|がくせい}です","A は B です"],["Where is the station?","{駅|えき}はどこですか","どこ + ですか"],["This isn't mine.","これは{私|わたし}のじゃないです","Not: じゃないです"],["Today is Sunday.","{今日|きょう}は{日曜日|にちようび}です","{今日|きょう} is the topic"]],
- mc:[["トイレ＿＿どこですか","Where is the toilet?",["は","を","で"],0,"トイレ is the topic you're asking about → は"],["{私|わたし}＿＿{学生|がくせい}です","I'm a student.",["は","を","に"],0,"Topic → は"],["これは{私|わたし}の＿＿","This isn't mine.",["じゃないです","ないです","くないです"],0,"Noun + じゃないです"],["{今日|きょう}＿＿{休|やす}みです","Today is my day off.",["は","を","へ"],0,"{今日|きょう} is the topic"],["{趣味|しゅみ}＿＿{何|なん}ですか","What are your hobbies?",["は","を","に"],0,"Asking about a known topic → は"],["{駅|えき}はどこ＿＿","Where is the station?",["ですか","ますか","ですよ"],0,"Noun question: ですか"]]},
-{id:"adj",title:"Adjectives: い and な",pattern:"{高|たか}いです / {高|たか}くないです · きれいです / きれいじゃないです",
- how:["い-adjectives end in い: {高|たか}い, {安|やす}い, おいしい. Polite: add です","Not: い → くないです ({高|たか}くないです) · past: い → かったです · past not: くなかったです","な-adjectives act like nouns: きれいです / きれいじゃないです / きれいでした / きれいじゃなかったです","Before a noun: {高|たか}い{店|みせ}, but {静|しず}かな{店|みせ} (な shows up here)","Exception: いい → よくないです, よかったです"],
- use:"Traps: きれい and {嫌|きら}い end in い but are な-adjectives. Joining two: {安|やす}くておいしい, {静|しず}かできれい.",
- ex:[["このラーメンはおいしいです","This ramen is tasty."],["{昨日|きのう}は{寒|さむ}かったです","It was cold yesterday."],["この{辺|へん}は{静|しず}かですね","It's quiet around here, isn't it?"],["{安|やす}くておいしい{店|みせ}","a cheap, tasty place"]],
- dr:[["It's not expensive.","{高|たか}くないです","い → くない"],["It was delicious.","おいしかったです","い → かった"],["It's not quiet.","{静|しず}かじゃないです","な-adj + じゃないです"],["It was good.","よかったです","いい → よかった"],["a famous temple","{有名|ゆうめい}なお{寺|てら}","な before a noun"]],
- mc:[["この{店|みせ}は{高|たか}＿＿","This shop isn't expensive.",["くないです","じゃないです","いじゃないです"],0,"い-adj: い → くないです"],["{昨日|きのう}は{寒|さむ}＿＿","It was cold yesterday.",["かったです","いでした","くでした"],0,"い → かったです (never いでした)"],["{部屋|へや}はきれい＿＿","The room wasn't clean.",["じゃなかったです","くなかったです","かったです"],0,"きれい is a な-adj, despite the い"],["{静|しず}か＿＿{町|まち}","a quiet town",["な","の","い"],0,"な-adj + な + noun"],["{映画|えいが}はとても＿＿","The movie was very good.",["よかったです","いかったです","いいでした"],0,"いい → よかった"],["{安|やす}＿＿おいしいです","It's cheap and tasty.",["くて","いで","くで"],0,"Joining い-adj: い → くて"]]},
-{id:"aru",title:"There is: あります / います",pattern:"place に thing が あります · person / animal が います",
- how:["あります for things and plants; います for people and animals","Where: place に: {駅|えき}にコンビニがあります","Asking a shop: 〜はありますか ('do you have ~?')","Having: {時間|じかん}があります, {兄弟|きょうだい}がいます","Not: ありません / いません (casual ない / いない)"],
- use:"In shops, 〜ありますか is the go-to: Wi-Fiはありますか. Siblings and pets take います, not 'have'.",
- ex:[["{近|ちか}くにコンビニはありますか","Is there a convenience store nearby?"],["{猫|ねこ}が{二匹|にひき}います","I have two cats."],["すみません、{今日|きょう}は{時間|じかん}がありません","Sorry, I don't have time today."]],
- dr:[["Is there a toilet nearby?","{近|ちか}くにトイレはありますか","thing → あります"],["I have an older brother.","{兄|あに}がいます","person → います"],["Do you have a smaller size?","もっと{小|ちい}さいサイズはありますか","Shops: 〜はありますか"],["There's a cat over there.","あそこに{猫|ねこ}がいます","animal → います"],["I don't have time.","{時間|じかん}がありません","Not: ありません"]],
- mc:[["{駅|えき}の{前|まえ}に{銀行|ぎんこう}が＿＿","There's a bank in front of the station.",["あります","います","です"],0,"Things → あります"],["{公園|こうえん}に{犬|いぬ}が＿＿","There's a dog in the park.",["います","あります","です"],0,"Animals → います"],["{兄弟|きょうだい}が{二人|ふたり}＿＿","I have two siblings.",["います","あります","もちます"],0,"People → います"],["{近|ちか}く＿＿ATMはありますか","Is there an ATM nearby?",["に","で","を"],0,"Where something is → に"],["お{金|かね}が＿＿","I don't have money.",["ありません","いません","じゃないです"],0,"Things → ありません"],["Wi-Fi＿＿ありますか","Do you have Wi-Fi?",["は","を","で"],0,"Asking a shop: 〜はありますか"]]},
-{id:"nide",title:"Where: に vs で (and を)",pattern:"に = to / at (being, arriving, time) · で = at (doing), by · を = object",
- how:["に: destination ({東京|とうきょう}に{行|い}きます), where something is ({駅|えき}にいます), a time ({七時|しちじ}に)","で: where an action happens ({駅|えき}で{待|ま}ちます), by / with ({電車|でんしゃ}で, {日本語|にほんご}で)","を: the thing acted on ({水|みず}を{飲|の}みます); also a place you go through or leave ({道|みち}を{渡|わた}る, {電車|でんしゃ}を{降|お}りる)","Test: is something being done there? → で. Just being or arriving there? → に"],
- use:"Classic mix-up: {図書館|としょかん}にいます (I'm at the library) vs {図書館|としょかん}で{勉強|べんきょう}します (I study at the library). へ works like に for direction.",
- vs:[["{駅|えき}にいます","I'm at the station.","Being there → に"],["{駅|えき}で{待|ま}っています","I'm waiting at the station.","Doing something there → で"],["{駅|えき}に{行|い}きます","I'm going to the station.","Destination → に"],["{電車|でんしゃ}で{行|い}きます","I'm going by train.","By means of → で"]],
- ex:[["{駅|えき}で{会|あ}いましょう","Let's meet at the station."],["{七時|しちじ}にホテルに{着|つ}きます","I arrive at the hotel at 7."],["カードで{払|はら}えますか","Can I pay by card?"]],
- dr:[["Let's meet at the station.","{駅|えき}で{会|あ}いましょう","Action happens there → で"],["I'm at the hotel.","ホテルにいます","Being there → に"],["I go to work by train.","{電車|でんしゃ}で{会社|かいしゃ}に{行|い}きます","By → で, destination → に"],["I'll get off at the next station.","{次|つぎ}の{駅|えき}で{降|お}ります","Where it happens → で"]],
- mc:[["{駅|えき}＿＿{待|ま}っています","I'm waiting at the station.",["で","に","を"],0,"Waiting is an action → で"],["{今|いま}、{駅|えき}＿＿います","I'm at the station now.",["に","で","を"],0,"Being somewhere → に"],["{京都|きょうと}＿＿{行|い}きたいです","I want to go to Kyoto.",["に","で","を"],0,"Destination → に (or へ)"],["タクシー＿＿{行|い}きましょう","Let's go by taxi.",["で","に","を"],0,"By means of → で"],["{九時|くじ}＿＿{起|お}きました","I got up at 9.",["に","で","を"],0,"A clock time → に"],["コーヒー＿＿{飲|の}みます","I'll drink coffee.",["を","に","で"],0,"The thing acted on → を"]]},
-{id:"mono",title:"Also and of: も and の",pattern:"A も · A の B",
- how:["も = also / too. It replaces は, が and を: {私|わたし}も{行|い}きます","After other particles it stacks: にも, でも ({京都|きょうと}にも{行|い}きました)","With question words + negative: {何|なに}も (nothing), {誰|だれ}も (nobody)","の links nouns: {私|わたし}の{本|ほん} (my book), {日本|にほん}の{車|くるま} (a Japanese car)","の can stand for the thing: これは{私|わたし}のです (it's mine)"],
- use:"'Me too' is {私|わたし}もです, or just {私|わたし}も. {何|なに}も{食|た}べていません = I haven't eaten anything.",
- ex:[["{私|わたし}もです","Me too."],["{友達|ともだち}の{家|いえ}に{行|い}きます","I'm going to my friend's house."],["{何|なに}も{分|わ}かりません","I don't understand anything."]],
- dr:[["Me too.","{私|わたし}もです","も replaces は"],["This is my bag.","これは{私|わたし}のかばんです","{私|わたし}の + noun"],["I went to Osaka too.","{大阪|おおさか}にも{行|い}きました","に + も = にも"],["Nobody came.","{誰|だれ}も{来|き}ませんでした","{誰|だれ}も + negative"],["That's mine.","それは{私|わたし}のです","の = 'one' (mine)"]],
- mc:[["A: コーヒーが{好|す}きです　B: {私|わたし}＿＿{好|す}きです","A: I like coffee. B: Me too.",["も","は","の"],0,"Also → も"],["これは{誰|だれ}＿＿{傘|かさ}ですか","Whose umbrella is this?",["の","も","が"],0,"Possession → の"],["{何|なに}＿＿{食|た}べませんでした","I didn't eat anything.",["も","を","が"],0,"{何|なに}も + negative = nothing"],["{東京|とうきょう}＿＿{行|い}きました","I went to Tokyo too.",["にも","もに","をも"],0,"Particle + も: にも"],["それは{私|わたし}＿＿です","That's mine.",["の","も","が"],0,"{私|わたし}の = mine"],["{日本|にほん}＿＿{車|くるま}","a Japanese car",["の","な","も"],0,"Noun + の + noun"]]},
-{id:"waga",title:"は vs が: the topic vs the focus",pattern:"known topic は · new or focused info が",
- how:["は = 'as for X…': the news is what comes after","が = 'X (and not something else)': the news is X itself","Question words always take が, never は: {誰|だれ}が{来|き}ましたか — and so does the answer: {田中|たなか}さんが{来|き}ました","Something you just noticed takes が: あ、バスが{来|き}ました","Fixed が: 〜が{好|す}き, 〜が{上手|じょうず}, 〜が{分|わ}かる, 〜があります / います, 〜がほしい"],
- use:"Rule of thumb: は answers 'what about X?', が answers 'which one / who?'. Inside a description of a noun, use が: {私|わたし}が{作|つく}ったケーキ (the cake I made).",
- vs:[["{私|わたし}は{田中|たなか}です","I'm Tanaka.","Self-intro: you're the topic"],["{私|わたし}が{田中|たなか}です","I'm the one who's Tanaka.","Answering 'Who's Tanaka?'"],["{猫|ねこ}が{好|す}きです","I like cats.","{好|す}き takes が"],["{猫|ねこ}は{好|す}きです","Cats, I do like (others, maybe not).","は adds contrast"]],
- ex:[["{誰|だれ}が{来|き}ますか","Who's coming?"],["{日本語|にほんご}が{少|すこ}し{分|わ}かります","I understand a little Japanese."],["あ、バスが{来|き}ました","Oh, here's the bus."]],
- dr:[["Who made this?","{誰|だれ}がこれを{作|つく}りましたか","Question words take が"],["I like sushi.","お{寿司|すし}が{好|す}きです","{好|す}き takes が"],["I understand a little Japanese.","{日本語|にほんご}が{少|すこ}し{分|わ}かります","{分|わ}かる takes が"],["Oh, it's raining.","あ、{雨|あめ}が{降|ふ}っています","Just noticed → が"]],
- mc:[["{誰|だれ}＿＿{来|き}ましたか","Who came?",["が","は","を"],0,"Question words never take は"],["{私|わたし}はラーメン＿＿{好|す}きです","I like ramen.",["が","を","は"],0,"〜が{好|す}きです"],["A: {誰|だれ}が{田中|たなか}さんですか　B: {私|わたし}＿＿{田中|たなか}です","A: Who's Tanaka? B: I am.",["が","は","も"],0,"Answers a 'who?' → が"],["{私|わたし}＿＿アメリカから{来|き}ました","I'm from the US.",["は","が","を"],0,"Self-intro: you're the topic → は"],["あ、{財布|さいふ}＿＿ない！","Oh no, my wallet's gone!",["が","は","を"],0,"A sudden discovery → が"],["{日本語|にほんご}＿＿{少|すこ}し{話|はな}せます","I can speak a little Japanese.",["が","で","に"],0,"Can-do forms take が"]]},
-{id:"body",title:"Describing people: {背|せ}が{高|たか}いです",pattern:"person は + part が + adjective",
- how:["Japanese describes a person through a part: [person] は [part] が [adjective]","{彼|かれ}は{背|せ}が{高|たか}いです = He's tall (lit. as for him, his height is high)","Just {高|たか}いです means 'it's expensive' or 'it's high'. For a person's height, name the part: {背|せ}が","Same pattern for looks, skills and symptoms: {髪|かみ}が{長|なが}い, {目|め}が{大|おお}きい, {足|あし}が{速|はや}い, {頭|あたま}が{痛|いた}い","Before a noun, が can become の: {背|せ}の{高|たか}い{人|ひと} = a tall person"],
- use:"Most used: {背|せ}が{高|たか}い / {低|ひく}い (tall / short), {髪|かみ}が{長|なが}い / {短|みじか}い, {目|め}が{大|おお}きい, {顔|かお}が{小|ちい}さい (a compliment in Japan). Clothes and glasses use 〜ています: メガネをかけています, {赤|あか}いシャツを{着|き}ています.",
- vs:[["{彼|かれ}は{背|せ}が{高|たか}いです","He's tall.","Natural: name the part"],["{彼|かれ}は{高|たか}いです","He's expensive / high up.","Odd for height"],["{頭|あたま}が{痛|いた}いです","I have a headache.","Same pattern for symptoms"],["{背|せ}の{高|たか}い{人|ひと}","a tall person","が → の before a noun"]],
- ex:[["{姉|あね}は{髪|かみ}が{長|なが}いです","My older sister has long hair."],["{田中|たなか}さんは{背|せ}が{高|たか}くて、メガネをかけています","Tanaka is tall and wears glasses."],["ゾウは{鼻|はな}が{長|なが}いです","Elephants have long trunks."],["{彼女|かのじょ}は{目|め}が{大|おお}きいです","She has big eyes."]],
- dr:[["My older brother is tall.","{兄|あに}は{背|せ}が{高|たか}いです","person は {背|せ}が{高|たか}い"],["She has long hair.","{彼女|かのじょ}は{髪|かみ}が{長|なが}いです","{髪|かみ}が{長|なが}い"],["I have a headache.","{頭|あたま}が{痛|いた}いです","{頭|あたま}が{痛|いた}い"],["I'm short.","{私|わたし}は{背|せ}が{低|ひく}いです","{低|ひく}い = low / short"],["Who's that tall person?","あの{背|せ}の{高|たか}い{人|ひと}は{誰|だれ}ですか","{背|せ}の{高|たか}い + noun"]],
- mc:[["{彼|かれ}は＿＿{高|たか}いです","He is tall.",["{背|せ}が","{背|せ}を","{体|からだ}で"],0,"Name the part: {背|せ}が{高|たか}い"],["{姉|あね}は{髪|かみ}＿＿{長|なが}いです","My sister has long hair.",["が","を","に"],0,"part が adjective"],["{頭|あたま}＿＿{痛|いた}いです","I have a headache.",["が","を","で"],0,"Symptoms: part が{痛|いた}い"],["{背|せ}＿＿{高|たか}い{人|ひと}","a tall person",["の","を","で"],0,"Before a noun, が → の"],["{彼|かれ}はメガネを＿＿","He wears glasses.",["かけています","{着|き}ています","はいています"],0,"Glasses: かける · shirts: {着|き}る · shoes, pants: はく"],["{田中|たなか}さん＿＿{目|め}が{大|おお}きいです","Tanaka has big eyes.",["は","を","で"],0,"Person は, part が"]]},
-{id:"suki",title:"Likes and skills: 〜が{好|す}きです",pattern:"noun が{好|す}きです · verb + のが{好|す}きです",
- how:["Likes, dislikes and skills take が: 〜が{好|す}き / {嫌|きら}い / {上手|じょうず} / {得意|とくい} / {苦手|にがて}","For a verb, add の to make it a noun: {歩|ある}くのが{好|す}きです (I like walking)","With こと, a bit more formal: {趣味|しゅみ}は{写真|しゃしん}を{撮|と}ることです","Love: {大好|だいす}きです · not really: あまり{好|す}きじゃないです"],
- use:"{嫌|きら}いです is strong; say あまり{好|す}きじゃないです or {苦手|にがて}です. Don't call yourself {上手|じょうず}; say {得意|とくい}. When praised: いえいえ、まだまだです.",
- ex:[["{旅行|りょこう}が{大好|だいす}きです","I love traveling."],["{料理|りょうり}するのが{好|す}きです","I like cooking."],["{辛|から}いものはちょっと{苦手|にがて}です","I'm not great with spicy food."]],
- dr:[["I like anime.","アニメが{好|す}きです","noun が{好|す}き"],["I like walking.","{歩|ある}くのが{好|す}きです","verb + のが"],["I'm not good with spicy food.","{辛|から}いものが{苦手|にがて}です","{苦手|にがて} = not good with"],["My hobby is reading.","{趣味|しゅみ}は{本|ほん}を{読|よ}むことです","verb + こと"],["I don't really like coffee.","コーヒーはあまり{好|す}きじゃないです","あまり + negative"]],
- mc:[["{猫|ねこ}＿＿{好|す}きです","I like cats.",["が","を","に"],0,"{好|す}き takes が"],["{泳|およ}ぐ＿＿{好|す}きです","I like swimming.",["のが","が","をが"],0,"Verb + のが"],["{日本語|にほんご}、{上手|じょうず}ですね！ — いえいえ、＿＿","Your Japanese is good! — Oh no, …",["まだまだです","{上手|じょうず}です","{得意|とくい}です"],0,"Modest reply: まだまだです"],["{辛|から}いものが＿＿です","I'm not good with spicy food.",["{苦手|にがて}","{下手|へた}","{上手|じょうず}"],0,"{苦手|にがて}: a soft 'not my thing'"],["{趣味|しゅみ}は{写真|しゃしん}を{撮|と}る＿＿です","My hobby is taking photos.",["こと","の","もの"],0,"{趣味|しゅみ}は〜ことです"],["コーヒーは＿＿{好|す}きじゃないです","I don't really like coffee.",["あまり","とても","よく"],0,"あまり + negative = not very"]]},
-{id:"hikaku",title:"Comparing: より / ほうが / {一番|いちばん}",pattern:"A は B より〜 · A のほうが〜 · 〜で{一番|いちばん}〜",
- how:["A は B より〜です: {東京|とうきょう}は{大阪|おおさか}より{大|おお}きいです","Asking: A と B と、どちらが〜ですか","Answering: A のほうが〜です (A is more ~)","Most: 〜の{中|なか}で / 〜で {一番|いちばん}〜: {日本|にほん}で{一番|いちばん}{高|たか}い{山|やま}","Not as ~ as: A は B ほど〜くないです"],
- use:"Two choices → どちら (casual どっち); three or more → どれ. In shops: こっちのほうが{安|やす}いですか.",
- ex:[["{電車|でんしゃ}のほうが{速|はや}いです","The train is faster."],["{富士山|ふじさん}は{日本|にほん}で{一番|いちばん}{高|たか}い{山|やま}です","Mt Fuji is the tallest mountain in Japan."],["{夏|なつ}と{冬|ふゆ}と、どちらが{好|す}きですか","Which do you like better, summer or winter?"]],
- dr:[["Tokyo is bigger than Osaka.","{東京|とうきょう}は{大阪|おおさか}より{大|おお}きいです","A は B より"],["The train is faster.","{電車|でんしゃ}のほうが{速|はや}いです","A のほうが"],["Which is cheaper (of two)?","どちらが{安|やす}いですか","どちら + が"],["Of all foods, I like ramen best.","{食|た}べ{物|もの}の{中|なか}で、ラーメンが{一番|いちばん}{好|す}きです","〜の{中|なか}で{一番|いちばん}"]],
- mc:[["{東京|とうきょう}は{京都|きょうと}＿＿{大|おお}きいです","Tokyo is bigger than Kyoto.",["より","ほう","で"],0,"Than → より"],["バスより{電車|でんしゃ}の＿＿{速|はや}いです","The train is faster than the bus.",["ほうが","よりが","がほう"],0,"A のほうが"],["{日本|にほん}＿＿{一番|いちばん}{高|たか}い{山|やま}","the tallest mountain in Japan",["で","に","を"],0,"Range → で"],["{肉|にく}と{魚|さかな}と、＿＿がいいですか","Which would you like, meat or fish?",["どちら","どれ","{何|なに}"],0,"Two choices → どちら"],["この{三|みっ}つの{中|なか}で、＿＿が{一番|いちばん}{安|やす}いですか","Of these three, which is cheapest?",["どれ","どちら","どこ"],0,"Three or more → どれ"],["{今日|きょう}は{昨日|きのう}＿＿{寒|さむ}くないです","Today isn't as cold as yesterday.",["ほど","より","ほう"],0,"Not as ~ as: ほど + negative"]]},
-{id:"naru",title:"Becoming: 〜くなります / 〜になります",pattern:"い-adj: い → くなります · な-adj / noun + になります",
- how:["い-adj: い → く + なります: {寒|さむ}い → {寒|さむ}くなりました","な-adj / noun + に + なります: {上手|じょうず}になりました, {医者|いしゃ}になりたいです","Verbs: + ようになりました = came to (be able to): {読|よ}めるようになりました","Making it so yourself: くします / にします: {静|しず}かにしてください"],
- use:"Choosing: 〜にします = 'I'll go with ~' (コーヒーにします). Staff say こちら、〜になります for 'here's your ~'.",
- ex:[["{寒|さむ}くなりましたね","It's gotten cold, hasn't it?"],["{日本語|にほんご}が{上手|じょうず}になりたいです","I want to get good at Japanese."],["じゃあ、これにします","OK, I'll go with this one."]],
- dr:[["It's gotten cold.","{寒|さむ}くなりました","い → くなる"],["I want to get good at Japanese.","{日本語|にほんご}が{上手|じょうず}になりたいです","な-adj + になる"],["I'll have coffee.","コーヒーにします","Choosing: 〜にします"],["Please be quiet.","{静|しず}かにしてください","Make it so: にする"],["I became able to read kanji.","{漢字|かんじ}が{読|よ}めるようになりました","〜ようになる"]],
- mc:[["{暑|あつ}＿＿なりました","It got hot.",["く","に","いに"],0,"い → く + なる"],["{元気|げんき}＿＿なりました","I got better.",["に","く","な"],0,"な-adj + に + なる"],["{二十歳|はたち}＿＿なりました","I turned 20.",["に","く","が"],0,"Noun + になる"],["A: {何|なに}にしますか　B: ビール＿＿します","A: What will you have? B: A beer.",["に","を","が"],0,"Choosing: 〜にします"],["{少|すこ}し{安|やす}＿＿してもらえますか","Could you make it a bit cheaper?",["く","に","くに"],0,"い → く + する"],["ひらがなが{読|よ}める＿＿なりました","I became able to read hiragana.",["ように","ようで","ために"],0,"Change in ability: ようになる"]]},
-{id:"yone",title:"Sentence endings: よ / ね / よね",pattern:"〜ね (isn't it?) · 〜よ (I'm telling you) · 〜よね (right?)",
- how:["ね asks for agreement or shares a feeling: いい{天気|てんき}ですね","よ gives info the listener doesn't have: おいしいですよ ('it's good, you know')","よね checks something you're fairly sure of: {明日|あした}ですよね？","そうですね… (drawn out) = 'hmm, let me see' while you think"],
- use:"Too much よ sounds pushy; ね makes you sound friendly. Anime adds わ, ぞ, ぜ, な (gendered or rough); stick to よ and ね.",
- ex:[["{暑|あつ}いですね","It's hot, isn't it?"],["この{店|みせ}、おいしいですよ","This place is good, you know."],["{集合|しゅうごう}は{十時|じゅうじ}ですよね？","We're meeting at 10, right?"],["そうですね…","Hmm, let me see…"]],
- dr:[["It's cold, isn't it?","{寒|さむ}いですね","Sharing → ね"],["It's delicious, you know (try it).","おいしいですよ","New info → よ"],["It's tomorrow, right?","{明日|あした}ですよね","Checking → よね"],["Hmm, let me see…","そうですね…","Thinking → そうですね"]],
- mc:[["いい{天気|てんき}です＿＿","Nice weather, isn't it?",["ね","よ","か"],0,"Shared feeling → ね"],["A: これ、{辛|から}いですか　B: いいえ、{辛|から}くないです＿＿","A: Is this spicy? B: No, it's not (you know).",["よ","ね","よね"],0,"Info they don't have → よ"],["チェックアウトは{十一時|じゅういちじ}です＿＿？","Checkout is at 11, right?",["よね","よ","わ"],0,"Confirming → よね"],["A: {何|なに}が{好|す}きですか　B: そうです＿＿…ラーメンかな","A: What do you like? B: Hmm… ramen, maybe.",["ね","よ","か"],0,"Thinking: そうですね"],["{後|うし}ろから{車|くるま}が{来|き}てます＿＿！","A car's coming behind you!",["よ","ね","か"],0,"Warning, new info → よ"],["このケーキ、おいしいです＿＿","This cake is good, isn't it? (both eating)",["ね","よ","か"],0,"You both know it → ね"]]},
-{id:"wacon",title:"Contrast は: 'this one, but not that'",pattern:"A は〜、B は〜 · 〜は〜ません",
- how:["は can mean 'this one, unlike others': {肉|にく}は{食|た}べません = meat, I don't eat (other things are fine)","Two はs set up a contrast: お{酒|さけ}は{飲|の}みますが、タバコは{吸|す}いません","It replaces が and を: {肉|にく}を → {肉|にく}は, {日本語|にほんご}が → {日本語|にほんご}は","It stacks on other particles: には, では, とは, からは: {東京|とうきょう}には{行|い}きました","Negatives love は: {今日|きょう}は{行|い}きません ('today, no — another day maybe')"],
- use:"A は often hints at an unsaid 'but…'. {少|すこ}しは{分|わ}かります = 'I understand a little (not much)'. Locals use it to say no softly: {今日|きょう}はちょっと…",
- vs:[["{肉|にく}を{食|た}べません","I don't eat meat.","Plain fact"],["{肉|にく}は{食|た}べません","Meat I don't eat (fish is fine).","Contrast"],["{日本語|にほんご}が{話|はな}せます","I can speak Japanese.","Plain fact"],["{日本語|にほんご}は{話|はな}せます","Japanese I can speak (Chinese, no).","Contrast"]],
- ex:[["{日曜日|にちようび}は{休|やす}みですが、{土曜日|どようび}は{仕事|しごと}です","Sunday's my day off, but Saturday I work."],["{京都|きょうと}には{行|い}きましたが、{奈良|なら}には{行|い}きませんでした","I went to Kyoto, but not to Nara."],["{今日|きょう}はちょっと…","Today's a bit… (a soft no)"]],
- dr:[["I drink beer, but not wine.","ビールは{飲|の}みますが、ワインは{飲|の}みません","Two はs for contrast"],["Meat, I don't eat.","{肉|にく}は{食|た}べません","を → は for contrast"],["I went to Tokyo, but not to Osaka.","{東京|とうきょう}には{行|い}きましたが、{大阪|おおさか}には{行|い}きませんでした","に + は = には"],["Today's a bit… (soft no)","{今日|きょう}はちょっと…","は hints 'another day is fine'"]],
- mc:[["{肉|にく}＿＿{食|た}べませんが、{魚|さかな}は{食|た}べます","I don't eat meat, but I eat fish.",["は","を","が"],0,"Contrast with {魚|さかな}は → は"],["{京都|きょうと}＿＿{行|い}きました","I went to Kyoto (but not elsewhere).",["には","をは","にが"],0,"に + は = には"],["ひらがな＿＿{読|よ}めますが、{漢字|かんじ}は{読|よ}めません","I can read hiragana, but not kanji.",["は","を","で"],0,"Two things contrasted → は … は"],["{少|すこ}し＿＿{分|わ}かります","I understand a little (not much).",["は","が","を"],0,"は hints 'only that much'"],["{今日|きょう}＿＿ちょっと…","Today's a bit… (soft no)",["は","が","を"],0,"Contrast: today no, another day maybe"],["{車|くるま}＿＿ありませんが、{自転車|じてんしゃ}はあります","I don't have a car, but I have a bike.",["は","が","を"],0,"が → は when contrasting"]]},
-{id:"naide",title:"Please don't: 〜ないでください",pattern:"ない-form + でください",
- how:["ない-form + でください: {触|さわ}らないでください","Group 1: -u → -a + ないで: {撮|と}る → {撮|と}らないで","Group 2: drop る + ないで: {食|た}べないで","Irregular: しないで, {来|こ}ないで"],
- use:"Common on signs: {写真|しゃしん}を{撮|と}らないでください. Casual: {気|き}にしないで (don't worry about it). For food, locals say 〜{抜|ぬ}きで / なしで instead.",
- ex:[["ここで{写真|しゃしん}を{撮|と}らないでください","Please don't take photos here."],["{気|き}にしないでください","Please don't worry about it."],["{忘|わす}れないでください","Please don't forget."]],
- dr:[["Please don't touch.","{触|さわ}らないでください","{触|さわ}る → {触|さわ}らない"],["Please don't worry.","{心配|しんぱい}しないでください","する → しない"],["Please don't forget.","{忘|わす}れないでください","{忘|わす}れる → {忘|わす}れない"]]},
-{id:"maeato",title:"Before and after: 〜{前|まえ}に / 〜た{後|あと}で",pattern:"dictionary + {前|まえ}に · た-form + {後|あと}で",
- how:["Before: dictionary form + {前|まえ}に: {寝|ね}る{前|まえ}に","After: た-form + {後|あと}で: {食|た}べた{後|あと}で","Nouns: {食事|しょくじ}の{前|まえ}に, {仕事|しごと}の{後|あと}で","Also: て-form + から = after (and then): {食|た}べてから{行|い}きます"],
- use:"Trap: {前|まえ}に always takes the dictionary form, even about the past: {日本|にほん}に{来|く}る{前|まえ}に (before I came to Japan).",
- ex:[["{寝|ね}る{前|まえ}に{歯|は}を{磨|みが}きます","I brush my teeth before bed."],["{仕事|しごと}が{終|お}わった{後|あと}で、{飲|の}みに{行|い}きましょう","Let's go for a drink after work."],["{日本|にほん}に{来|く}る{前|まえ}に、{少|すこ}し{勉強|べんきょう}しました","I studied a bit before I came to Japan."]],
- dr:[["I read before I sleep.","{寝|ね}る{前|まえ}に{本|ほん}を{読|よ}みます","dictionary + {前|まえ}に"],["Let's go after eating.","{食|た}べた{後|あと}で、{行|い}きましょう","た + {後|あと}で"],["Before coming to Japan, I studied Japanese.","{日本|にほん}に{来|く}る{前|まえ}に、{日本語|にほんご}を{勉強|べんきょう}しました","Always dictionary form before {前|まえ}に"]]},
-{id:"tara",title:"If / when: 〜たら",pattern:"た-form + ら · なかったら",
- how:["た-form + ら: {行|い}ったら, {食|た}べたら, したら","Not: ない → なかったら: {行|い}かなかったら","Adjectives and nouns: {安|やす}かったら, {暇|ひま}だったら, {雨|あめ}だったら","Means 'if' or 'when (once) ~ happens': {着|つ}いたら{連絡|れんらく}します"],
- use:"The most useful 'if' in conversation. 〜たらどうですか = why don't you ~? (ば, なら and と also mean 'if'; たら covers most daily cases.)",
- ex:[["{駅|えき}に{着|つ}いたら{電話|でんわ}します","I'll call when I get to the station."],["{雨|あめ}だったら、{家|いえ}にいます","If it rains, I'll stay home."],["{休|やす}んだらどうですか","Why don't you take a rest?"]],
- dr:[["I'll call you when I arrive.","{着|つ}いたら{電話|でんわ}します","{着|つ}く → {着|つ}いたら"],["If it's cheap, I'll buy it.","{安|やす}かったら{買|か}います","い → かったら"],["If it rains, let's not go.","{雨|あめ}だったら、やめましょう","noun + だったら"]]},
-{id:"kanou",title:"Can do: {話|はな}せます / {食|た}べられます",pattern:"Group 1: -u → -e + ます · Group 2: る → られます · する → できます",
- how:["Group 1: last -u → -e + ます: {話|はな}す → {話|はな}せます, {行|い}く → {行|い}けます, {飲|の}む → {飲|の}めます","Group 2: る → られます: {食|た}べる → {食|た}べられます, {見|み}る → {見|み}られます","Irregular: する → できます, {来|く}る → {来|こ}られます","The object usually takes が: {日本語|にほんご}が{話|はな}せます","Also: dictionary + ことができます (more formal)"],
- use:"Speech often drops the ら: {食|た}べれる, {見|み}れる. Common, but write the ら version. Shops: カードで{払|はら}えますか (can I pay by card?).",
- ex:[["{日本語|にほんご}が{少|すこ}し{話|はな}せます","I can speak a little Japanese."],["{納豆|なっとう}は{食|た}べられません","I can't eat natto."],["ここでWi-Fiが{使|つか}えますか","Can I use Wi-Fi here?"]],
- dr:[["I can speak a little Japanese.","{日本語|にほんご}が{少|すこ}し{話|はな}せます","{話|はな}す → {話|はな}せる"],["I can't eat raw fish.","{生|なま}の{魚|さかな}が{食|た}べられません","{食|た}べる → {食|た}べられる"],["Can I pay by card?","カードで{払|はら}えますか","{払|はら}う → {払|はら}える"],["I can't swim.","{泳|およ}げません","{泳|およ}ぐ → {泳|およ}げる"],["Can you come tomorrow?","{明日|あした}{来|こ}られますか","{来|く}る → {来|こ}られる"]],
- mc:[["{漢字|かんじ}が{読|よ}＿＿","I can read kanji.",["めます","まれます","みます"],0,"Group 1: む → め + ます"],["{刺身|さしみ}は{食|た}べ＿＿","I can't eat sashimi.",["られません","させません","ません"],0,"Group 2: る → られる"],["{明日|あした}は{行|い}＿＿","I can go tomorrow.",["けます","かれます","きます"],0,"く → け + ます"],["{運転|うんてん}＿＿","I can drive.",["できます","されます","しれます"],0,"する → できる"],["{日本語|にほんご}＿＿{話|はな}せます","I can speak Japanese.",["が","で","に"],0,"Potential usually takes が"],["ここで{写真|しゃしん}が{撮|と}＿＿か","Can I take photos here?",["れます","られます","ります"],0,"{撮|と}る is Group 1: る → れ"]]},
-{id:"ageru",title:"Giving and receiving: あげる / くれる / もらう",pattern:"I give: あげる · given to me: くれる · I get: もらう",
- how:["あげる: I (or anyone) give to others: {友達|ともだち}にプレゼントをあげました","くれる: someone gives to me / my side: {友達|ともだち}がプレゼントをくれました","もらう: I receive from someone (に or から): {友達|ともだち}にプレゼントをもらいました","With verbs: 〜てくれる (does it for me), 〜てもらう (I get someone to), 〜てあげる (I do it for someone)"],
- use:"〜てあげる can sound condescending to superiors. 〜てくれてありがとう = thanks for ~ing. Japanese marks favors everywhere, so these show up constantly in media.",
- ex:[["{母|はは}がこのかばんをくれました","My mom gave me this bag."],["{手伝|てつだ}ってくれてありがとう","Thanks for helping me."],["{友達|ともだち}に{日本語|にほんご}を{教|おし}えてもらいました","A friend taught me Japanese."]],
- dr:[["My friend gave me this.","{友達|ともだち}がこれをくれました","Others → me: くれる"],["I gave my friend chocolate.","{友達|ともだち}にチョコをあげました","Me → others: あげる"],["I got a present from my sister.","{姉|あね}にプレゼントをもらいました","Receive: もらう"],["Thanks for coming.","{来|き}てくれてありがとう","〜てくれて"]],
- mc:[["{友達|ともだち}が{私|わたし}にお{土産|みやげ}を＿＿","A friend gave me a souvenir.",["くれました","あげました","もらいました"],0,"Others → me: くれる"],["{私|わたし}は{妹|いもうと}に{本|ほん}を＿＿","I gave my sister a book.",["あげました","くれました","もらいました"],0,"Me → others: あげる"],["{先生|せんせい}＿＿{本|ほん}をもらいました","I got a book from my teacher.",["に","が","を"],0,"From whom: に (or から)"],["{手伝|てつだ}って＿＿ありがとう","Thanks for helping me.",["くれて","あげて","もらって"],0,"A favor to me: 〜てくれて"],["{駅員|えきいん}さんに{道|みち}を{教|おし}えて＿＿","I got a station worker to show me the way.",["もらいました","あげました","くれました"],0,"Got someone to: 〜てもらう"],["{彼|かれ}が{道|みち}を{教|おし}えて＿＿","He showed me the way (kindly).",["くれました","もらいました","あげました"],0,"He did it for me: 〜てくれる"]]}
-);
-/* ---------- speech levels: 丁寧語 (polite), 敬語 (honorific / humble), タメ口 (casual) ---------- */
-G.push(
-{id:"teinei",title:"Polite speech: {丁寧語|ていねいご}",pattern:"です / ます · お〜 / ご〜 · {丁寧|ていねい}な words",
- how:["Who you talk to sets the level: {目上|めうえ} (above you: boss, teacher, customer, elders) → {敬語|けいご} · same level but not close, or strangers → {丁寧語|ていねいご} · close friends, family, {目下|めした} (below you: kids, juniors) → casual","{丁寧語|ていねいご} is the safe default when unsure","Verbs: 〜ます / 〜ません / 〜ました / 〜ませんでした","Nouns and な-adjectives: です / じゃないです (more formal: ではありません) / でした","い-adjectives: just add です: {高|たか}いです, {高|たか}くないです, {高|たか}かったです","Prefix お / ご makes nouns polite: お{水|みず}, お{名前|なまえ}, ご{飯|はん}, ご{家族|かぞく} (お for Japanese words, ご for Chinese-reading words)","Polite swaps: いい → よろしい, ちょっと → {少々|しょうしょう}, こっち → こちら, どこ → どちら, {誰|だれ} → どなた"],
- use:"Use it with staff, strangers, coworkers and anyone older you don't know well. You can't go wrong with it as a traveler. Never put お/ご on your own things: お{名前|なまえ}は？ (yours) but {名前|なまえ}は〜です (mine).",
- vs:[["{行|い}く？","Going?","{目下|めした} / friends: casual"],["{行|い}きますか","Are you going?","Same level / strangers: {丁寧語|ていねいご}"],["いらっしゃいますか","Will you be going?","{目上|めうえ}: {敬語|けいご}"]],
- ex:[["すみません、トイレはどちらですか","Excuse me, where's the toilet?"],["お{名前|なまえ}は{何|なん}ですか","What's your name?"],["これでよろしいですか","Is this alright?"],["{少々|しょうしょう}お{待|ま}ちください","One moment, please. (staff)"]],
- dr:[["Where is the station? (polite)","{駅|えき}はどちらですか","どこ → どちら"],["It wasn't expensive.","{高|たか}くなかったです","い-adj + です"],["Is this OK? (polite)","これでよろしいですか","いい → よろしい"],["Please give me water.","お{水|みず}をお{願|ねが}いします","お + {水|みず}"],["I didn't go yesterday.","{昨日|きのう}は{行|い}きませんでした","ませんでした"]],
- mc:[["{明日|あした}{京都|きょうと}に{行|い}き＿＿","I'm going to Kyoto tomorrow.",["ます","る","た"],0,"Polite verb → ます"],["{昨日|きのう}は{寒|さむ}かった＿＿","It was cold yesterday.",["です","でした","ました"],0,"い-adj past: かったです (never かったでした)"],["すみません、{駅|えき}は＿＿ですか","Excuse me, where is the station?",["どちら","どっち","どこだ"],0,"Polite where → どちら"],["＿＿{名前|なまえ}を{教|おし}えてください","Please tell me your name.",["お","ご","を"],0,"お{名前|なまえ}"],["＿＿{家族|かぞく}はお{元気|げんき}ですか","Is your family well?",["ご","お","の"],0,"Chinese-reading word → ご"],["これで＿＿ですか","Is this alright? (polite)",["よろしい","いい","よい"],0,"いい → よろしい"],["{私|わたし}の＿＿はエマです","My name is Emma.",["{名前|なまえ}","お{名前|なまえ}","ご{名前|なまえ}"],0,"No お on your own things"]]},
-{id:"keigo",title:"Honorific & humble: {敬語|けいご}",pattern:"{尊敬語|そんけいご}: raise them · {謙譲語|けんじょうご}: lower yourself",
- how:["For {目上|めうえ} people (boss, teacher, client, customer) and in service jobs","{尊敬語|そんけいご} (respectful) = what THEY do: お + stem + になります: お{待|ま}ちになります, お{帰|かえ}りになります","{謙譲語|けんじょうご} (humble) = what I do for them: お + stem + します: お{持|も}ちします, ご{案内|あんない}します","Requests: お + stem + ください: お{待|ま}ちください, ご{確認|かくにん}ください","Special verbs: {行|い}く/{来|く}る/いる → いらっしゃる (them) · {参|まい}る / おる (me)","{言|い}う → おっしゃる / {申|もう}す · {食|た}べる → {召|め}し{上|あ}がる / いただく · する → なさる / いたす · {見|み}る → ご{覧|らん}になる / {拝見|はいけん}する · {知|し}る → ご{存|ぞん}じ / {存|ぞん}じる","です → でございます (staff)"],
- use:"You mostly need to UNDERSTAND it: shops, hotels, trains and announcements all use it. To say yourself: いただきます, {申|もう}します (my name is…), お{願|ねが}いいたします, and {承知|しょうち}しました / かしこまりました (understood) at work. Never use {尊敬語|そんけいご} about yourself.",
- vs:[["{先生|せんせい}がいらっしゃいました","The teacher came.","{尊敬語|そんけいご}: raise them"],["{私|わたし}が{参|まい}ります","I will go.","{謙譲語|けんじょうご}: lower me"],["{何|なに}を{召|め}し{上|あ}がりますか","What will you have?","{尊敬語|そんけいご}: {食|た}べる"],["いただきます","I'll humbly receive (let's eat).","{謙譲語|けんじょうご}: もらう / {食|た}べる"]],
- ex:[["いらっしゃいませ。{何名様|なんめいさま}ですか","Welcome. How many people? (staff)"],["ポイントカードはお{持|も}ちですか","Do you have a point card? (staff)"],["スミスと{申|もう}します","My name is Smith."],["お{荷物|にもつ}、お{持|も}ちしましょうか","Shall I carry your bags?"],["かしこまりました。{少々|しょうしょう}お{待|ま}ちください","Certainly. One moment, please. (staff)"]],
- dr:[["My name is Smith. (humble)","スミスと{申|もう}します","{言|い}う → {申|もう}す"],["Please wait a moment. (staff)","{少々|しょうしょう}お{待|ま}ちください","お + stem + ください"],["Shall I carry it for you?","お{持|も}ちしましょうか","お + stem + する (humble)"],["Is the manager here? (respectful)","{店長|てんちょう}さんはいらっしゃいますか","いる → いらっしゃる"],["Understood. (formal)","かしこまりました","{分|わ}かりました → かしこまりました"],["May I have a look? (humble)","{拝見|はいけん}してもいいですか","{見|み}る → {拝見|はいけん}する"]],
- mc:[["{山田|やまだ}と＿＿","My name is Yamada.",["{申|もう}します","おっしゃいます","{言|い}います"],0,"Your own name → humble {申|もう}す"],["{社長|しゃちょう}は{今|いま}、{会議室|かいぎしつ}に＿＿","The president is in the meeting room now.",["いらっしゃいます","おります","います"],0,"Raising someone else → いらっしゃる"],["{私|わたし}は{明日|あした}も{会社|かいしゃ}に＿＿","I'll be at the office tomorrow too.",["おります","いらっしゃいます","おいでになります"],0,"Yourself → humble おる"],["{先生|せんせい}が＿＿ことは{正|ただ}しいです","What the teacher says is right.",["おっしゃる","{申|もう}す","{申|もう}し{上|あ}げる"],0,"Teacher's action → おっしゃる"],["お{荷物|にもつ}を＿＿します","I'll carry your bags.",["お{持|も}ち","お{持|も}ちになり","{持|も}って"],0,"Humble: お + stem + します"],["{何|なに}を＿＿か","What would you like to eat? (to a guest)",["{召|め}し{上|あ}がります","いただきます","{食|た}べさせます"],0,"Guest eats → {召|め}し{上|あ}がる"],["こちらでお＿＿ください","Please wait here.",["{待|ま}ち","{待|ま}って","{待|ま}つ"],0,"お + stem + ください"]]},
-{id:"casual",title:"Casual speech: タメ{口|ぐち}",pattern:"plain forms · drop だ / particles · よ / ね / じゃん",
- how:["For close friends, family, and {目下|めした} people (kids, juniors, {後輩|こうはい}). Your {先輩|せんぱい} may talk casually to you; answer politely until they tell you not to","Use plain forms instead of ます: {行|い}きます → {行|い}く, {食|た}べませんでした → {食|た}べなかった","Drop だ in questions: {本当|ほんとう}？ (not {本当|ほんとう}だ？). Women and soft speakers often drop it in statements too: きれい！","Questions: rising tone, no か: {行|い}く？ · Softer: {行|い}くの？","Drop は, が, を when it's clear: これ{好|す}き？, ご{飯|はん}{食|た}べた？","Shortcuts: 〜ている → 〜てる, 〜てしまう → 〜ちゃう, じゃない → じゃん, ではない → じゃない","Yes / no: うん / ううん (not はい / いいえ)"],
- use:"For friends, family, kids and people younger than you, or once someone switches to it with you. Using it too early with strangers or staff sounds rude. Anime is mostly casual, so this is what you'll hear most.",
- vs:[["{何|なに}をしていますか","What are you doing?","Polite"],["{何|なに}してる？","Whatcha doing?","Casual: を dropped, ている → てる"],["{食|た}べてしまいました","I (accidentally) ate it.","Polite"],["{食|た}べちゃった","Oops, I ate it.","Casual: てしまう → ちゃう"]],
- ex:[["{明日|あした}{暇|ひま}？","Free tomorrow?"],["うん、{行|い}く{行|い}く！","Yeah, I'm in!"],["これ、めっちゃおいしいじゃん","This is super tasty!"],["{今|いま}{何|なに}してる？","What are you doing now?"],["ごめん、{忘|わす}れちゃった","Sorry, I forgot."]],
- dr:[["Casual: Did you eat?","ご{飯|はん}{食|た}べた？","{食|た}べましたか → {食|た}べた？"],["Casual: What are you doing?","{何|なに}してる？","〜ている → 〜てる"],["Casual: Is that true?","{本当|ほんとう}？","No だ in questions"],["Casual: I forgot (oops).","{忘|わす}れちゃった","〜てしまった → 〜ちゃった"],["Casual: Yeah, I'm going.","うん、{行|い}く","はい → うん"],["Casual: Isn't it cute?","かわいいじゃん","じゃない → じゃん"]],
- mc:[["{明日|あした}、{映画|えいが}{見|み}に＿＿？","Want to go see a movie tomorrow? (casual)",["{行|い}く","{行|い}きます","{行|い}くか"],0,"Casual question: plain form + rising tone"],["A: お{腹|なか}すいた？　B: ＿＿、すいた","A: Hungry? B: Yeah, I am.",["うん","はい","ええ"],0,"Casual yes → うん"],["{今|いま}、{何|なに}し＿＿？","What are you doing right now?",["てる","ている","ていますか"],0,"〜ている → 〜てる in speech"],["ケーキ、{全部|ぜんぶ}{食|た}べ＿＿","I ate the whole cake (oops).",["ちゃった","ちゃう","てしまいました"],0,"〜てしまった → 〜ちゃった"],["それ、かわいい＿＿！","That's cute, isn't it!",["じゃん","です","だか"],0,"Casual 'isn't it' → じゃん"],["え、{本当|ほんとう}＿＿","Huh, really?",["？","だ？","ですか"],0,"Casual questions drop だ"],["{昨日|きのう}は{行|い}か＿＿","I didn't go yesterday.",["なかった","ないでした","ませんだった"],0,"Plain past negative: なかった"]]}
-);
-/* teaching order: foundations first; anything not listed keeps its place at the end */
-{const ord=["wa","adj","aru","nide","mono","masu","te","tai","request","waga","body","suki","temoii","naide","teiru","plain","teinei","casual","hikaku","naru","yone","wacon","maeato","takoto","tari","tara","kanou","ageru","keigo"];
- const at=g=>{const i=ord.indexOf(g.id);return i<0?ord.length:i};const cur=G.slice();G.sort((a,b)=>at(a)-at(b)||cur.indexOf(a)-cur.indexOf(b))}
-/* JLPT level for each lesson. There is no official JLPT grammar list since 2010; these follow common study lists. */
-const LV={teinei:5,casual:5,keigo:4,wa:5,adj:5,aru:5,nide:5,mono:5,waga:5,body:5,suki:5,hikaku:5,naru:5,yone:5,naide:5,maeato:5,wacon:4,tara:4,kanou:4,ageru:4,masu:5,te:5,tai:5,request:5,temoii:4,teiru:5,plain:5,takoto:4,tari:4,hougaii:4,ndesu:4,mashou:5,masenka:5,omou:4,nakya:4,sugiru:4,temiru:4,node:4,nagara:4,tsumori:4,sou:4,kiita:4,kotoni:3,bakari:3,wakeniwa:3,uchini:3,zuniwa:2,wakeganai:2,nimokaka:2,zaru:1,beku:1,nari:1};
-
-/* drills become review items */
-G.forEach(g=>g.dr.forEach((d,i)=>{const id="g-"+g.id+"-"+i;ITEM[id]={id,tag:"grammar",lvl:0,jp:d[1],en:d[0],cas:"",note:"Hint: "+plain(d[2]),gp:plain(g.title),gid:g.id}}));
-const tagLabel=it=>it.tag==="vocab"?"Tango · "+VLIST[it.v.list].name:it.tag==="grammar"||it.tag==="jlpt"?(it.tag==="grammar"?"Grammar · ":"")+it.gp:TAGS[it.tag];
-const isPhrase=id=>ITEM[id]&&ITEM[id].tag!=="grammar"&&ITEM[id].tag!=="jlpt";
-
 /* ---------- daily plan: Today suggests one lesson of each kind; any lesson can be done any time ---------- */
-const PL_N=10;
-const PCH={};
-function pChunks(t){if(PCH[t])return PCH[t];const ids=ORDER.filter(id=>ITEM[id].tag===t),o=[];for(let i=0;i<ids.length;i+=PL_N)o.push(ids.slice(i,i+PL_N));return PCH[t]=o}
-const pDone=(t,i)=>{const c=pChunks(t)[i];return !!c&&c.every(id=>S.items[id])};
-const pStarted=(t,i)=>{const c=pChunks(t)[i];return !!c&&c.some(id=>S.items[id])};
-function lToday(){if(!S.lDone||S.lDone.date!==ymd())S.lDone={date:ymd(),keys:[]};return S.lDone.keys}
-function logLesson(k){const a=lToday();if(!a.includes(k))a.push(k);save()}
-const loggedToday=k=>lToday().includes(k);
-function plan(){
- if(S.plan&&S.plan.date===ymd())return S.plan;
- const old=S.plan||{},P={date:ymd(),p:{}};
- let gi;
- if(old.g){const i=G.findIndex(g=>g.id===old.g);gi=S.gDone.includes(old.g)?G.findIndex(g=>!S.gDone.includes(g.id)):i}
- else if(S.gDate===ymd()&&S.gToday)gi=G.findIndex(g=>g.id===S.gToday);
- else gi=G.findIndex(g=>!S.gDone.includes(g.id));
- P.g=G[gi]?G[gi].id:null;
- const since=S.cLast?Math.round((new Date(ymd())-new Date(S.cLast))/DAY):99;
- if(old.c&&!S.cDone.includes(old.c))P.c=old.c;
- else if(since>=3){const ci=old.c?C.findIndex(c=>c.id===old.c)+1:C.findIndex(c=>!S.cDone.includes(c.id));P.c=C[ci]?C[ci].id:null}
- else P.c=null;
- S.plan=P;save();return P;
-}
-/* today's phrase lesson for a theme: moves on one lesson a day once the last one is done; if you already did it ahead, it's today's review */
-function planP(t){
- const P=plan();if(P.p[t]!=null)return P.p[t];
- S.pPtr=S.pPtr||{};const n=pChunks(t).length;let i=S.pPtr[t];
- if(i==null){i=pChunks(t).findIndex((c,j)=>!pDone(t,j));if(i<0)i=0}
- else if(pDone(t,i)&&i+1<n)i++;
- P.p[t]=i;S.pPtr[t]=i;save();return i;
-}
-function grammarToday(){const id=plan().g;return id?G.find(g=>g.id===id):null}
-const grammarDoneToday=()=>{const id=plan().g;return !!id&&loggedToday("g:"+id)};
-const grammarIsReview=()=>{const id=plan().g;return !!id&&S.gDone.includes(id)&&!loggedToday("g:"+id)};
-function cultureToday(){const id=plan().c;return id?C.find(c=>c.id===id):null}
-function cultureDue(){const c=cultureToday();return c&&!loggedToday("c:"+c.id)?c:null}
 let curLesson=null;
 function startPhraseLesson(t,i){
  const ids=pChunks(t)[i];if(!ids)return;
@@ -714,15 +227,7 @@ function startPhraseLesson(t,i){
  qTotal=Q.length;next();
 }
 /* ---------- verb engine: builds every conjugation, table and quiz question ---------- */
-function registerConj(id){
- if(ITEM[id])return;const m=/^c-([a-z]+)-([a-z]+)-(\d+)$/.exec(id);if(!m)return;
- const g=G.find(x=>x.id===m[1]),v=VB[m[2]],c=COLS[m[1]]&&COLS[m[1]][+m[3]];if(!g||!v||!c)return;
- ITEM[id]={id,tag:"grammar",lvl:0,jp:answer(v,c),en:vform(v,"dict")+" ("+v.en+") → "+c[0],cas:"",note:"Rule: "+hintFor(v,c),gp:plain(g.title),gid:g.id,conj:true};
-}
-Object.keys(S.items).forEach(registerConj);
 /* ---------- JLPT-style mini mocks: original questions in the official question formats ---------- */
-function registerJ(id){if(ITEM[id])return;const m=/^j-(\d)-(\d+)$/.exec(id);if(!m||!J[m[1]]||!J[m[1]][+m[2]])return;const q=J[m[1]][+m[2]];ITEM[id]={id,tag:"jlpt",lvl:0,jp:q.o[q.a],en:q.s.replace(/\[\[|\]\]/g,""),cas:"",note:q.ex,gp:"JLPT N"+m[1],mcq:{lv:+m[1],i:+m[2]}}}
-Object.keys(S.items).forEach(registerJ);
 
 /* ---------- word types + kanji stroke order ---------- */
 function kanjiRow(...texts){
@@ -805,13 +310,13 @@ function finishPlacement(){
 /* ---------- listening ---------- */
 async function startListen(){
  phase="listen";
- T.innerHTML=steps("listen")+`<div class="card"><div class="ctop listen"><span>Listening</span><span>listen first, read later</span></div><div class="cbody" id="lb"><p class="mute">${sample?"Claude is writing a dialogue at your level…":"Loading a dialogue…"}</p></div></div>`;
+ T.innerHTML=steps("listen")+`<div class="card"><div class="ctop listen"><span>Listening</span><span>listen first, read later</span></div><div class="cbody" id="lb"><p class="mute">${caps.sample?"Claude is writing a dialogue at your level…":"Loading a dialogue…"}</p></div></div>`;
  let d=null;
- if(sample){
+ if(caps.sample){
   const known=Object.keys(S.items).filter(id=>ITEM[id]&&S.items[id].reps>0).map(id=>plain(ITEM[id].jp));
   const pool=shuffle(known).slice(0,25);
   try{
-   const r=await sample.json(`Write a short, natural Japanese dialogue for a learner who is relearning Japanese for travel and watching Japanese media. Use polite です/ます speech for speaker B (the traveler) and natural staff or local speech for A. Set it in a realistic situation in Japan: ${themeToday()&&!["basics","react","sign"].includes(themeToday())?"theme: "+TAGS[themeToday()]:"choose one: konbini, station, restaurant, café or izakaya, hotel, reservation by phone, shop, sightseeing, asking directions, chatting with a local"}. Use mainly these phrases the learner knows: ${pool.join(" / ")||"basic travel phrases"}. Add at most 3 new words. 6 to 8 lines, how real people talk, not textbook. Mark readings on every kanji word as {漢字|かな}, e.g. {駅|えき}. Return JSON only: {"title":"English scene title","lines":[{"s":"A" or "B","jp":"...","en":"English translation"}],"questions":[{"q":"English question about the content","o":["4 English options"],"a":index of correct option}]} with exactly 2 questions.`,{modelTier:"default"});
+   const r=await caps.sample.json(`Write a short, natural Japanese dialogue for a learner who is relearning Japanese for travel and watching Japanese media. Use polite です/ます speech for speaker B (the traveler) and natural staff or local speech for A. Set it in a realistic situation in Japan: ${themeToday()&&!["basics","react","sign"].includes(themeToday())?"theme: "+TAGS[themeToday()]:"choose one: konbini, station, restaurant, café or izakaya, hotel, reservation by phone, shop, sightseeing, asking directions, chatting with a local"}. Use mainly these phrases the learner knows: ${pool.join(" / ")||"basic travel phrases"}. Add at most 3 new words. 6 to 8 lines, how real people talk, not textbook. Mark readings on every kanji word as {漢字|かな}, e.g. {駅|えき}. Return JSON only: {"title":"English scene title","lines":[{"s":"A" or "B","jp":"...","en":"English translation"}],"questions":[{"q":"English question about the content","o":["4 English options"],"a":index of correct option}]} with exactly 2 questions.`,{modelTier:"default"});
    if(r&&Array.isArray(r.lines)&&Array.isArray(r.questions))d={title:String(r.title||"Dialogue"),lines:r.lines.slice(0,10).map(l=>[l.s==="B"?"B":"A",String(l.jp||""),String(l.en||"")]),qs:r.questions.slice(0,3).map(q=>({q:String(q.q||""),o:(q.o||[]).map(String).slice(0,4),a:+q.a||0}))};
   }catch(e){}
  }
@@ -825,9 +330,9 @@ function renderDialogue(d){
  <div class="row"><button id="tr">Show transcript</button><button id="another">Another dialogue</button></div><div id="tx" class="hidden">${d.lines.map(l=>`<div class="line ${l[0]}"><span class="who">${l[0]}</span><div><div class="t">${ruby(l[1])}</div><div class="e">${esc(l[2]||"")}</div></div></div>`).join("")}</div>`;
  $("#lp").onclick=async()=>{
   const both=S.va.startsWith("claude:")&&S.vb.startsWith("claude:");
-  if(both&&tts){try{await tts.speak(d.lines.map(l=>({text:kanaT(sayText(l[1])),voice:(l[0]==="A"?S.va:S.vb).slice(7),language:"ja"})),{rate:S.rate});return}catch(e){}}
+  if(both&&caps.tts){try{await caps.tts.speak(d.lines.map(l=>({text:kanaT(sayText(l[1])),voice:(l[0]==="A"?S.va:S.vb).slice(7),language:"ja"})),{rate:S.rate});return}catch(e){}}
   try{speechSynthesis.cancel()}catch(e){}
-  for(const l of d.lines){const vid=l[0]==="A"?S.va:S.vb;if(vid.startsWith("claude:")&&tts){try{await tts.speak(kanaT(sayText(l[1])),{language:"ja",rate:S.rate,voice:vid.slice(7)});continue}catch(e){}}await sysSpeak(kanjiT(sayText(l[1])),vid.startsWith("sys:")?vid.slice(4):"",vid.startsWith("sys:")?0:(l[0]==="A"?1.2:.9))}
+  for(const l of d.lines){const vid=l[0]==="A"?S.va:S.vb;if(vid.startsWith("claude:")&&caps.tts){try{await caps.tts.speak(kanaT(sayText(l[1])),{language:"ja",rate:S.rate,voice:vid.slice(7)});continue}catch(e){}}await sysSpeak(kanjiT(sayText(l[1])),vid.startsWith("sys:")?vid.slice(4):"",vid.startsWith("sys:")?0:(l[0]==="A"?1.2:.9))}
  };
  lb.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{const q=d.qs[+b.dataset.q];const box=b.parentElement;if(box.dataset.done)return;box.dataset.done=1;
   box.querySelectorAll("button").forEach((x,j)=>{if(j===q.a)x.classList.add("right")});if(+b.dataset.o!==q.a)b.classList.add("bad");
@@ -930,22 +435,17 @@ document.addEventListener("keydown",e=>{const r=e.target.closest&&e.target.close
  if(phase==="session"&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&/^[1-4]$/.test(e.key)){const b=document.querySelector(`[data-g="${e.key}"]`);if(b)b.click()}});
 
 /* what the React parts call back into (see react/legacyHooks.js) */
-H.say=say;H.seenK=seenK;H.registerRP=registerRP;
-H.ITEM=ITEM;H.G=G;H.romajiInput=romajiInput;H.justComposed=justComposed;H.convert=convert;H.judge=judge;H.hasClaude=()=>!!sample;H.claude=()=>sample;
-H.lessons={grammarToday,grammarDoneToday,themeToday,planP,pChunks,pDone,pStarted,loggedToday,cultureToday,logLesson,startPhraseLesson,grade,registerConj,registerJ,LV,PL_N,cultureOpenedFromLessons:()=>{phase="home"}};
-
-H.summary=summary;H.speakWith=speakWith;H.show=show;
-H.voiceOptions=()=>[...(tts?CV.map(([k,l])=>({value:"claude:"+k,label:l})):[]),...jaVoices().map(v=>({value:"sys:"+v.voiceURI,label:vLabel(v)}))];
-refillV=()=>H.voicesChanged();
-
+H.show=show;H.summary=summary;
 H.cultureOpened=()=>{phase="home"};
-H.cultureRead=c=>{if(c.id===plan().c)S.cLast=ymd();logLesson("c:"+c.id)};
+H.lessons={startPhraseLesson,cultureOpenedFromLessons:()=>{phase="home"}};
+voices.changed=()=>H.voicesChanged();
+
 renderBoard();home();
 
 /* ---------- capabilities ---------- */
 if(window.claude&&claude.use){
- claude.use("sample").then(s=>{sample=s}).catch(()=>{});
- claude.use("tts").then(t=>{tts=t;if(t)refillV()}).catch(()=>{});
+ claude.use("sample").then(s=>{caps.sample=s}).catch(()=>{});
+ claude.use("tts").then(t=>{caps.tts=t;if(t)voices.changed()}).catch(()=>{});
  claude.use("db").then(async d=>{
   if(!d)return;db=d;
   const timer=setTimeout(()=>{$("#sync").textContent="Couldn't reach your Claude account; progress is saved in this browser."},10000);

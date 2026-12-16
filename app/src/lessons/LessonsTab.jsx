@@ -8,22 +8,29 @@ import { shuffle, ymd } from '../lib/util';
 import { Ruby } from '../lib/Ruby';
 import { WordBreaks } from '../lib/WordBreaks';
 import { H } from '../react/legacyHooks';
+import { PL_N, pChunks, pDone, pStarted, logLesson, loggedToday, planP, grammarToday, grammarDoneToday, cultureToday, themeToday } from '../plan/plan';
+import { grade } from '../state/srs';
+import { registerConj, registerJ, ITEM } from '../state/items';
+import { LV, G } from '../data/grammar';
 import { AnswerBox } from '../quiz/AnswerBox';
 import { CultureLesson, shuffled } from '../culture/CultureLesson';
 import { V, VB, vform, COLS, answer, TECAT, GCAT, TEPICK, GPICK, isTeBase, usesTe, vcat, hintFor, wrongs } from '../grammar/verbs';
+import { say } from '../audio/speech';
+import { seenK } from '../lib/kanjiLog';
+import { judge } from '../answer/typing';
+import { caps } from '../state/claude';
 
-const P = () => H.lessons; // the daily plan, lesson log and review scheduling (still in legacy.js)
 const Back = ({ children, onClick }) => <div className="row" style={{ margin: '0 0 12px' }}><button id="back" onClick={onClick}><i className="ic i-arrow-left" />{children}</button></div>;
 const Card = ({ top, left, right, children }) => <div className="card"><div className={'ctop ' + top}><span>{left}</span><span>{right}</span></div><div className="cbody">{children}</div></div>;
 const scoreText = id => { const s = S.gScores[id]; return s ? 'Best ' + s.best + '/10 · Last ' + s.last + '/10 · ' + s.date : 'No quiz yet'; };
-const markStudied = g => { if (!S.gDone.includes(g.id)) S.gDone.push(g.id); P().logLesson('g:' + g.id); };
+const markStudied = g => { if (!S.gDone.includes(g.id)) S.gDone.push(g.id); logLesson('g:' + g.id); };
 
 /* ================= the list ================= */
 let gLv = 0; // grammar level filter, kept while the app is open
 const NMLIST = { 5: ['grammar', 'kanji', 'vocabulary'], 4: ['grammar', 'kanji', 'vocabulary'], 3: ['grammar', 'kanji', 'vocabulary'], 2: ['kanji', 'vocabulary'], 1: ['kanji', 'vocabulary'] };
 
 function PhraseLessons() {
-  const { themeToday, planP, pChunks, pDone, pStarted, loggedToday, startPhraseLesson, PL_N } = P();
+  const { startPhraseLesson } = H.lessons; // starts a session on Today (still in legacy.js)
   const th = themeToday(), pi = th != null ? planP(th) : -1;
   return (
     <>
@@ -42,7 +49,7 @@ function PhraseLessons() {
 
 function GrammarList({ open }) {
   const [lv, setLv] = useState(gLv);
-  const { grammarToday, grammarDoneToday, LV } = P(), G = H.G, today = grammarToday();
+  const today = grammarToday();
   return (
     <>
       <h2>Grammar</h2>
@@ -63,7 +70,7 @@ function GrammarList({ open }) {
 }
 
 function CultureList({ open }) {
-  const { cultureToday, loggedToday } = P(), tc = cultureToday();
+  const tc = cultureToday();
   return (
     <>
       <h2>Culture &amp; history</h2>
@@ -127,9 +134,8 @@ function VerbTable({ g }) {
 }
 
 function GrammarLesson({ g, go }) {
-  const G = H.G, { LV } = P();
-  useEffect(() => { H.seenK(...g.how, g.use, ...g.ex.map(e => e[0]), ...(g.vs || []).map(e => e[0]), g.title, g.pattern); window.scrollTo(0, 0); }, []);
-  const Play = ({ text, ...d }) => <button {...d} aria-label="Play" onClick={() => H.say(text)}><i className="ic i-volume-2" /></button>;
+  useEffect(() => { seenK(...g.how, g.use, ...g.ex.map(e => e[0]), ...(g.vs || []).map(e => e[0]), g.title, g.pattern); window.scrollTo(0, 0); }, []);
+  const Play = ({ text, ...d }) => <button {...d} aria-label="Play" onClick={() => say(text)}><i className="ic i-volume-2" /></button>;
   return (
     <>
       <Back onClick={() => go(null)}>All lessons</Back>
@@ -169,14 +175,14 @@ export function quizItems(g) {
 /* a miss goes into reviews (fill-the-blank ones don't) */
 function addMiss(g, it) {
   if (it.type === 'pmc') return;
-  if (it.type === 'tr') { P().grade(it.id, 1); return; }
-  const id = 'c-' + g.id + '-' + it.v.id + '-' + it.ci; P().registerConj(id); P().grade(id, 1);
+  if (it.type === 'tr') { grade(it.id, 1); return; }
+  const id = 'c-' + g.id + '-' + it.v.id + '-' + it.ci; registerConj(id); grade(id, 1);
 }
 /* get an item ready to show: its answer, and for some types a random wrong form or option order */
 function prepare(g, it) {
   const c = it.v ? COLS[g.id][it.ci] : null;
   if (it.type === 'pmc') { const m = g.mc[it.i]; it.ans = m[0].replace('＿＿', m[2][m[3]]); it.why = m[4]; return { it, c, opts: shuffle(m[2].map((o, j) => j)) }; }
-  if (it.type === 'tr') { it.ans = H.ITEM[it.id].jp; return { it, c }; }
+  if (it.type === 'tr') { it.ans = ITEM[it.id].jp; return { it, c }; }
   it.ans = answer(it.v, c); it.full = it.v.o + it.ans;
   if (it.type === 'fix') { it.bad = wrongs(it.v, c)[0]; return { it, c }; }
   if (it.type === 'mc') return { it, c, opts: shuffle([it.ans, ...wrongs(it.v, c)]) };
@@ -191,11 +197,11 @@ function Question({ g, cur, quiz, onDone, onNext, nextLabel, missNote }) {
   const [res, setRes] = useState(null); // {v, typed, r}
   const nextRef = useRef(null);
   useEffect(() => { if (res) nextRef.current?.focus(); }, [res]);
-  const done = (v, typed = '', r) => { setPhase('done'); setRes({ v, typed, r }); onDone(v); const right = it.type === 'fix' ? it.full : it.ans; H.seenK(right); H.say(right); };
+  const done = (v, typed = '', r) => { setPhase('done'); setRes({ v, typed, r }); onDone(v); const right = it.type === 'fix' ? it.full : it.ans; seenK(right); say(right); };
   const typedIn = async typed => {
     setPhase('checking');
     if (it.type !== 'tr') { const t = norm(typed), ok = [it.ans, it.full].some(x => norm(kana(x)) === t || norm(plain(x)) === t); done(ok ? 'correct' : 'wrong', typed); return; }
-    const r = await H.judge(H.ITEM[it.id], 'speak', typed, () => setRes({ checking: true }));
+    const r = await judge(ITEM[it.id], 'speak', typed, () => setRes({ checking: true }));
     if (r) { done(r.v, typed, r); return; }
     setRes({ typed }); setPhase('self');
   };
@@ -214,11 +220,11 @@ function Question({ g, cur, quiz, onDone, onNext, nextLabel, missNote }) {
         <p className="prompt">Which is correct: <Ruby text={vform(it.v, 'dict')} /> <span className="mute">({it.v.en})</span> → <Ruby text={c[0]} />?</p>
         <div className="opts" id="mco">{opts.map((o, j) => { const isRight = norm(kana(o)) === norm(kana(it.ans)); return <button key={j} data-m={j} disabled={phase !== 'ask'} className={mcClass(j, isRight)} onClick={() => pickMc(j, isRight)}><Ruby text={o} /></button>; })}</div>
       </>}
-      {it.type === 'tr' && <><p className="mute small">Say it in Japanese with <Ruby text={g.pattern} /></p><p className="prompt"><Ruby text={H.ITEM[it.id].en} /></p></>}
+      {it.type === 'tr' && <><p className="mute small">Say it in Japanese with <Ruby text={g.pattern} /></p><p className="prompt"><Ruby text={ITEM[it.id].en} /></p></>}
       {it.type === 'conj' && <><p className="mute small">Conjugate</p><p className="prompt"><Ruby text={vform(it.v, 'dict')} /> <span className="mute">({it.v.en})</span> → <Ruby text={c[0]} /></p></>}
       {it.type === 'fix' && <><p className="mute small">Find and fix the mistake. Type the corrected sentence, or just the corrected verb.</p><div className="jp"><Ruby text={it.v.o + it.bad} /></div></>}
       {typed && (phase === 'ask' || phase === 'checking' || phase === 'self') && <AnswerBox disabled={phase !== 'ask'} onAnswer={typedIn} onSkip={() => done('wrong')} />}
-      {typed && !quiz && <div className="row">{hint ? <span className="small"><Ruby text={it.type === 'tr' ? H.ITEM[it.id].note.replace(/^Hint: /, '') : hintFor(it.v, c)} /></span> : phase === 'ask' || phase === 'checking' || phase === 'self' ? <button id="hint" onClick={() => setHint(true)}>Hint</button> : null}</div>}
+      {typed && !quiz && <div className="row">{hint ? <span className="small"><Ruby text={it.type === 'tr' ? ITEM[it.id].note.replace(/^Hint: /, '') : hintFor(it.v, c)} /></span> : phase === 'ask' || phase === 'checking' || phase === 'self' ? <button id="hint" onClick={() => setHint(true)}>Hint</button> : null}</div>}
       <div id="rev">
         {phase === 'checking' && res && res.checking && <p className="mute">Checking with Claude…</p>}
         {phase === 'self' && <>
@@ -230,7 +236,7 @@ function Question({ g, cur, quiz, onDone, onNext, nextLabel, missNote }) {
             {res.typed ? <>You typed: {res.typed}<br /></> : null}{res.r && res.r.fb ? <>{res.r.fb}<br /></> : null}{res.r && res.r.nat ? <>Natural: {res.r.nat}<br /></> : null}
             {c ? <Ruby text={hintFor(it.v, c)} /> : null}{it.why ? <Ruby text={it.why} /> : null}</div>
           <div className="jp" style={{ marginTop: 12 }}><Ruby text={right} /></div>
-          <div className="row"><button id="rp" onClick={() => H.say(right)}><i className="ic i-volume-2" />Play</button><button className="pri" id="nx" ref={nextRef} onClick={onNext}>{nextLabel(ok)}</button></div>
+          <div className="row"><button id="rp" onClick={() => say(right)}><i className="ic i-volume-2" />Play</button><button className="pri" id="nx" ref={nextRef} onClick={onNext}>{nextLabel(ok)}</button></div>
           {!ok && <p className="small mute">{missNote}</p>}
         </>}
       </div>
@@ -246,8 +252,8 @@ function Runner({ g, mode, go }) {
   const title = `${quiz ? 'Quiz' : 'Practice'} · ${plain(g.title).split(':')[0]}`;
   const onDone = v => {
     const it = cur.it, ok = v === 'correct', pts = ok ? 1 : v === 'close' ? 0.5 : 0;
-    if (quiz) { st.score += pts; if (!ok) { st.missed.push(it); addMiss(g, it); } else if (it.type === 'tr') P().grade(it.id, 3); }
-    else { if (!ok) { addMiss(g, it); st.items.push(it); } else if (it.type === 'tr') P().grade(it.id, 3); }
+    if (quiz) { st.score += pts; if (!ok) { st.missed.push(it); addMiss(g, it); } else if (it.type === 'tr') grade(it.id, 3); }
+    else { if (!ok) { addMiss(g, it); st.items.push(it); } else if (it.type === 'tr') grade(it.id, 3); }
   };
   const next = () => {
     if (!st.items.length) { if (quiz) finishQuiz(); else go({ own: g }); return; }
@@ -270,7 +276,7 @@ function Runner({ g, mode, go }) {
           <p className="mute">{prev ? 'Previous best: ' + prev.best + '/10. ' : ''}{score >= 9 ? 'Excellent.' : score >= 7 ? 'Solid. Review the misses below.' : 'Worth another practice round, then retake.'}</p>
           {missed.length ? <>
             <h3>To review</h3>
-            {missed.map((it, i) => <div key={i} className="drow"><span /><div><div className="j"><Ruby text={it.type === 'fix' ? it.full : it.ans} /></div><div className="m">{it.type === 'tr' ? plain(H.ITEM[it.id].en) : it.type === 'pmc' ? <Ruby text={it.why} /> : <Ruby text={hintFor(it.v, COLS[g.id][it.ci])} />}</div></div><span /></div>)}
+            {missed.map((it, i) => <div key={i} className="drow"><span /><div><div className="j"><Ruby text={it.type === 'fix' ? it.full : it.ans} /></div><div className="m">{it.type === 'tr' ? plain(ITEM[it.id].en) : it.type === 'pmc' ? <Ruby text={it.why} /> : <Ruby text={hintFor(it.v, COLS[g.id][it.ci])} />}</div></div><span /></div>)}
             <p className="small mute">These are now in your reviews and stay there until you get them right.</p>
           </> : <p>No mistakes. 完璧！</p>}
           <div className="row"><button className="red" id="again" onClick={() => go({ run: g, mode: 'quiz' })}>Retake quiz</button><button id="tl" onClick={() => go({ lesson: g })}>Back to the lesson</button><button id="al" onClick={() => go(null)}>All lessons</button></div>
@@ -296,7 +302,7 @@ function Runner({ g, mode, go }) {
 function OwnSentence({ g, go }) {
   const [res, setRes] = useState(null); // null | 'checking' | 'error' | {v, fb, nat}
   useEffect(() => { markStudied(g); }, []);
-  const claude = H.claude();
+  const claude = caps.sample;
   const check = async (typed, el) => {
     setRes('checking');
     try {
@@ -350,7 +356,7 @@ function Mock({ lv, go }) {
   const pickO = j => {
     if (picked !== null) return;
     const right = j === q.a;
-    if (!right) { const id = 'j-' + lv + '-' + i; P().registerJ(id); P().grade(id, 1); }
+    if (!right) { const id = 'j-' + lv + '-' + i; registerJ(id); grade(id, 1); }
     setSt({ ...st, picked: j, score: score + (right ? 1 : 0), missed: right ? missed : [...missed, i] });
   };
   const next = () => {
@@ -387,6 +393,6 @@ export function LessonsTab({ start = null }) {
 }
 function CultureInLessons({ c, go }) {
   const [lesson] = useState(() => shuffled(c));
-  useEffect(() => { H.lessons.cultureOpenedFromLessons && H.lessons.cultureOpenedFromLessons(); H.seenK(...c.p, ...c.w.map(w => w[0])); }, []);
+  useEffect(() => { H.lessons.cultureOpenedFromLessons && H.lessons.cultureOpenedFromLessons(); seenK(...c.p, ...c.w.map(w => w[0])); }, []);
   return <><Back onClick={() => go(null)}>Lessons</Back><CultureLesson lesson={lesson} footer={() => null} /></>;
 }

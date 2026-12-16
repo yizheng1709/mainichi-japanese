@@ -5,11 +5,12 @@ import { plain, kana } from '../lib/japanese';
 import { shuffle, ymd } from '../lib/util';
 import { Ruby } from '../lib/Ruby';
 import { Pos } from '../lib/Pos';
-import { H } from '../react/legacyHooks';
 import { KJW } from '../kanji/levels';
 import { KanjiRow } from '../kanji/KanjiRow';
 import { WritingPractice } from '../kanji/WritingPractice';
 import { VLIST } from './lists';
+import { say } from '../audio/speech';
+import { seenK } from '../lib/kanjiLog';
 
 /* a list's words at the chosen JLPT level (S.vLv, 0 = all) */
 const vWords = l => VOC.filter(v => v[0] === l && (!S.vLv || +v[1] === S.vLv));
@@ -50,7 +51,7 @@ function Lists({ open }) {
 /* one list: each word with audio, an example, how to write it, and buttons to review, mark known or practice */
 function WordList({ l, n, onBack, onQuiz, onPractice, redraw }) {
   const ws = vWords(l), toAdd = ws.filter(v => !S.items[VID(v)] && !S.vKnown[VID(v)]).length, q = S.vq[l];
-  useEffect(() => { H.seenK(...ws.map(v => v[2]), ...ws.map(v => v[5])); }, [n]); // logged on every draw, as before
+  useEffect(() => { seenK(...ws.map(v => v[2]), ...ws.map(v => v[5])); }, [n]); // logged on every draw, as before
   const act = f => () => { f(); save(); redraw(); };
   return (
     <>
@@ -64,11 +65,11 @@ function WordList({ l, n, onBack, onQuiz, onPractice, redraw }) {
       </div>
       <div>{ws.map(v => { const id = VID(v), inR = !!S.items[id], kn = !!S.vKnown[id]; return (
         <div key={id} className={'vrow' + (kn ? ' kn' : '')}>
-          <button data-vp={id} aria-label="Play" onClick={() => H.say(v[2])}><i className="ic i-volume-2" /></button>
+          <button data-vp={id} aria-label="Play" onClick={() => say(v[2])}><i className="ic i-volume-2" /></button>
           <div>
             <div className="j" lang="ja"><Ruby text={v[2]} /> <LvBadge n={v[1]} /></div>
             <div>{v[3]} <Pos c={v[4]} /></div>
-            <div className="vex"><button className="mini" data-vs={v[5]} aria-label="Play example" onClick={() => H.say(v[5])}><i className="ic i-volume-2" /></button> <span lang="ja"><Ruby text={v[5]} /></span> <span className="mute">{v[6]}</span></div>
+            <div className="vex"><button className="mini" data-vs={v[5]} aria-label="Play example" onClick={() => say(v[5])}><i className="ic i-volume-2" /></button> <span lang="ja"><Ruby text={v[5]} /></span> <span className="mute">{v[6]}</span></div>
             <KanjiRow key={n} texts={[v[2]]} />
           </div>
           <div className="vbtn">
@@ -98,7 +99,7 @@ function VocabQuiz({ l, onBack, onAgain }) {
   const nextRef = useRef(null);
   const { qs, i, q, picked, score, missed } = st, v = qs[i];
   useEffect(() => { window.scrollTo(0, 0); }, [st.done]);
-  useEffect(() => { if (st.done || !q) return; if (q.t === 'listen') H.say(v[2]); else H.seenK(v[2]); }, [i]);
+  useEffect(() => { if (st.done || !q) return; if (q.t === 'listen') say(v[2]); else seenK(v[2]); }, [i]);
   useEffect(() => { if (picked !== null) nextRef.current?.focus(); }, [picked]);
 
   if (st.done) {
@@ -118,7 +119,7 @@ function VocabQuiz({ l, onBack, onAgain }) {
     if (picked !== null) return;
     const ok = q.choices[j][0];
     setSt({ ...st, picked: j, score: score + (ok ? 1 : 0), missed: ok ? missed : [...missed, v] });
-    if (q.t !== 'listen') H.say(v[2]);
+    if (q.t !== 'listen') say(v[2]);
   };
   const next = () => {
     if (i + 1 < qs.length) { setSt({ ...st, i: i + 1, q: makeQuestion(st.pool, st.kanjiW, qs[i + 1]), picked: null }); return; }
@@ -135,14 +136,14 @@ function VocabQuiz({ l, onBack, onAgain }) {
       <div className="bar" aria-hidden="true"><i style={{ width: Math.round(i / qs.length * 100) + '%' }} /></div>
       <div className="card"><div className="ctop place"><span>{name} quiz · {q.label}</span><span>{i + 1} / {qs.length}</span></div><div className="cbody">
         {q.t === 'meaning' ? <div className="jp" lang="ja"><Ruby text={v[2]} /></div>
-          : q.t === 'listen' ? <button className="play" id="vpl" aria-label="Play audio" onClick={() => H.say(v[2])}><i className="ic i-play" /></button>
+          : q.t === 'listen' ? <button className="play" id="vpl" aria-label="Play audio" onClick={() => say(v[2])}><i className="ic i-play" /></button>
             : <div className="jp huge" lang="ja">{plain(v[2])}</div>}
         <div className="opts" data-done={picked !== null ? '1' : undefined}>
           {q.choices.map((c, j) => <button key={j} data-c={j} className={picked === null ? undefined : c[0] ? 'right' : j === picked ? 'bad' : undefined} onClick={() => answer(j)}>{c[1]}</button>)}
         </div>
         <div id="rev">{picked !== null && <>
           <div className={'verdict ' + (ok ? 'correct' : 'wrong')}><b>{ok ? 'Correct' : 'Not yet'}</b><span lang="ja"><Ruby text={v[2]} /></span> ({kana(v[2])}) = {v[3]} <Pos c={v[4]} /><br /><span lang="ja"><Ruby text={v[5]} /></span> <span className="mute">{v[6]}</span>{ok ? null : <><br />Added to your reviews until you get it right.</>}</div>
-          <div className="row"><button className="pri" id="vnx" ref={nextRef} onClick={next}>{i + 1 < qs.length ? 'Next' : 'See score'}</button><button id="vrp" onClick={() => H.say(v[2])}><i className="ic i-volume-2" />Play</button></div>
+          <div className="row"><button className="pri" id="vnx" ref={nextRef} onClick={next}>{i + 1 < qs.length ? 'Next' : 'See score'}</button><button id="vrp" onClick={() => say(v[2])}><i className="ic i-volume-2" />Play</button></div>
         </>}</div>
       </div></div>
     </>

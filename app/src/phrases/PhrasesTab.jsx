@@ -4,8 +4,9 @@ import { DAY } from '../lib/util';
 import { plain, kana } from '../lib/japanese';
 import { Ruby } from '../lib/Ruby';
 import { ORDER, TAGS, TAGSORT, D } from '../data/phrases';
-import { H } from '../react/legacyHooks';
 import { OrderBuilder } from '../builders/Builders';
+import { say } from '../audio/speech';
+import { ITEM } from '../state/items';
 
 /* "You'll hear this · Staff": phrases said to you rather than by you (same markup as whoHTML()) */
 export function Heard({ who }) {
@@ -37,7 +38,7 @@ function toggleKnown(id) {
 function PhraseRow({ it }) {
   const st = statusOf(it.id), known = st === 'known';
   return (
-    <div className="drow"><button data-p={it.id} aria-label="Play" onClick={() => H.say(it.jp)}><i className="ic i-volume-2" /></button>
+    <div className="drow"><button data-p={it.id} aria-label="Play" onClick={() => say(it.jp)}><i className="ic i-volume-2" /></button>
       <div><div className="j"><Ruby text={it.jp} /></div>
         <div className="m">{it.en}{it.cas ? ' · casual: ' + plain(it.cas) : ''}{it.tb ? ' · textbook: ' + plain(it.tb) : ''}</div>
         {it.who && <div style={{ marginTop: 4 }}><Heard who={it.who} /></div>}</div>
@@ -50,7 +51,7 @@ function PhraseRow({ it }) {
 export function PhrasesTab() {
   useProgress();
   const [q, setQ] = useState(''), [t, setT] = useState(''), [s, setS] = useState('');
-  const ITEM = H.ITEM, term = q.trim().toLowerCase();
+  const term = q.trim().toLowerCase();
   const rows = ORDER.map(id => ITEM[id]).filter(it => (!t || (t === '_heard' ? !!it.who : it.tag === t)) && (!s || statusOf(it.id) === s) && (!term || (it.en + plain(it.jp) + kana(it.jp) + plain(it.cas)).toLowerCase().includes(term)));
   return (
     <>

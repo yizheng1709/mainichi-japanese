@@ -3,10 +3,11 @@ import { S, save, useProgress } from '../state/store';
 import { plain } from '../lib/japanese';
 import { shuffle, ymd } from '../lib/util';
 import { Ruby } from '../lib/Ruby';
-import { H } from '../react/legacyHooks';
 import { OB, OBCOUNT, obCompose, obRandom, obEmpty } from './orders';
 import { BL, blCompose, blEmpty, blRandom } from './sentences';
 import { CT, ctW, ctWrong } from './counters';
+import { say } from '../audio/speech';
+import { seenK } from '../lib/kanjiLog';
 
 function Chip({ on, children, ...data }) {
   return <button type="button" className={'obc' + (on ? ' on' : '')} {...data} aria-pressed={!!on}>{children}</button>;
@@ -35,7 +36,7 @@ function Output({ out, act, randomLabel, onPlay, onRandom, onClear }) {
 }
 
 /* the built sentence's kanji are logged each time the builder redraws after a tap */
-function useLogKanji(out, n) { useEffect(() => { if (out) H.seenK(out.jp); }, [n]); }
+function useLogKanji(out, n) { useEffect(() => { if (out) seenK(out.jp); }, [n]); }
 
 /* Order builder: pick a place, an item and changes; the full order builds itself */
 export function OrderBuilder({ place }) {
@@ -45,7 +46,7 @@ export function OrderBuilder({ place }) {
   const P = OB[pk], out = obCompose(pk, sel);
   useLogKanji(out, n);
   const set = s => { setSel(s); drew(); };
-  const random = () => { const s = obRandom(pk); set(s); const o = obCompose(pk, s); if (o) H.say(o.jp); };
+  const random = () => { const s = obRandom(pk); set(s); const o = obCompose(pk, s); if (o) say(o.jp); };
   return (
     <div className="ob">
       <div className="obtabs">{Object.keys(OB).map(k => <Chip key={k} on={k === pk} data-obp={k} onClick={() => { setPk(k); set(obEmpty(k)); }}>{OB[k].name}</Chip>)}</div>
@@ -56,7 +57,7 @@ export function OrderBuilder({ place }) {
         </div>
       ))}
       {P.count && <div className="obg"><span className="lab">How many</span><Chip on={sel.c < 0} data-obc="-1" onClick={() => set({ ...sel, c: -1 })}>1</Chip>{OBCOUNT.map((c, i) => <Chip key={i} on={sel.c === i} data-obc={i} onClick={() => set({ ...sel, c: i })}>{c[0]}</Chip>)}</div>}
-      <Output out={out} act="oba" randomLabel="Random order" onPlay={() => out && H.say(out.jp)} onRandom={random} onClear={() => set(obEmpty(pk))} />
+      <Output out={out} act="oba" randomLabel="Random order" onPlay={() => out && say(out.jp)} onRandom={random} onClear={() => set(obEmpty(pk))} />
       <p className="small mute" style={{ margin: '8px 0 0' }}>{pk === 'ramen' ? 'Ramen shops often take the noodle/flavor/oil requests in one breath: かため、こいめ、おおめ. Extra noodles later: {替玉|かえだま}お願いします.' : pk === 'konbini' ? 'These are your replies when the clerk asks. You only need the ones that come up.' : 'Item first, then each change + で. Tap readings on kanji.'}</p>
     </div>
   );
@@ -70,7 +71,7 @@ export function SentenceBuilder({ bk }) {
   const out = blCompose(bk, sel);
   useLogKanji(out, n);
   const set = s => { setSel(s); drew(); };
-  const random = () => { const s = blRandom(bk); set(s); const o = blCompose(bk, s); if (o) H.say(o.jp); };
+  const random = () => { const s = blRandom(bk); set(s); const o = blCompose(bk, s); if (o) say(o.jp); };
   return (
     <div className="ob">
       {B.groups.map((g, gi) => (
@@ -78,7 +79,7 @@ export function SentenceBuilder({ bk }) {
           {g.o.map((o, oi) => <Chip key={oi} on={(sel.g[gi] || []).includes(oi)} data-blg={gi} data-blo={oi} onClick={() => { const G = [...sel.g]; G[gi] = toggle(g, sel.g[gi], oi, g.req); set({ g: G }); }}>{o[0]}</Chip>)}
         </div>
       ))}
-      <Output out={out} act="bla" randomLabel="Random" onPlay={() => out && H.say(out.jp)} onRandom={random} onClear={() => set(blEmpty(bk))} />
+      <Output out={out} act="bla" randomLabel="Random" onPlay={() => out && say(out.jp)} onRandom={random} onClear={() => set(blEmpty(bk))} />
       <p className="small mute" style={{ margin: '8px 0 0' }}><Ruby text={B.hint} /></p>
     </div>
   );
@@ -104,7 +105,7 @@ export function CounterChart() {
             <span lang="ja" style={{ fontSize: 24, minWidth: '2.2em' }}>{c.k}</span><span><b>{c.en}</b><br /><span className="small mute">{c.ex}</span></span>
           </button>
           {open === id && <div className="cbody" style={{ paddingTop: 0 }}>
-            {c.r.map((r, i) => <div key={i} className="drow"><button data-cts={i} aria-label="Play" onClick={() => H.say(ctW(id, i + 1))}><i className="ic i-volume-2" /></button><div><div className="j"><Ruby text={ctW(id, i + 1)} /></div><div className="small mute">{r}</div></div></div>)}
+            {c.r.map((r, i) => <div key={i} className="drow"><button data-cts={i} aria-label="Play" onClick={() => say(ctW(id, i + 1))}><i className="ic i-volume-2" /></button><div><div className="j"><Ruby text={ctW(id, i + 1)} /></div><div className="small mute">{r}</div></div></div>)}
             <p className="small mute">How many? <span lang="ja">{c.q}</span></p>
           </div>}
         </div>
@@ -142,7 +143,7 @@ function CounterQuiz({ onBack, onAgain }) {
       </div></div>
     );
   }
-  const answer = j => { if (picked !== null) return; const ok = q.choices[j] === q.ans; setSt({ ...st, picked: j, score: score + (ok ? 1 : 0) }); H.say(q.say); };
+  const answer = j => { if (picked !== null) return; const ok = q.choices[j] === q.ans; setSt({ ...st, picked: j, score: score + (ok ? 1 : 0) }); say(q.say); };
   const next = () => {
     if (i + 1 < qs.length) { setSt({ ...st, i: i + 1, q: counterAsk(qs[i + 1]), picked: null }); return; }
     const pv = S.cq; S.cq = { best: Math.max(score, pv ? pv.best : 0), last: score, of: qs.length, date: ymd() }; save();
@@ -164,7 +165,7 @@ function CounterQuiz({ onBack, onAgain }) {
           <div className={'verdict ' + (ok ? 'correct' : 'wrong')}><b>{ok ? 'Correct' : 'Not yet'}</b>
             {q.t === 'read' ? `${plain(ctW(q.id, q.n))} = ${q.ans}` : <>{q.o[0]} → {q.ans} ({CT[q.o[2]].en}): <span lang="ja"><Ruby text={q.o[1] + ctW(q.o[2], 2)} /></span></>}
           </div>
-          <div className="row"><button className="pri" id="cqn" ref={nextRef} onClick={next}>{i + 1 < qs.length ? 'Next' : 'See score'}</button><button id="cqp" onClick={() => H.say(q.say)}><i className="ic i-volume-2" />Play</button></div>
+          <div className="row"><button className="pri" id="cqn" ref={nextRef} onClick={next}>{i + 1 < qs.length ? 'Next' : 'See score'}</button><button id="cqp" onClick={() => say(q.say)}><i className="ic i-volume-2" />Play</button></div>
         </>}</div>
       </div></div>
     </>

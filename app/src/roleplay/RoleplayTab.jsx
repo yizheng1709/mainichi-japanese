@@ -5,7 +5,11 @@ import { VOC } from '../data/vocab';
 import { plain } from '../lib/japanese';
 import { shuffle, ymd } from '../lib/util';
 import { Ruby } from '../lib/Ruby';
-import { H } from '../react/legacyHooks';
+import { say } from '../audio/speech';
+import { seenK } from '../lib/kanjiLog';
+import { ITEM, registerRP } from '../state/items';
+import { convert, justComposed, romajiInput } from '../answer/typing';
+import { caps } from '../state/claude';
 
 /* ---- the roleplay in progress, kept while the app is open (it carries on if you switch tabs) ---- */
 const pick = { scene: 'cafe', mode: 'free' };
@@ -17,7 +21,6 @@ const useRoleplay = () => useSyncExternalStore(f => { subs.add(f); return () => 
 
 /* what the learner has studied, for Claude's prompts */
 function learnerContext() {
-  const ITEM = H.ITEM;
   const known = Object.keys(S.items).filter(id => ITEM[id] && S.items[id].reps > 0 && ITEM[id].tag !== 'grammar' && ITEM[id].tag !== 'jlpt').map(id => plain(ITEM[id].jp));
   return `The learner studied Japanese for 4 years in high school (AP score 4) but forgot most of it; now relearning for travel and Japanese media. They speak polite です/ます Japanese. Phrases and words they have studied: ${shuffle(known).slice(0, 40).join('、') || '(just starting)'}.`;
 }
@@ -42,7 +45,7 @@ Conversation so far:
 ${tx || '(nothing yet: you speak first, opening the scene naturally)'}
 Reply with JSON only: {"jp":"your next line in Japanese, with kanji readings marked like {漢字|かんじ} for every kanji word","en":"English translation","done":[indexes of checklist tasks completed so far, cumulative],"end":true if the scene has naturally finished (goodbye said${s.tasks.length ? ', or every task is done and you have wrapped up' : ''}) else false}`;
   let out = null;
-  try { out = await H.claude().json(prompt, { modelTier: 'quick' }); } catch (e) {}
+  try { out = await caps.sample.json(prompt, { modelTier: 'quick' }); } catch (e) {}
   s.busy = false;
   if (!out || !out.jp) { s.err = "Claude didn't answer. Try sending again."; changed(); return; }
   s.err = '';
@@ -50,7 +53,7 @@ Reply with JSON only: {"jp":"your next line in Japanese, with kanji readings mar
   s.lines.push(line);
   if (Array.isArray(out.done)) out.done.forEach(i => { if (s.tasks[+i]) s.tasks[+i].done = true; });
   if (out.end) s.ended = true;
-  H.seenK(line.jp); changed(); H.say(line.jp);
+  seenK(line.jp); changed(); say(line.jp);
 }
 
 /* a suggested next line */
@@ -60,7 +63,7 @@ async function hint() {
   s.busy = true; changed();
   let h = null;
   try {
-    h = await H.claude().json(`A Japanese learner is in a roleplay. Scene: ${r.scene} The other person is ${r.who}. ${learnerContext()}${s.tasks.length ? ` Their remaining tasks: ${s.tasks.filter(t => !t.done).map(t => t.t).join('; ')}.` : ''}
+    h = await caps.sample.json(`A Japanese learner is in a roleplay. Scene: ${r.scene} The other person is ${r.who}. ${learnerContext()}${s.tasks.length ? ` Their remaining tasks: ${s.tasks.filter(t => !t.done).map(t => t.t).join('; ')}.` : ''}
 Conversation so far:
 ${transcript(s, 'OTHER: ')}
 Suggest the learner's natural next line: polite です/ます, short, the way locals really say it (item + で / お願いします rather than 〜をください). Reply with JSON only: {"jp":"the line, with readings marked like {漢字|かんじ}","en":"English"}`, { modelTier: 'quick' });
@@ -81,7 +84,7 @@ const Tasks = ({ tasks, mb = '0 0 10px', title = true }) => (
 /* choose a scene and a mode */
 function Picker() {
   useProgress();
-  const ok = !!H.hasClaude(), r = RP.find(x => x.id === pick.scene);
+  const ok = !!!!caps.sample, r = RP.find(x => x.id === pick.scene);
   const set = (k, v) => { pick[k] = v; changed(); };
   const Chip = ({ on, children, ...d }) => <button type="button" className={'obc' + (on ? ' on' : '')} {...d} aria-pressed={!!on}>{children}</button>;
   return (
@@ -109,14 +112,14 @@ function Picker() {
 function Conversation({ onFinish }) {
   const s = rp, r = s.r, locked = s.busy || s.ended;
   const inp = useRef(null), log = useRef(null);
-  useEffect(() => { H.romajiInput(inp.current); }, []);
+  useEffect(() => { romajiInput(inp.current); }, []);
   useEffect(() => { if (!locked) inp.current.focus(); }, [locked]);
   useEffect(() => { const last = log.current && log.current.lastElementChild; if (last) last.scrollIntoView({ block: 'nearest' }); });
   const send = e => {
     e.preventDefault();
     const el = inp.current;
-    if (locked || H.justComposed(el)) return;
-    if (S.romaji) el.value = H.convert(el.value, true);
+    if (locked || justComposed(el)) return;
+    if (S.romaji) el.value = convert(el.value, true);
     const v = el.value.trim(); if (!v) return;
     el.value = '';
     s.lines.push({ me: true, jp: v }); s.turns++; s.hint = null;
@@ -135,7 +138,7 @@ function Conversation({ onFinish }) {
               <div className="t" lang="ja">{l.me ? l.jp : <Ruby text={l.jp} />}</div>
               {!l.me && <>
                 <div className="row" style={{ margin: '2px 0 0', gap: 6 }}>
-                  <button type="button" className="obc" data-rpp={i} aria-label="Play" onClick={() => H.say(l.jp)}><i className="ic i-volume-2" /></button>
+                  <button type="button" className="obc" data-rpp={i} aria-label="Play" onClick={() => say(l.jp)}><i className="ic i-volume-2" /></button>
                   <button type="button" className="obc" data-rpe={i} aria-expanded={!!l.showEn} onClick={() => { l.showEn = !l.showEn; changed(); }}>{l.showEn ? 'Hide' : 'English'}</button>
                 </div>
                 {l.showEn && <div className="e">{l.en}</div>}
@@ -168,11 +171,11 @@ function Feedback({ s }) {
   const [f, setF] = useState(undefined); // undefined = waiting, null = couldn't
   useEffect(() => {
     let live = true;
-    H.claude().json(`You are a friendly Japanese teacher. A learner (polite-first, relearning for travel and media) just did a roleplay. Scene: ${r.scene} The other person was ${r.who}.${s.tasks.length ? ` Their checklist: ${s.tasks.map(t => t.t + (t.done ? ' (done)' : ' (not done)')).join('; ')}.` : ''}
+    caps.sample.json(`You are a friendly Japanese teacher. A learner (polite-first, relearning for travel and media) just did a roleplay. Scene: ${r.scene} The other person was ${r.who}.${s.tasks.length ? ` Their checklist: ${s.tasks.map(t => t.t + (t.done ? ' (done)' : ' (not done)')).join('; ')}.` : ''}
 Transcript:
 ${transcript(s, 'OTHER: ')}
 Give feedback on the learner's lines only. Reply with JSON only: {"overall":"one or two encouraging sentences in English on how it went","fixes":[{"you":"what they typed","better":"the natural polite version, readings marked like {漢字|かんじ}","why":"under 15 words"}] (at most 5, only lines that were wrong or unnatural; prefer how locals really say it),"words":[{"jp":"useful word or short phrase from this scene, readings marked like {漢字|かんじ}","en":"meaning"}] (4 to 8 items: words the other person used that the learner may not know, plus words the learner needed but lacked)${s.tasks.length ? ',"missed":"if any task was not done, one line showing how to say it in Japanese with readings marked, else empty"' : ''}}`, { modelTier: 'quick' })
-      .then(x => { if (!live) return; if (x) { const words = (Array.isArray(x.words) ? x.words : []).slice(0, 8).map(w => ({ jp: String(w.jp || ''), en: String(w.en || '') })).filter(w => w.jp), fixes = (Array.isArray(x.fixes) ? x.fixes : []).slice(0, 5); H.seenK(...words.map(w => w.jp), ...fixes.map(y => String(y.better || ''))); setF({ ...x, words, fixes }); } else setF(null); })
+      .then(x => { if (!live) return; if (x) { const words = (Array.isArray(x.words) ? x.words : []).slice(0, 8).map(w => ({ jp: String(w.jp || ''), en: String(w.en || '') })).filter(w => w.jp), fixes = (Array.isArray(x.fixes) ? x.fixes : []).slice(0, 5); seenK(...words.map(w => w.jp), ...fixes.map(y => String(y.better || ''))); setF({ ...x, words, fixes }); } else setF(null); })
       .catch(() => { if (live) setF(null); });
     return () => { live = false; };
   }, []);
@@ -184,7 +187,7 @@ Give feedback on the learner's lines only. Reply with JSON only: {"overall":"one
       <div className="row"><button className="pri" id="rpnew" onClick={fresh}>New roleplay</button></div></div></div>
   );
   const idOf = w => { const p = plain(w.jp), v = VOC.find(x => plain(x[2]) === p); return v ? VID(v) : 'r:' + p; };
-  const add = w => { const id = idOf(w); if (id.startsWith('r:')) { S.rpw[id] = { jp: w.jp, en: w.en }; H.registerRP(id); } vAdd(id); };
+  const add = w => { const id = idOf(w); if (id.startsWith('r:')) { S.rpw[id] = { jp: w.jp, en: w.en }; registerRP(id); } vAdd(id); };
   const done = s.tasks.filter(t => t.done).length;
   return (
     <div className="card"><div className="ctop place"><span><i className="ic i-drama" />{r.name} · feedback</span><span>{s.mode === 'mission' ? `Mission ${done}/${s.tasks.length}` : `${s.turns} turns`}</span></div><div className="cbody">
@@ -194,7 +197,7 @@ Give feedback on the learner's lines only. Reply with JSON only: {"overall":"one
       {f.fixes.length ? f.fixes.map((x, i) => <div key={i} style={{ padding: '10px 0', borderBottom: '1px solid var(--line)' }}><div><div className="small mute">You: {String(x.you || '')}</div><div className="j" lang="ja"><Ruby text={String(x.better || '')} /></div><div className="small mute">{String(x.why || '')}</div></div></div>) : <p>Nothing to fix. Nice.</p>}
       <h3>New words</h3>
       {f.words.length ? f.words.map((w, i) => { const inR = !!S.items[idOf(w)]; return (
-        <div key={i} className="drow"><button data-rws={i} aria-label="Play" onClick={() => H.say(w.jp)}><i className="ic i-volume-2" /></button>
+        <div key={i} className="drow"><button data-rws={i} aria-label="Play" onClick={() => say(w.jp)}><i className="ic i-volume-2" /></button>
           <div><div className="j" lang="ja"><Ruby text={w.jp} /></div><div className="small mute">{w.en}</div></div>
           <button data-rwa={i} style={{ whiteSpace: 'nowrap', minWidth: 'max-content', paddingInline: 10 }} aria-label="Add to reviews" disabled={inR} onClick={() => { add(w); save(); }}>{inR ? '✓' : '+ Add'}</button></div>
       ); }) : <p className="mute">None this time.</p>}
