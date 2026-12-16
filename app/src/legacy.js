@@ -1,6 +1,9 @@
 /* The original single-file app, being split into modules and React components piece by piece. */
 import { RP } from "./data/roleplays";
 import { $ } from "./lib/dom";
+import { renderLibrary, openLesson } from "./lessons/bridge";
+import { V, VB, vform, COLS, answer, TECAT, GCAT, TEPICK, GPICK, isTeBase, usesTe, vcat, hintFor, wrongs } from "./grammar/verbs";
+import { JINS, J, LVNAME } from "./data/jlpt";
 import { renderTutor } from "./settings/bridge";
 import { SCHEMES, applyScheme } from "./settings/schemes";
 import { renderRoleplay } from "./roleplay/bridge";
@@ -710,94 +713,6 @@ function startPhraseLesson(t,i){
  qTotal=Q.length;next();
 }
 /* ---------- verb engine: builds every conjugation, table and quiz question ---------- */
-const I_ROW={う:"い",く:"き",ぐ:"ぎ",す:"し",つ:"ち",ぬ:"に",ぶ:"び",む:"み",る:"り"};
-const A_ROW={う:"わ",く:"か",ぐ:"が",す:"さ",つ:"た",ぬ:"な",ぶ:"ば",む:"ま",る:"ら"};
-const TE={う:"って",つ:"って",る:"って",む:"んで",ぶ:"んで",ぬ:"んで",く:"いて",ぐ:"いで",す:"して"};
-/* id, kanji, reading, kana before ending, ending, group (1 u-verb, 2 ru-verb, 3 irregular), meaning, object for sentences, special */
-const V=[
- ["kau","買","か","","う",1,"buy","お{土産|みやげ}を"],["au","会","あ","","う",1,"meet","{友達|ともだち}に"],
- ["matsu","待","ま","","つ",1,"wait","{駅|えき}で"],["motsu","持","も","","つ",1,"hold, carry","{荷物|にもつ}を"],
- ["noru","乗","の","","る",1,"ride","{電車|でんしゃ}に"],["toru","撮","と","","る",1,"take (a photo)","{写真|しゃしん}を"],
- ["nomu","飲","の","","む",1,"drink","お{茶|ちゃ}を"],["yomu","読","よ","","む",1,"read","{本|ほん}を"],
- ["asobu","遊","あそ","","ぶ",1,"hang out","{友達|ともだち}と"],["yobu","呼","よ","","ぶ",1,"call","タクシーを"],
- ["kaku","書","か","","く",1,"write","{名前|なまえ}を"],["kiku","聞","き","","く",1,"listen, ask","{音楽|おんがく}を"],["aruku","歩","ある","","く",1,"walk","{駅|えき}まで"],
- ["oyogu","泳","およ","","ぐ",1,"swim","{海|うみ}で"],["isogu","急","いそ","","ぐ",1,"hurry","{少|すこ}し"],
- ["hanasu","話","はな","","す",1,"speak","{日本語|にほんご}で"],["kasu","貸","か","","す",1,"lend","ペンを"],
- ["iku","行","い","","く",1,"go","{京都|きょうと}に","iku"],["kaeru","帰","かえ","","る",1,"go home","{家|いえ}に","kaeru"],
- ["taberu","食","た","べ","る",2,"eat","ラーメンを"],["miru","見","み","","る",2,"see, watch","{映画|えいが}を"],
- ["okiru","起","お","き","る",2,"wake up","{七時|しちじ}に"],["neru","寝","ね","","る",2,"sleep","{早|はや}く"],["kiru","着","き","","る",2,"wear","{着物|きもの}を"],
- ["suru","","","","",3,"do","{勉強|べんきょう}を"],["kuru","来","","","",3,"come","{日本|にほん}に"]
-].map(a=>({id:a[0],k:a[1],r:a[2],t:a[3],e:a[4],g:a[5],en:a[6],o:a[7],sp:a[8]||""}));
-const VB=Object.fromEntries(V.map(v=>[v.id,v]));
-function vform(v,base){
- if(v.id==="suru")return{dict:"する",stem:"し",astem:"し",zstem:"せ",te:"して",ta:"した"}[base];
- if(v.id==="kuru")return{dict:"{来|く}る",stem:"{来|き}",astem:"{来|こ}",zstem:"{来|こ}",te:"{来|き}て",ta:"{来|き}た"}[base];
- if(base==="zstem")base="astem";
- const h=(v.k?"{"+v.k+"|"+v.r+"}":"")+v.t;
- if(v.g===2)return h+{dict:"る",stem:"",astem:"",te:"て",ta:"た"}[base];
- if(base==="dict")return h+v.e;
- if(base==="stem")return h+I_ROW[v.e];
- if(base==="astem")return h+A_ROW[v.e];
- const te=v.sp==="iku"?"って":TE[v.e];
- return h+(base==="te"?te:te.replace(/て$/,"た").replace(/で$/,"だ"));
-}
-/* columns per lesson: [label, base form, ending added] */
-const COLS={
- masu:[["ます","stem","ます"],["ません","stem","ません"],["ました","stem","ました"]],
- te:[["て-form","te",""]],
- tai:[["〜たいです","stem","たいです"],["〜たくないです","stem","たくないです"]],
- request:[["〜てください","te","ください"],["〜てもらえますか","te","もらえますか"]],
- temoii:[["〜てもいいですか","te","もいいですか"]],
- teiru:[["〜ています","te","います"]],
- plain:[["ない (not)","astem","ない"],["た (did)","ta",""],["なかった (didn't)","astem","なかった"]],
- takoto:[["〜たことがあります","ta","ことがあります"]],
- tari:[["〜たり","ta","り"]],
- hougaii:[["〜たほうがいいです","ta","ほうがいいです"],["〜ないほうがいいです","astem","ないほうがいいです"]],
- ndesu:[["〜んです","dict","んです"],["〜たんです","ta","んです"]],
- mashou:[["〜ましょう","stem","ましょう"],["〜ましょうか","stem","ましょうか"]],
- masenka:[["〜ませんか","stem","ませんか"]],
- omou:[["〜と思います","dict","と{思|おも}います"],["〜ないと思います","astem","ないと{思|おも}います"]],
- nakya:[["〜ないといけません","astem","ないといけません"],["〜なきゃ","astem","なきゃ"]],
- sugiru:[["〜すぎました","stem","すぎました"]],
- temiru:[["〜てみます","te","みます"],["〜てみたいです","te","みたいです"]],
- node:[["〜ので","dict","ので"],["〜たので","ta","ので"]],
- nagara:[["〜ながら","stem","ながら"]],
- tsumori:[["〜つもりです","dict","つもりです"],["〜ないつもりです","astem","ないつもりです"]],
- sou:[["〜そうです","stem","そうです"]]
-};
-Object.assign(COLS,{
- kotoni:[["〜ことにしています","dict","ことにしています"],["〜ないことにしています","astem","ないことにしています"]],
- bakari:[["〜てばかりいます","te","ばかりいます"]],
- wakeniwa:[["〜わけにはいきません","dict","わけにはいきません"],["〜ないわけにはいきません","astem","ないわけにはいきません"]],
- uchini:[["〜ないうちに","astem","ないうちに"],["〜ているうちに","te","いるうちに"]],
- zuniwa:[["〜ずにはいられません","zstem","ずにはいられません"]],
- wakeganai:[["〜わけがありません","dict","わけがありません"],["〜ないわけがありません","astem","ないわけがありません"]],
- nimokaka:[["〜にもかかわらず","dict","にもかかわらず"],["〜たにもかかわらず","ta","にもかかわらず"]],
- zaru:[["〜ざるを得ません","zstem","ざるを{得|え}ません"]],
- beku:[["〜べく","dict","べく"]],
- nari:[["〜なり","dict","なり"]]
-});
-Object.assign(COLS,{
- naide:[["〜ないでください","astem","ないでください"]],
- maeato:[["〜{前|まえ}に","dict","{前|まえ}に"],["〜た{後|あと}で","ta","{後|あと}で"]],
- tara:[["〜たら","ta","ら"],["〜なかったら","astem","なかったら"]]
-});
-const answer=(v,c)=>vform(v,c[1])+c[2];
-const TECAT={tte:["う・つ・る → って","{買|か}う → {買|か}って · {待|ま}つ → {待|ま}って · {乗|の}る → {乗|の}って"],nde:["む・ぶ・ぬ → んで","{飲|の}む → {飲|の}んで · {遊|あそ}ぶ → {遊|あそ}んで"],ite:["く → いて","{書|か}く → {書|か}いて"],ide:["ぐ → いで","{泳|およ}ぐ → {泳|およ}いで"],shite:["す → して","{話|はな}す → {話|はな}して"],ru:["る-verbs (Group 2): drop る","{食|た}べる → {食|た}べて"],irr:["Irregular","する → して · {来|く}る → {来|き}て"],exc:["Exceptions","{行|い}く → {行|い}って, not {行|い}いて · {帰|かえ}る looks like a る-verb but is Group 1 → {帰|かえ}って"]};
-const GCAT={g1:["Group 1 (u-verbs): change the last sound","ます/たい use the い-row: {飲|の}む → {飲|の}み · ない uses the あ-row: {飲|の}む → {飲|の}ま (う → わ: {買|か}わない)"],ru:["Group 2 (る-verbs): drop る","{食|た}べる → {食|た}べ · {見|み}る → {見|み}"],irr:["Irregular","する → し (but せず, せざる) · {来|く}る → {来|き}ます but {来|こ}ない"],exc:["Looks like Group 2, but isn't","{帰|かえ}る is Group 1: {帰|かえ}ります, {帰|かえ}らない"]};
-const TEPICK={tte:["kau","matsu","noru"],nde:["nomu","asobu"],ite:["kaku","kiku"],ide:["oyogu"],shite:["hanasu"],ru:["taberu","miru"],irr:["suru","kuru"],exc:["iku","kaeru"]};
-const GPICK={g1:["kau","nomu","kaku","hanasu","matsu"],ru:["taberu","miru"],irr:["suru","kuru"],exc:["kaeru"]};
-const isTeBase=c=>c[1]==="te"||c[1]==="ta";
-const usesTe=g=>COLS[g.id].some(isTeBase);
-function vcat(v,te){if(v.g===3)return"irr";if(v.g===2)return"ru";if(te)return v.sp?"exc":{う:"tte",つ:"tte",る:"tte",む:"nde",ぶ:"nde",ぬ:"nde",く:"ite",ぐ:"ide",す:"shite"}[v.e];return v.sp==="kaeru"?"exc":"g1"}
-function hintFor(v,c){const te=isTeBase(c),t=te?TECAT:GCAT,k=vcat(v,te);return t[k][0]+": "+t[k][1]}
-function wrongs(v,c){
- const ok=norm(kana(answer(v,c))),fakes=[];
- if(v.g===3){const base={...v,id:"x",sp:"",k:v.k,r:v.id==="kuru"?"く":"",t:v.id==="suru"?"す":""};fakes.push({...base,g:1,e:"る"},{...base,g:2})}
- else{["う","む","く","ぐ","す"].forEach(e=>fakes.push({...v,id:"x",e,g:1,sp:""}));fakes.push({...v,id:"x",g:2,sp:""});if(v.g===2)fakes.push({...v,id:"x",g:1,e:"る"})}
- const out=[];for(const f of fakes){const a=answer(f,c),n=norm(kana(a));if(n!==ok&&!out.some(o=>norm(kana(o))===n))out.push(a)}
- return shuffle(out).slice(0,3);
-}
 function registerConj(id){
  if(ITEM[id])return;const m=/^c-([a-z]+)-([a-z]+)-(\d+)$/.exec(id);if(!m)return;
  const g=G.find(x=>x.id===m[1]),v=VB[m[2]],c=COLS[m[1]]&&COLS[m[1]][+m[3]];if(!g||!v||!c)return;
@@ -805,68 +720,6 @@ function registerConj(id){
 }
 Object.keys(S.items).forEach(registerConj);
 /* ---------- JLPT-style mini mocks: original questions in the official question formats ---------- */
-const JINS={
- read:["＿＿の ことばの 読み方として 最もよいものを えらんで ください。","How is the underlined word read?"],
- write:["＿＿の ことばを 漢字で 書くとき、最もよいものを えらんで ください。","Which kanji spelling is right?"],
- ctx:["（　）に 入れるのに 最もよいものを えらんで ください。","Choose the best word for the blank."],
- para:["＿＿の 文と だいたい 同じ 意味の 文を えらんで ください。","Choose the closest meaning."],
- gram:["（　）に 入れるのに 最もよいものを えらんで ください。","Choose the best grammar for the blank."],
- order:["★に 入る 最もよいものを えらんで ください。","Put the pieces in order. Which one goes in ★?"],
- passage:["つぎの 文章を 読んで、しつもんに 答えて ください。","Read the passage and answer."]
-};
-/* each: k type, s sentence ([[ ]] = underlined), o options, a correct index, ex explanation, p passage */
-const J={
-5:[
- {k:"read",s:"あしたは [[雨]]が ふります。",o:["あめ","ゆき","かぜ","くも"],a:0,ex:"雨 = あめ (rain)."},
- {k:"read",s:"この 本は [[三百円]]です。",o:["さんびゃくえん","さんひゃくえん","さんぴゃくえん","さんばくえん"],a:0,ex:"三百 is さんびゃく: 3 × 100 changes ひゃく to びゃく."},
- {k:"write",s:"まいにち [[がっこう]]に いきます。",o:["学校","字校","学交","学枚"],a:0,ex:"学校 (がっこう) = school."},
- {k:"ctx",s:"わたしは まいあさ コーヒーを（　）。",o:["のみます","たべます","ききます","よみます"],a:0,ex:"You drink (のみます) coffee."},
- {k:"gram",s:"きのう デパート（　）くつを かいました。",o:["で","に","を","が"],a:0,ex:"で marks where an action happens."},
- {k:"gram",s:"この りんごは（　）おいしいです。",o:["とても","あまり","ぜんぜん","もう"],a:0,ex:"あまり and ぜんぜん need a negative verb; とても fits a positive."},
- {k:"order",s:"つくえの ＿＿ ＿＿ ★ ＿＿ あります。",o:["ほん","うえ","が","に"],a:0,ex:"つくえの うえ に ほん が あります。(There's a book on the desk.)"},
- {k:"passage",p:"わたしは まいしゅう どようびに プールへ いきます。にちようびは うちで べんきょうします。",s:"この 人は にちようびに なにを しますか。",o:["うちで べんきょうします","プールへ いきます","かいものを します","えいがを みます"],a:0,ex:"にちようびは うちで べんきょうします。"}
-],
-4:[
- {k:"read",s:"駅まで [[歩いて]] 十分 かかります。",o:["あるいて","はしって","あいて","あゆいて"],a:0,ex:"歩く = あるく (walk)."},
- {k:"read",s:"来週 [[旅行]]に 行きます。",o:["りょこう","りょうこう","りよこう","りょっこう"],a:0,ex:"旅行 = りょこう (trip)."},
- {k:"write",s:"ホテルに [[にもつ]]を あずけました。",o:["荷物","何物","荷者","貨物"],a:0,ex:"荷物 = にもつ (luggage). 貨物 is かもつ (freight)."},
- {k:"ctx",s:"道が わからなかったので、交番で（　）。",o:["たずねました","こたえました","おしえました","わすれました"],a:0,ex:"たずねる = to ask (for directions)."},
- {k:"gram",s:"雨が（　）そうですね。かさを 持って いきましょう。",o:["ふり","ふる","ふって","ふった"],a:0,ex:"Looks like (そう) attaches to the ます-stem: 降りそう."},
- {k:"gram",s:"日本に 来てから、まだ すしを 食べた（　）が ありません。",o:["こと","もの","ところ","ため"],a:0,ex:"〜たことがない = have never done."},
- {k:"order",s:"この かばんは ＿＿ ＿＿ ★ ＿＿ です。",o:["もらった","母","に","もの"],a:0,ex:"この かばんは 母 に もらった もの です。(This bag is one I got from my mother.)"},
- {k:"passage",p:"〔店の 入り口の はり紙〕本日は 午後3時まで 営業します。明日は 休みです。",s:"この 店は 今日 何時まで 開いて いますか。",o:["午後3時まで","午後5時まで","明日の 朝まで","今日は 休み"],a:0,ex:"本日 (today) … 午後3時まで 営業します。"}
-],
-3:[
- {k:"read",s:"会議の 資料を [[準備]]して おきます。",o:["じゅんび","じゅんぴ","しゅんび","じゅうび"],a:0,ex:"準備 = じゅんび (preparation)."},
- {k:"read",s:"電車が 遅れた [[原因]]は 事故だった。",o:["げんいん","げいいん","げんにん","がんいん"],a:0,ex:"原因 = げんいん (cause)."},
- {k:"ctx",s:"彼は 約束の 時間に なっても、（　）来なかった。",o:["とうとう","ようやく","さっそく","すっかり"],a:0,ex:"とうとう〜なかった = in the end, never (came)."},
- {k:"para",s:"この 町は [[にぎやかだ]]。",o:["人が 多くて 活気が ある","静かで 落ち着いて いる","古い 建物が 多い","交通が 便利だ"],a:0,ex:"にぎやか = lively, bustling."},
- {k:"gram",s:"明日は 早く 起きなければ ならないので、今夜は 早く 寝る（　）。",o:["ことにする","ことになる","ようになる","ところだ"],a:0,ex:"ことにする = decide to do (your own choice)."},
- {k:"gram",s:"忙しい（　）、毎日 日本語を 勉強して いる。",o:["のに","ので","から","ために"],a:0,ex:"のに = even though."},
- {k:"order",s:"ダイエット中なので、甘い ものは ＿＿ ＿＿ ★ ＿＿ いる。",o:["ように","できるだけ","食べない","して"],a:0,ex:"甘い ものは できるだけ 食べない ように して いる。"},
- {k:"passage",p:"田中さんへ　明日の 会議は、会議室が 使えないため、3階の 小会議室に 変更に なりました。時間は 変わりません。資料は 各自 印刷して きて ください。山田",s:"田中さんは 明日、何を しなければ なりませんか。",o:["資料を 印刷して 持って いく","会議の 時間を 変える","会議室を 予約する","山田さんに 資料を 送る"],a:0,ex:"資料は 各自 印刷して きて ください。"}
-],
-2:[
- {k:"read",s:"この 地域は 人口が [[減少]]して いる。",o:["げんしょう","げんしょ","かんしょう","げんじょう"],a:0,ex:"減少 = げんしょう (decrease)."},
- {k:"read",s:"事故の [[影響]]で 電車が 遅れて いる。",o:["えいきょう","えいこう","けいきょう","えいきょ"],a:0,ex:"影響 = えいきょう (influence, effect)."},
- {k:"ctx",s:"新しい 制度が 導入されて、手続きが（　）簡単に なった。",o:["大幅に","大げさに","大ざっぱに","大胆に"],a:0,ex:"大幅に = greatly, substantially."},
- {k:"para",s:"彼の 説明は [[あいまいだった]]。",o:["はっきり しなかった","長すぎた","まちがって いた","わかりやすかった"],a:0,ex:"あいまい = vague, unclear."},
- {k:"gram",s:"この 店は 味（　）、値段も 手ごろなので 人気が ある。",o:["はもちろん","にかかわらず","に反して","どころか"],a:0,ex:"AはもちろんBも = not only A but also B."},
- {k:"gram",s:"あれだけ 練習したのだから、合格できない（　）。",o:["わけがない","わけではない","わけだ","わけにはいかない"],a:0,ex:"〜わけがない = there's no way that…"},
- {k:"order",s:"彼女は 忙しい ＿＿ ＿＿ ★ ＿＿ 手伝って くれた。",o:["引っ越し","にもかかわらず","私の","を"],a:0,ex:"忙しい にもかかわらず 私の 引っ越し を 手伝って くれた。"},
- {k:"passage",p:"在宅勤務が 広がり、通勤時間が なくなった ことを 喜ぶ 人は 多い。一方で、仕事と 私生活の 境目が あいまいに なり、かえって 長く 働いて しまう という 声も ある。",s:"筆者に よると、在宅勤務の 問題点は 何か。",o:["仕事と 生活の 区別が つきにくく なる こと","通勤に 時間が かかる こと","給料が 減る こと","同僚と 話せなく なる こと"],a:0,ex:"仕事と 私生活の 境目が あいまいに なり…長く 働いて しまう。"}
-],
-1:[
- {k:"read",s:"彼の 提案は [[斬新]]だった。",o:["ざんしん","せんしん","ざんじん","さんしん"],a:0,ex:"斬新 = ざんしん (novel, original)."},
- {k:"read",s:"両国の 関係は [[依然]]として 緊張して いる。",o:["いぜん","えぜん","いねん","いせん"],a:0,ex:"依然として = いぜんとして (still, as before)."},
- {k:"ctx",s:"長年の 努力が（　）、ついに 研究が 認められた。",o:["実を結び","手を焼き","目を通し","腕を磨き"],a:0,ex:"実を結ぶ = to bear fruit, pay off."},
- {k:"para",s:"その 件は [[一応]] 確認して おいた。",o:["ひとまず","念入りに","ようやく","改めて"],a:0,ex:"一応 ≈ ひとまず (for now, tentatively)."},
- {k:"gram",s:"上司に 頼まれた 以上、引き受け（　）。",o:["ざるを得ない","かねない","ずにはおかない","んばかりだ"],a:0,ex:"〜ざるを得ない = have no choice but to."},
- {k:"gram",s:"彼は 部屋に 入る（　）、窓を 開けた。",o:["なり","べく","ものの","とはいえ"],a:0,ex:"〜なり = the moment…"},
- {k:"order",s:"新製品の 開発 ＿＿ ＿＿ ★ ＿＿ 調査を 行った。",o:["市場","に","先立ち","の"],a:0,ex:"新製品の 開発 に 先立ち 市場 の 調査を 行った。(Before developing the product, we surveyed the market.)"},
- {k:"passage",p:"言葉は、使う 人が いて 初めて 生きる。辞書に 載って いる 意味は、いわば 言葉の 標本に すぎない。",s:"筆者は 辞書の 意味を どのように 考えて いるか。",o:["実際の 使用から 離れた、言葉の 一部の 姿に すぎない","言葉の 正しい 意味の すべてで ある","使う 人に よって 変えては いけない","標本として 最も 価値が ある"],a:0,ex:"辞書の 意味は 言葉の 標本に すぎない = just a specimen, not the living language."}
-]};
-const LVNAME={5:"Beginner",4:"Upper beginner",3:"Intermediate",2:"Upper intermediate",1:"Advanced"};
 function registerJ(id){if(ITEM[id])return;const m=/^j-(\d)-(\d+)$/.exec(id);if(!m||!J[m[1]]||!J[m[1]][+m[2]])return;const q=J[m[1]][+m[2]];ITEM[id]={id,tag:"jlpt",lvl:0,jp:q.o[q.a],en:q.s.replace(/\[\[|\]\]/g,""),cas:"",note:q.ex,gp:"JLPT N"+m[1],mcq:{lv:+m[1],i:+m[2]}}}
 Object.keys(S.items).forEach(registerJ);
 
@@ -887,157 +740,8 @@ function mcReview(it){
   T.querySelectorAll("[data-g]").forEach(x=>x.onclick=()=>{const g=+x.dataset.g;grade(it.id,g);if(g<=2)Q.splice(Math.min(Q.length,3+Math.floor(Math.random()*3)),0,{id:it.id,kind:"rev"});next()});
  });
 }
-function runMock(lv){
- const L=$("#v-library"),qs=J[lv];let i=0,score=0;const missed=[];
- const shell=(right,body)=>{L.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="back"><i class="ic i-arrow-left"></i>Lessons</button></div><div class="card"><div class="ctop place"><span>JLPT N${lv} mini mock</span><span>${right}</span></div><div class="cbody">${body}</div></div>`;$("#back").onclick=renderLibrary;window.scrollTo(0,0)};
- const ask=()=>{
-  if(i>=qs.length)return finish();
-  const q=qs[i],ord=shuffle(q.o.map((_,j)=>j));
-  shell(`Question ${i+1} of ${qs.length}`,qHTML(q)+`<div class="opts">${ord.map(j=>`<button data-o="${j}">${esc(q.o[j])}</button>`).join("")}</div><div id="rev"></div>`);
-  L.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{const box=b.parentElement;if(box.dataset.done)return;box.dataset.done=1;const ok=+b.dataset.o===q.a;
-   box.querySelectorAll("button").forEach(x=>{if(+x.dataset.o===q.a)x.classList.add("right")});if(!ok){b.classList.add("bad");missed.push(i);const id="j-"+lv+"-"+i;registerJ(id);grade(id,1)}else score++;
-   $("#rev").innerHTML=`<div class="verdict ${ok?"correct":"wrong"}"><b>${ok?"Correct":"Not quite · added to your reviews"}</b>${esc(q.ex)}${wbHTML("j:"+lv+":"+i)}</div><div class="row"><button class="pri" id="nx">${i+1<qs.length?"Next":"See my score"}</button></div>`;
-   $("#nx").onclick=()=>{i++;ask()};$("#nx").focus();
-  });
- };
- const finish=()=>{
-  const prev=S.jScores[lv];S.jScores[lv]={best:Math.max(score,prev?prev.best:0),last:score,date:ymd(),of:qs.length};save();
-  shell(`${score} / ${qs.length}`,`<p class="prompt">N${lv} score: ${score} / ${qs.length}</p><p class="mute">${score===qs.length?"Perfect. Try the next level up, or a full mock test.":score>=6?"Good. You're around this level; review the misses below.":"This level is a stretch right now. Review the misses, and try the level below."}</p>
-   ${missed.length?`<h3>To review</h3>${missed.map(k=>{const q=qs[k];return `<div class="drow"><span></span><div><div class="j">${esc(q.o[q.a])}</div><div class="m">${esc(q.s.replace(/\[\[|\]\]/g,""))} · ${esc(q.ex)}</div></div><span></span></div>`}).join("")}<p class="small mute">These are in your reviews now and stay until you get them right.</p>`:""}
-   <div class="row"><button class="red" id="again">Retake</button><a class="btn" href="https://nihonez.com/jlpt-n${lv}-test" target="_blank" rel="noopener">Full N${lv} mock tests (Nihonez) <i class="ic i-external-link"></i></a><button id="al">Back</button></div>`);
-  $("#again").onclick=()=>runMock(lv);$("#al").onclick=renderLibrary;
- };
- ask();
-}
-const NMLIST={5:["grammar","kanji","vocabulary"],4:["grammar","kanji","vocabulary"],3:["grammar","kanji","vocabulary"],2:["kanji","vocabulary"],1:["kanji","vocabulary"]};
-function jlptHTML(){
- return `<h2>JLPT practice</h2><p class="mute small">Mini mocks use original questions in the real JLPT formats (kanji reading, kanji writing, word in context, paraphrase, grammar, ★ sentence order, reading). Real past papers are copyrighted, so for full-length tests and study lists use the linked free sites.</p>
- <div class="scroll"><table class="stack gl"><thead><tr><th>Level</th><th>Mini mock</th><th>Your score</th><th>Practice elsewhere</th></tr></thead><tbody>${[5,4,3,2,1].map(l=>{const sc=S.jScores[l];return `<tr><td><b>N${l}</b><div class="m">${LVNAME[l]}</div></td><td><button data-mock="${l}">Start · ${J[l].length} questions</button></td><td>${sc?`<b>Best ${sc.best}/${sc.of}</b><div class="m">Last ${sc.last}/${sc.of} · ${esc(sc.date)}</div>`:'<span class="mute">—</span>'}</td><td class="links"><a href="https://nihonez.com/jlpt-n${l}-test" target="_blank" rel="noopener">Full mock tests <i class="ic i-external-link"></i></a>${NMLIST[l].map(t=>` · <a href="https://www.nihongomaster.com/jlpt-n${l}-${t}-list" target="_blank" rel="noopener">${t} list <i class="ic i-external-link"></i></a>`).join("")}</td></tr>`}).join("")}</tbody></table></div>`;
-}
-
-
 /* ---------- grammar lesson pages ---------- */
-function scoreText(id){const s=S.gScores[id];return s?"Best "+s.best+"/10 · Last "+s.last+"/10 · "+s.date:"No quiz yet"}
-function markStudied(g){if(!S.gDone.includes(g.id))S.gDone.push(g.id);logLesson("g:"+g.id)}
 function startGrammar(){const g=grammarToday();if(!g)return;show("library");openLesson(g)}
-function tableHTML(g){
- const te=usesTe(g),cats=te?TECAT:GCAT,pick=te?TEPICK:GPICK,cols=COLS[g.id];
- return `<div class="scroll"><table class="vt"><thead><tr><th>Verb type</th><th>Dictionary form</th>${cols.map(c=>`<th>${ruby(c[0])}</th>`).join("")}</tr></thead><tbody>${Object.keys(cats).map(cat=>{const vs=pick[cat].map(id=>VB[id]);return vs.map((v,i)=>`<tr class="${i===0?"top":""}">${i===0?`<td rowspan="${vs.length}" class="vc"><b>${ruby(cats[cat][0])}</b><div class="m">${ruby(cats[cat][1])}</div></td>`:""}<td>${ruby(vform(v,"dict"))}<div class="m">${esc(v.en)}</div></td>${cols.map(c=>`<td>${ruby(answer(v,c))}</td>`).join("")}</tr>`).join("")}).join("")}</tbody></table></div>`;
-}
-function openLesson(g){
- const L=$("#v-library");
- L.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="back"><i class="ic i-arrow-left"></i>All lessons</button></div><div class="card"><div class="ctop gram"><span>Grammar ${G.indexOf(g)+1} of ${G.length} · JLPT N${LV[g.id]}</span><span>${esc(scoreText(g.id))}</span></div><div class="cbody">
- <p class="prompt">${ruby(g.title)}</p><p class="pattern">${ruby(g.pattern)}</p>
- <h3>How to make it</h3><ul class="how">${g.how.map(h=>`<li>${ruby(h)}</li>`).join("")}</ul>
- ${COLS[g.id]?`<h3>By verb type</h3><p class="mute small">Tap any kanji to see its reading. Scroll sideways on a phone.</p>${tableHTML(g)}`:""}
- ${g.vs?`<h3>Compare</h3>${g.vs.map((e,i)=>`<div class="drow"><button data-vs="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j">${ruby(e[0])}</div><div class="m">${esc(e[1])} · <i>${ruby(e[2])}</i></div></div><span></span></div>`).join("")}`:""}
- <div class="note">${ruby(g.use)}</div>
- <h3>Examples</h3>${g.ex.map((e,i)=>`<div class="drow"><button data-ex="${i}" aria-label="Play"><i class="ic i-volume-2"></i></button><div><div class="j">${ruby(e[0])}</div><div class="m">${esc(e[1])}</div>${wbHTML("g:"+g.id+":"+i)}</div><span></span></div>`).join("")}
- <div class="row"><button class="pri" id="lp">Practice: hints and retries</button><button class="red" id="lq">Quiz: 10 scored questions</button></div></div></div>`;
- $("#back").onclick=renderLibrary;
- L.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>say(g.ex[+b.dataset.ex][0]));
- L.querySelectorAll("[data-vs]").forEach(b=>b.onclick=()=>say(g.vs[+b.dataset.vs][0]));
- $("#lp").onclick=()=>runItems(g,practiceItems(g),"practice");
- $("#lq").onclick=()=>runItems(g,quizItems(g),"quiz");
- seenK(...g.how,g.use,...g.ex.map(e=>e[0]),...(g.vs||[]).map(e=>e[0]),g.title,g.pattern);
- window.scrollTo(0,0);
-}
-const rnd=a=>a[Math.floor(Math.random()*a.length)];
-function catVerb(cat,te){return rnd(V.filter(v=>vcat(v,te)===cat))||rnd(V.filter(v=>vcat(v,!te)===cat))}
-function anyQ(g,type){const cols=COLS[g.id],ci=Math.floor(Math.random()*cols.length);const v=rnd(V);return{type,v,ci}}
-function practiceItems(g){
- if(!COLS[g.id]){const mc=shuffle((g.mc||[]).map((m,i)=>({type:"pmc",i}))).slice(0,3);return shuffle([...g.dr.slice(0,3).map((d,i)=>({type:"tr",id:"g-"+g.id+"-"+i})),...mc])}
- const cols=COLS[g.id],te=usesTe(g);
- const items=Object.keys(te?TECAT:GCAT).map(cat=>{const ci=Math.floor(Math.random()*cols.length);const tb=isTeBase(cols[ci]);const v=catVerb(cat,tb);return v?{type:"conj",v,ci}:null}).filter(Boolean);
- items.push(anyQ(g,"mc"),anyQ(g,"fix"));
- g.dr.forEach((d,i)=>{if(i<2)items.push({type:"tr",id:"g-"+g.id+"-"+i})});
- return items;
-}
-function quizItems(g){
- if(!COLS[g.id]){const tr=shuffle(g.dr.map((d,i)=>({type:"tr",id:"g-"+g.id+"-"+i}))).slice(0,4),mc=shuffle((g.mc||[]).map((m,i)=>({type:"pmc",i}))).slice(0,10-tr.length);return shuffle([...tr,...mc])}
- const cols=COLS[g.id],te=usesTe(g);
- const cats=shuffle(Object.keys(te?TECAT:GCAT));
- const items=[];
- for(let i=0;i<4;i++){const ci=Math.floor(Math.random()*cols.length);const v=catVerb(cats[i%cats.length],isTeBase(cols[ci]));items.push({type:"conj",v,ci})}
- items.push(anyQ(g,"mc"),anyQ(g,"mc"),anyQ(g,"fix"),anyQ(g,"fix"));
- shuffle([0,1,2]).slice(0,2).forEach(i=>items.push({type:"tr",id:"g-"+g.id+"-"+i}));
- return shuffle(items);
-}
-function addMiss(g,it){
- if(it.type==="pmc")return;
- if(it.type==="tr"){grade(it.id,1);return}
- const id="c-"+g.id+"-"+it.v.id+"-"+it.ci;registerConj(id);grade(id,1);
-}
-function runItems(g,items,mode){
- const quiz=mode==="quiz",total=items.length;let n=0,score=0;const missed=[];
- const L=$("#v-library");
- const shell=(right,body)=>{L.innerHTML=`<div class="row" style="margin:0 0 12px"><button id="back"><i class="ic i-arrow-left"></i>Back to the lesson</button></div><div class="card"><div class="ctop ${quiz?"place":"gram"}"><span>${quiz?"Quiz":"Practice"} · ${esc(plain(g.title).split(":")[0])}</span><span>${right}</span></div><div class="cbody">${body}</div></div>`;$("#back").onclick=()=>openLesson(g)};
- const nextQ=()=>{
-  if(!items.length)return quiz?quizDone():ownSentence(g);
-  const it=items.shift();n++;const c=it.v?COLS[g.id][it.ci]:null;
-  const right=quiz?`Question ${n} of ${total}`:`${items.length+1} left`;
-  if(it.type==="pmc"){const m=g.mc[it.i];it.ans=m[0].replace("＿＿",m[2][m[3]]);it.why=m[4];const opts=shuffle(m[2].map((o,j)=>j));
-   shell(right,`<p class="mute small">Fill the blank</p><p class="prompt">${ruby(m[0])}</p><p class="mute">${esc(m[1])}</p><div class="opts">${opts.map(j=>`<button data-m="${j}">${ruby(m[2][j])}</button>`).join("")}</div><div id="rev"></div>`);
-   L.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const ok=+b.dataset.m===m[3];L.querySelectorAll("[data-m]").forEach(x=>{x.disabled=true;if(+x.dataset.m===m[3])x.classList.add("right")});if(!ok)b.classList.add("bad");done(it,ok?"correct":"wrong","")});
-   return;}
-  if(it.type==="tr"){const d=ITEM[it.id];it.ans=d.jp;
-   shell(right,`<p class="mute small">Say it in Japanese with ${ruby(g.pattern)}</p><p class="prompt">${ruby(d.en)}</p>${ansBox()}${quiz?"":'<div class="row"><button id="hint">Hint</button></div>'}<div id="rev"></div>`);}
-  else{it.ans=answer(it.v,c);it.full=it.v.o+it.ans;
-   if(it.type==="conj")shell(right,`<p class="mute small">Conjugate</p><p class="prompt">${ruby(vform(it.v,"dict"))} <span class="mute">(${esc(it.v.en)})</span> → ${ruby(c[0])}</p>${ansBox()}${quiz?"":'<div class="row"><button id="hint">Hint</button></div>'}<div id="rev"></div>`);
-   else if(it.type==="fix"){it.bad=wrongs(it.v,c)[0];shell(right,`<p class="mute small">Find and fix the mistake. Type the corrected sentence, or just the corrected verb.</p><div class="jp">${ruby(it.v.o+it.bad)}</div>${ansBox()}${quiz?"":'<div class="row"><button id="hint">Hint</button></div>'}<div id="rev"></div>`)}
-   else{const opts=shuffle([it.ans,...wrongs(it.v,c)]);
-    shell(right,`<p class="mute small">Multiple choice</p><p class="prompt">Which is correct: ${ruby(vform(it.v,"dict"))} <span class="mute">(${esc(it.v.en)})</span> → ${ruby(c[0])}?</p><div class="opts" id="mco">${opts.map((o,j)=>`<button data-m="${j}">${ruby(o)}</button>`).join("")}</div><div id="rev"></div>`);
-    L.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const ok=norm(kana(opts[+b.dataset.m]))===norm(kana(it.ans));L.querySelectorAll("[data-m]").forEach((x,j)=>{x.disabled=true;if(norm(kana(opts[j]))===norm(kana(it.ans)))x.classList.add("right")});if(!ok)b.classList.add("bad");done(it,ok?"correct":"wrong","")});
-    return;}
-  }
-  const h=$("#hint");if(h)h.onclick=()=>{h.outerHTML=`<span class="small">${ruby(it.type==="tr"?ITEM[it.id].note.replace(/^Hint: /,""):hintFor(it.v,c))}</span>`};
-  const inp=$("#ai");inp.focus();romajiInput(inp);
-  $("#idk").onclick=()=>done(it,"wrong","");
-  $("#af").onsubmit=async e=>{e.preventDefault();if(justComposed(inp))return;if(S.romaji)inp.value=convert(inp.value,true);if(!norm(inp.value))return;
-   $("#af").querySelector("button.pri").disabled=true;$("#idk").disabled=true;
-   const typed=inp.value;
-   if(it.type!=="tr"){const t=norm(typed),ok=[it.ans,it.full].some(x=>norm(kana(x))===t||norm(plain(x))===t);return done(it,ok?"correct":"wrong",typed)}
-   const r=await judge(ITEM[it.id],"speak",typed,()=>{$("#rev").innerHTML='<p class="mute">Checking with Claude…</p>'});
-   if(r)return done(it,r.v,typed,r);
-   $("#rev").innerHTML=`<p class="mute">Claude couldn't check this one. Compare with the answer:</p><div class="jp">${ruby(it.ans)}</div><div class="row"><button id="sy">Mine was right</button><button id="sn">Mine was wrong</button></div>`;
-   $("#sy").onclick=()=>done(it,"correct",typed);$("#sn").onclick=()=>done(it,"wrong",typed);
-  };
- };
- const done=(it,v,typed,r)=>{
-  const af=$("#af");if(af)af.remove();const idk=$("#idk");if(idk)idk.parentElement.remove();const h=$("#hint");if(h)h.remove();
-  const ok=v==="correct",pts=ok?1:v==="close"?.5:0;
-  if(quiz){score+=pts;if(!ok){missed.push(it);addMiss(g,it)}else if(it.type==="tr")grade(it.id,3)}
-  else{if(!ok){addMiss(g,it);items.push(it)}else if(it.type==="tr")grade(it.id,3)}
-  const c=it.v?COLS[g.id][it.ci]:null;
-  const right=it.type==="fix"?it.full:it.ans;
-  $("#rev").innerHTML=`<div class="verdict ${v}"><b>${ok?"Correct":v==="close"?"Close (½ point)":"Not quite"}</b>${typed?"You typed: "+esc(typed)+"<br>":""}${r&&r.fb?esc(r.fb)+"<br>":""}${r&&r.nat?"Natural: "+esc(r.nat)+"<br>":""}${c?ruby(hintFor(it.v,c)):""}${it.why?ruby(it.why):""}</div><div class="jp" style="margin-top:12px">${ruby(right)}</div><div class="row"><button id="rp"><i class="ic i-volume-2"></i>Play</button><button class="pri" id="nx">${!ok&&!quiz?"Got it, I'll try again later":items.length?"Next":quiz?"See my score":"Finish practice"}</button></div>${!ok?`<p class="small mute">${it.type==="pmc"?(quiz?"":"It comes back in this practice."):quiz?"Added to your reviews.":"Added to your reviews, and it comes back in this practice."}</p>`:""}`;
-  seenK(right);say(right);$("#rp").onclick=()=>say(right);$("#nx").onclick=nextQ;$("#nx").focus();
- };
- const quizDone=()=>{
-  const prev=S.gScores[g.id];S.gScores[g.id]={best:Math.max(score,prev?prev.best:0),last:score,date:ymd()};markStudied(g);
-  shell(`${score} / ${total}`,`<p class="prompt">Your score: ${score} / ${total}</p><p class="mute">${prev?"Previous best: "+prev.best+"/10. ":""}${score>=9?"Excellent.":score>=7?"Solid. Review the misses below.":"Worth another practice round, then retake."}</p>
-   ${missed.length?`<h3>To review</h3>${missed.map(it=>`<div class="drow"><span></span><div><div class="j">${ruby(it.type==="fix"?it.full:it.ans)}</div><div class="m">${it.type==="tr"?esc(plain(ITEM[it.id].en)):it.type==="pmc"?ruby(it.why):ruby(hintFor(it.v,COLS[g.id][it.ci]))}</div></div><span></span></div>`).join("")}<p class="small mute">These are now in your reviews and stay there until you get them right.</p>`:"<p>No mistakes. 完璧！</p>"}
-   <div class="row"><button class="red" id="again">Retake quiz</button><button id="tl">Back to the lesson</button><button id="al">All lessons</button></div>`);
-  $("#again").onclick=()=>runItems(g,quizItems(g),"quiz");$("#tl").onclick=()=>openLesson(g);$("#al").onclick=renderLibrary;
- };
- nextQ();
-}
-function ownSentence(g){
- markStudied(g);
- const L=$("#v-library");
- L.innerHTML=`<div class="card"><div class="ctop gram"><span>Practice done · your own sentence</span><span>optional</span></div><div class="cbody"><p class="prompt">Write one true sentence about you using ${ruby(g.pattern)}</p><p class="mute small">Making your own sentence is what makes grammar stick.</p>${sample?ansBox():'<p class="mute">Claude checking isn\'t available here, so say one out loud instead.</p>'}<div id="rev"></div><div class="row"><button class="red" id="toq">Take the quiz</button><button id="fin">Back to the lesson</button></div></div></div>`;
- $("#fin").onclick=()=>openLesson(g);$("#toq").onclick=()=>runItems(g,quizItems(g),"quiz");
- if(!sample)return;
- const inp=$("#ai");inp.focus();romajiInput(inp);const idk=$("#idk");if(idk)idk.parentElement.remove();
- $("#af").onsubmit=async e=>{e.preventDefault();if(justComposed(inp))return;if(S.romaji)inp.value=convert(inp.value,true);if(!norm(inp.value))return;
-  $("#rev").innerHTML='<p class="mute">Checking with Claude…</p>';
-  try{const r=await sample.json(`You are a friendly Japanese teacher. The learner (relearning Japanese, polite-first) just studied the grammar point "${plain(g.title)}" (${plain(g.pattern)}). They wrote their own sentence: "${inp.value}". Check that it uses the grammar point correctly and sounds natural. Reply with JSON only: {"verdict":"correct"|"close"|"wrong","feedback":"one or two short sentences in English: what's good, the main fix","natural":"the most natural Japanese version of what they meant"}`,{modelTier:"quick"});
-   const v=["correct","close","wrong"].includes(r.verdict)?r.verdict:"close";
-   $("#rev").innerHTML=`<div class="verdict ${v}"><b>${{correct:"Nice!",close:"Close",wrong:"Not yet"}[v]}</b>${esc(r.feedback||"")}${r.natural?"<br>Natural: "+esc(r.natural):""}</div><p class="small mute">Try another, or move on.</p>`;inp.value="";
-  }catch(err){$("#rev").innerHTML='<p class="mute">Couldn\'t check that one. Try again or move on.</p>'}
- };
-}
-
 /* a culture lesson on Today (Done goes home) or in Lessons (Back goes to the list); the lesson is React */
 function startCulture(c,fromLib){
  phase=fromLib?"home":"culture";
@@ -1047,24 +751,6 @@ function startCulture(c,fromLib){
  showCultureLesson(V.querySelector(".lesson-host"),c,{today:!fromLib,onDone:home});
 }
 /* ---------- culture tab: read as many as you like ---------- */
-let gLv=0;
-function phraseLessonsHTML(){
- const th=themeToday(),pi=th!=null?planP(th):-1;
- return `<h2>Phrase lessons</h2><p class="mute small">${PL_N} phrases per lesson. Do as many as you like; they join your reviews. ✓ = done, ◐ = started.</p><div class="plist">${TAGSORT.map(t=>`<div class="prow"><span class="pname">${esc(TAGS[t])}<span class="pja" lang="ja">${ruby(TAGS_JA[t]||"")}</span></span><span class="pchips">${pChunks(t).map((c,i)=>{const d=pDone(t,i),st=pStarted(t,i),isT=t===th&&i===pi&&!loggedToday("p:"+t+":"+i);return `<button class="pchip${d?" done":st?" part":""}${isT?" today":""}" data-pl="${t}:${i}" title="${esc(TAGS[t])} ${i+1}: ${c.length} phrases${isT?" · today":""}">${i+1}${d?" ✓":st?" ◐":""}${isT?" · today":""}</button>`}).join("")}</span></div>`).join("")}</div>`;
-}
-function renderLibrary(){
- const V=$("#v-library"),today=grammarToday();
- V.innerHTML=`<h1 class="ltitle">Lessons</h1><p class="mute small">Every lesson is open. Today's screen suggests one of each kind; if you already did it ahead, it shows as a review.</p>`+phraseLessonsHTML()+`<h2>Grammar</h2><p class="mute small">All ${G.length} lessons are open; click one to study it, practice or take its quiz. The Today screen suggests one a day. JLPT levels follow common study lists (there's no official list).</p>
- <div class="themes" style="margin-bottom:8px">${[0,5,4,3,2,1].map(l=>`<button data-lv="${l}" aria-pressed="${gLv===l}">${l?"N"+l:"All levels"}<small>${l?G.filter(g=>LV[g.id]===l).length+" lessons":G.length+" lessons"}</small></button>`).join("")}</div>
- <table class="stack gl"><thead><tr><th>#</th><th>Lesson</th><th>JLPT</th><th>Status</th><th>Quiz score</th></tr></thead><tbody>${G.map((g,i)=>{if(gLv&&LV[g.id]!==gLv)return"";const sc=S.gScores[g.id];return `<tr><td class="num">${i+1}</td><td><button class="lnk" data-gl="${g.id}">${esc(plain(g.title))}</button></td><td><span class="st">N${LV[g.id]}</span></td><td>${today&&today.id===g.id&&!grammarDoneToday()?(S.gDone.includes(g.id)?'<span class="st learning">Today · review</span>':'<span class="st learning">Today</span>'):S.gDone.includes(g.id)?'<span class="st known">Studied</span>':'<span class="mute">Not started</span>'}</td><td>${sc?`<b>Best ${sc.best}/10</b><div class="m">Last ${sc.last}/10 · ${esc(sc.date)}</div>`:'<span class="mute">—</span>'}</td></tr>`}).join("")}</tbody></table>
- <h2>Culture &amp; history</h2><p class="mute small">All ${C.length} open. Today suggests one every 3 days. ${S.cDone.length} of ${C.length} read.</p>${C.map(c=>{const tc=cultureToday(),isT=tc&&tc.id===c.id&&!loggedToday("c:"+c.id);return `<button class="drow link" data-cl="${c.id}" aria-label="Open ${esc(c.title)}"><span class="st ${S.cDone.includes(c.id)?"known":isT?"learning":""}">${isT?"today":S.cDone.includes(c.id)?"read":"new"}</span><div><div class="j">${esc(c.title)}</div><div class="m">${esc(c.topic)}</div></div><span class="chev" aria-hidden="true">›</span></button>`}).join("")}`;
- V.querySelectorAll("[data-gl]").forEach(b=>b.onclick=()=>openLesson(G.find(x=>x.id===b.dataset.gl)));
- V.querySelectorAll("[data-pl]").forEach(b=>b.onclick=()=>{const [t,i]=b.dataset.pl.split(":");startPhraseLesson(t,+i)});
- V.insertAdjacentHTML("beforeend",jlptHTML());V.querySelectorAll("[data-mock]").forEach(b=>b.onclick=()=>runMock(+b.dataset.mock));
- V.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{gLv=+b.dataset.lv;renderLibrary()});
- V.querySelectorAll("[data-cl]").forEach(b=>b.onclick=()=>startCulture(C.find(x=>x.id===b.dataset.cl),true));
-}
-
 /* ---------- placement (typed, scored) ---------- */
 let P=[],pScore={1:0,2:0,3:0},pSeen={1:0,2:0,3:0};
 const PTS={correct:1,close:.5,wrong:0};
@@ -1259,6 +945,8 @@ document.addEventListener("keydown",e=>{const r=e.target.closest&&e.target.close
 /* what the React parts call back into (see react/legacyHooks.js) */
 H.say=say;H.seenK=seenK;H.registerRP=registerRP;
 H.ITEM=ITEM;H.G=G;H.romajiInput=romajiInput;H.justComposed=justComposed;H.convert=convert;H.judge=judge;H.hasClaude=()=>!!sample;H.claude=()=>sample;
+H.lessons={grammarToday,grammarDoneToday,themeToday,planP,pChunks,pDone,pStarted,loggedToday,cultureToday,logLesson,startPhraseLesson,grade,registerConj,registerJ,LV,PL_N,cultureOpenedFromLessons:()=>{phase="home"}};
+
 H.summary=summary;H.speakWith=speakWith;H.show=show;
 H.voiceOptions=()=>[...(tts?CV.map(([k,l])=>({value:"claude:"+k,label:l})):[]),...jaVoices().map(v=>({value:"sys:"+v.voiceURI,label:vLabel(v)}))];
 refillV=()=>H.voicesChanged();
