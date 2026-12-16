@@ -8,7 +8,9 @@
     "preview": "vite preview --port 4173",
     "test:snapshot": "node tests/snapshot.mjs",
     "test:diff": "node tests/diff.mjs",
-    "test:kanji": "node tests/kanji.mjs"
+    "test:kanji": "node tests/kanji.mjs",
+    "test:state": "node tests/state.mjs",
+    "test:badges": "node tests/badges.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

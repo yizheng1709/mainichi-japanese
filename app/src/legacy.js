@@ -1,5 +1,8 @@
 /* The original single-file app, being split into modules and React components piece by piece. */
 import { $ } from "./lib/dom";
+import { ACH, TIERN, defineAchievements, achAll, achRank, achNext, tcol, fmtN, medal } from "./badges/achievements";
+import { renderBadges } from "./badges/bridge";
+import { S, KEY, fillDefaults, persist, notify } from "./state/store";
 import { strokes, RMO } from "./kanji/strokes";
 import { writer, closeWriter, kTracer } from "./kanji/bridge";
 import { esc, DAY, ymd, endToday, shuffle } from "./lib/util";
@@ -19,17 +22,13 @@ const whoHTML=it=>it&&it.who?`<span class="heard">${HEARICON}You’ll hear this 
 /* ---------- helpers ---------- */
 
 /* ---------- state ---------- */
-const KEY="mainichi-jp-v1";
-let S={items:{},placed:false,newPerDay:6,romaji:true,rate:0.9,scheme:"matcha",va:"claude:glassy",vb:"claude:rounded",log:{},savedAt:0,theme:null,themeDate:null,kanji:{},kw:{},gDone:[],gDate:null,gToday:null,cDone:[],cLast:null,gScores:{},jScores:{}};
-try{const l=JSON.parse(localStorage.getItem(KEY)||"null");if(l&&l.items)S=Object.assign(S,l)}catch(e){}
-S.kanji=S.kanji||{};S.kw=S.kw||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.gScores=S.gScores||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.kwp=S.kwp||{};S.kwTrace=!!S.kwTrace;S.cq=S.cq||null;S.kqz=S.kqz||null;S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];S.ach=S.ach||{};S.ax=Object.assign({ob:0,owl:0,bird:0,pd:{}},S.ax||{});
 let achT=null,db=null,remoteReady=false,saveT=null,sample=null,tts=null;
 function save(){
- S.savedAt=Date.now();
- try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ persist();
  if(db&&remoteReady){clearTimeout(saveT);saveT=setTimeout(pushRemote,1500)}
  renderBoard();
  clearTimeout(achT);achT=setTimeout(achCheck,400);
+ notify();
 }
 async function pushRemote(){
  try{await db.doc("progress/main").set({savedAt:S.savedAt,state:JSON.stringify(S),summary:summary()});$("#sync").textContent="Progress synced to your Claude account · tutor can read it."}
@@ -2283,14 +2282,13 @@ function renderTutor(){
 }
 
 /* ---------- achievements: tiered badges worked out from progress; S.ach records when each tier was earned ---------- */
-const TIERN=["Bronze","Silver","Gold","Platinum","Diamond","Legend"];
 const achDays=()=>Object.keys(S.log).filter(d=>S.log[d]&&S.log[d].r>0).sort();
 function achBestStreak(){let best=0,run=0,prev=null;for(const d of achDays()){const t=new Date(d+"T12:00");run=prev&&(t-prev)<1.5*DAY?run+1:1;best=Math.max(best,run);prev=t}return Math.max(best,streak())}
 function achComeback(){let n=0,prev=null;for(const d of achDays()){const t=new Date(d+"T12:00");if(prev&&(t-prev)>=7*DAY)n++;prev=t}return n}
 const achKnown=pre=>Object.keys(S.items).filter(id=>(pre?id.startsWith(pre):isPhrase(id))&&S.items[id].ivl>=7).length;
 function achPerfect(){const all=x=>x&&x.best>=(x.bof||x.of);let n=Object.values(S.gScores).filter(x=>x.best>=10).length;
  for(const o of [S.vq,S.kq,S.jScores])n+=Object.values(o||{}).filter(all).length;return n+(all(S.cq)?1:0)+(all(S.kqz)?1:0)}
-const ACH=[
+defineAchievements([
  {id:"streak",ic:"flame",n:"Daily habit",j:"毎日",u:"day streak (best)",v:achBestStreak,t:[3,7,14,30,100,365]},
  {id:"days",ic:"calendar-check",n:"Study days",j:"勉強日",u:"days studied",v:()=>achDays().length,t:[5,30,100,250,500]},
  {id:"rev",ic:"repeat",n:"Reviewer",j:"復習",u:"reviews",v:()=>Object.values(S.log).reduce((a,l)=>a+(l.r||0),0),t:[50,250,1000,3000,10000]},
@@ -2309,16 +2307,7 @@ const ACH=[
  {id:"back",ic:"undo-2",n:"Welcome back",j:"お帰り",u:"comeback after a week away",v:achComeback,t:[1]},
  {id:"bird",ic:"sunrise",n:"Early bird",j:"早起き",u:"review between 5 and 7 am",v:()=>S.ax.bird,t:[1]},
  {id:"owl",ic:"moon",n:"Night owl",j:"夜更かし",u:"review after 11 pm",v:()=>S.ax.owl,t:[1]}
-];
-ACH.forEach(a=>a.t=[...new Set(a.t.filter(x=>x>0))].sort((x,y)=>x-y));
-const RANKS=[[0,"入門","Newcomer"],[5,"初級","Beginner"],[15,"中級","Intermediate"],[28,"上級","Advanced"],[42,"達人","Expert"],[56,"名人","Master"]];
-function achState(a){let v=0;try{v=a.v()||0}catch(e){}const tier=a.t.filter(x=>v>=x).length,nx=a.t[tier];
- const lo=tier?a.t[tier-1]:0;return{a,v,tier,nx,pct:nx?Math.max(0,Math.min(1,(v-lo)/(nx-lo))):1}}
-const achAll=()=>ACH.map(achState);
-function achRank(list){const pts=(list||achAll()).reduce((s,x)=>s+x.tier,0);let i=0;while(i+1<RANKS.length&&pts>=RANKS[i+1][0])i++;return{pts,cur:RANKS[i],nx:RANKS[i+1]||null,max:ACH.reduce((s,a)=>s+a.t.length,0)}}
-const tcol=t=>t?`var(--t${Math.min(5,t-1)})`:"var(--mute)";
-const medal=(x,sm,t)=>{const tt=t==null?x.tier:t;return `<span class="medal${sm?" sm":""}${tt?"":" lock"}" style="--tc:${tcol(tt)}" aria-hidden="true"><i class="ic i-${x.a.ic}"></i></span>`};
-const fmtN=n=>Math.round(n).toLocaleString("en-US");
+]);
 let achQ=[];
 function achCheck(){
  const list=achAll(),fresh=[];
@@ -2326,7 +2315,7 @@ function achCheck(){
  if(!fresh.length){if(!S.achInit){S.achInit=true;save()}return}
  const quiet=!S.achInit;S.achInit=true;
  if(!quiet){const best={};for(const f of fresh)if(!best[f[0].a.id]||best[f[0].a.id][1]<f[1])best[f[0].a.id]=f;achQ.push(...Object.values(best));achToast()}
- save();if(!$("#v-badges").classList.contains("hidden"))renderBadges();
+ save();
 }
 let achShowing=false;
 function achToast(){
@@ -2336,28 +2325,9 @@ function achToast(){
  b.onclick=()=>{b.remove();show("badges")};box.append(b);
  setTimeout(()=>{b.remove();achShowing=false;achToast()},4200);
 }
-function achNext(list,n){return list.filter(x=>x.nx).sort((p,q)=>q.pct-p.pct||p.nx-q.nx).slice(0,n)}
 function achStrip(){
  let nx;try{nx=achNext(achAll(),3)}catch(e){return""}if(!nx.length)return"";
  return `<p class="small" style="margin:14px 0 6px"><b>Next badges</b> <span class="mute">· tap to see them all</span></p><div class="achstrip">${nx.map(x=>`<button type="button" class="achmini" data-badges style="--tc:${tcol(x.tier+1)}">${medal(x,true)}<span style="flex:1"><b>${esc(x.a.n)}</b><span class="small mute">${fmtN(x.v)} / ${fmtN(x.nx)} ${esc(x.a.u)}</span><span class="bar" aria-hidden="true"><i style="width:${Math.round(x.pct*100)}%"></i></span></span></button>`).join("")}</div>`;
-}
-function achCard(x){
- const top=x.tier===x.a.t.length,tc=tcol(x.tier||1);
- const lab=x.a.t.length>1?(x.tier?TIERN[Math.min(5,x.tier-1)]:"Not yet")+(top?" · complete":" · next: "+TIERN[Math.min(5,x.tier)]):(x.tier?"Earned":"Not yet");
- return `<div class="ach" style="--tc:${tc}">${medal(x)}<div style="flex:1"><b>${esc(x.a.n)}<span class="jn" lang="ja">${x.a.j}</span></b><div class="small mute">${lab}${x.tier&&S.ach[x.a.id+":"+(x.tier-1)]?` · <span style="white-space:nowrap">${new Date(S.ach[x.a.id+":"+(x.tier-1)]+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span>`:""}</div>
- <div class="bar" aria-hidden="true"><i style="width:${Math.round(x.pct*100)}%;--tc:${tcol(top?x.tier:x.tier+1)}"></i></div>
- <div class="small">${top?fmtN(x.v):fmtN(x.v)+" / "+fmtN(x.nx)} ${esc(x.a.u)}</div>
- ${x.a.t.length>1?`<div class="pips" aria-label="${x.tier} of ${x.a.t.length} tiers">${x.a.t.map((n,i)=>`<i class="${i<x.tier?"on":""}" style="--tc:${tcol(i+1)}" title="${TIERN[Math.min(5,i)]}: ${fmtN(n)}"></i>`).join("")}</div>`:""}</div></div>`;
-}
-function renderBadges(){
- const V=$("#v-badges"),list=achAll(),r=achRank(list),got=list.filter(x=>x.tier).length;
- const pct=r.nx?Math.round((r.pts-r.cur[0])/(r.nx[0]-r.cur[0])*100):100;
- V.innerHTML=`<h2>${'<i class="ic i-trophy"></i>'} Badges</h2><p class="mute small">Earned from what you already do: reviews, lessons, roleplays, quizzes and real media. Each badge has tiers, from bronze up. Every tier is one point toward your rank.</p>
- <div class="rankc"><span class="medal" style="--tc:var(--t2)" aria-hidden="true"><i class="ic i-crown"></i></span><div style="flex:1"><div class="big" lang="ja">${r.cur[1]} <span style="font-size:18px;font-weight:500">${r.cur[2]}</span></div>
- <div class="small mute">${r.pts} of ${r.max} points · ${got} of ${ACH.length} badges started</div><div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
- <div class="small">${r.nx?`${r.nx[0]-r.pts} more point${r.nx[0]-r.pts>1?"s":""} to <b lang="ja">${r.nx[1]}</b> ${r.nx[2]}`:"Top rank. すごい！"}</div></div></div>
- ${achNext(list,3).length?`<h3>Almost there</h3><div class="achg">${achNext(list,3).map(achCard).join("")}</div>`:""}
- <h3>All badges</h3><div class="achg">${list.map(achCard).join("")}</div>`;
 }
 document.addEventListener("click",e=>{
  if(e.target.closest("[data-badges],#rankb"))show("badges");
@@ -2390,7 +2360,7 @@ if(window.claude&&claude.use){
    const snap=await db.doc("progress/main").get();
    if(snap.metadata&&snap.metadata.fromCache){clearTimeout(timer);return}
    clearTimeout(timer);
-   if(snap.exists){const r=snap.data();if(r.savedAt>S.savedAt){try{S=Object.assign(S,JSON.parse(r.state));applyScheme();S.gScores=S.gScores||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.kanji=S.kanji||{};S.kw=S.kw||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.kwp=S.kwp||{};S.kwTrace=!!S.kwTrace;S.cq=S.cq||null;S.kqz=S.kqz||null;S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];S.ach=S.ach||{};S.ax=Object.assign({ob:0,owl:0,bird:0,pd:{}},S.ax||{});Object.keys(S.rpw).forEach(registerRP);Object.keys(S.items).forEach(registerConj);Object.keys(S.items).forEach(registerJ);localStorage.setItem(KEY,JSON.stringify(S));renderBoard();if(phase==="home")home()}catch(e){}}}
+   if(snap.exists){const r=snap.data();if(r.savedAt>S.savedAt){try{Object.assign(S,JSON.parse(r.state));applyScheme();fillDefaults();Object.keys(S.rpw).forEach(registerRP);Object.keys(S.items).forEach(registerConj);Object.keys(S.items).forEach(registerJ);localStorage.setItem(KEY,JSON.stringify(S));renderBoard();notify();if(phase==="home")home()}catch(e){}}}
    remoteReady=true;$("#sync").textContent="Progress syncs to your Claude account · tutor can read it.";
    if(S.savedAt&&(!snap.exists||S.savedAt>snap.data().savedAt))pushRemote();
   }catch(e){clearTimeout(timer)}

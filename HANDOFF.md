@@ -33,12 +33,12 @@ Each builder can also feed **random practice cards into reviews**, like orders d
 
 ## Where things are
 
-- **App:** `/home/user/japanese/app/index.html`. It is a single file of about 2,400 lines, plus stroke data in `app/strokes/0.json` … `f.json`.
+- **App:** `app/`, a Vite + React project (see README). Most code is still in `app/src/legacy.js` and moving out piece by piece; data in `app/src/data/`, runtime files in `app/public/`.
 - **Published artifact:**
   - slug `be098ad3-60f9-4510-81c8-d9885c83a356`
   - URL https://claude.ai/artifact/QU4gmHVaZJ7JRrgsNxME93
   - last version `1797387996-4ef8`
-  - Read the live version with `get_artifact` first. Republish with `publish_files`, sending only `index.html` unless the stroke files changed.
+  - Read the live version with `get_artifact` first. Build with `npm run build` in `app/`, then republish with `publish_files`: `dist/index.html` and the files in `dist/assets/` (data files only if they changed).
   - Capabilities: `db`, `sample`, `tts`, `user`.
 - **Tutor Skill:** `skill/japanese-tutor/`, zipped as `japanese-tutor.zip` (re-zip after edits). Up to date with the 29 phrase themes, the hearsay grammar lesson, the newer culture lessons and kanji writing practice.
 - **Build tools:** `/home/user/japanese/tools/` (see "Rebuilding word data" below).
