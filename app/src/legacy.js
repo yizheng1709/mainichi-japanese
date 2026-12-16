@@ -1,5 +1,6 @@
 /* The original single-file app, being split into modules and React components piece by piece. */
 import { $ } from "./lib/dom";
+import { S, KEY, fillDefaults, persist, notify } from "./state/store";
 import { strokes, RMO } from "./kanji/strokes";
 import { writer, closeWriter, kTracer } from "./kanji/bridge";
 import { esc, DAY, ymd, endToday, shuffle } from "./lib/util";
@@ -19,17 +20,13 @@ const whoHTML=it=>it&&it.who?`<span class="heard">${HEARICON}You’ll hear this 
 /* ---------- helpers ---------- */
 
 /* ---------- state ---------- */
-const KEY="mainichi-jp-v1";
-let S={items:{},placed:false,newPerDay:6,romaji:true,rate:0.9,scheme:"matcha",va:"claude:glassy",vb:"claude:rounded",log:{},savedAt:0,theme:null,themeDate:null,kanji:{},kw:{},gDone:[],gDate:null,gToday:null,cDone:[],cLast:null,gScores:{},jScores:{}};
-try{const l=JSON.parse(localStorage.getItem(KEY)||"null");if(l&&l.items)S=Object.assign(S,l)}catch(e){}
-S.kanji=S.kanji||{};S.kw=S.kw||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.gScores=S.gScores||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.kwp=S.kwp||{};S.kwTrace=!!S.kwTrace;S.cq=S.cq||null;S.kqz=S.kqz||null;S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];S.ach=S.ach||{};S.ax=Object.assign({ob:0,owl:0,bird:0,pd:{}},S.ax||{});
 let achT=null,db=null,remoteReady=false,saveT=null,sample=null,tts=null;
 function save(){
- S.savedAt=Date.now();
- try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ persist();
  if(db&&remoteReady){clearTimeout(saveT);saveT=setTimeout(pushRemote,1500)}
  renderBoard();
  clearTimeout(achT);achT=setTimeout(achCheck,400);
+ notify();
 }
 async function pushRemote(){
  try{await db.doc("progress/main").set({savedAt:S.savedAt,state:JSON.stringify(S),summary:summary()});$("#sync").textContent="Progress synced to your Claude account · tutor can read it."}
@@ -2390,7 +2387,7 @@ if(window.claude&&claude.use){
    const snap=await db.doc("progress/main").get();
    if(snap.metadata&&snap.metadata.fromCache){clearTimeout(timer);return}
    clearTimeout(timer);
-   if(snap.exists){const r=snap.data();if(r.savedAt>S.savedAt){try{S=Object.assign(S,JSON.parse(r.state));applyScheme();S.gScores=S.gScores||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.kanji=S.kanji||{};S.kw=S.kw||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.kwp=S.kwp||{};S.kwTrace=!!S.kwTrace;S.cq=S.cq||null;S.kqz=S.kqz||null;S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];S.ach=S.ach||{};S.ax=Object.assign({ob:0,owl:0,bird:0,pd:{}},S.ax||{});Object.keys(S.rpw).forEach(registerRP);Object.keys(S.items).forEach(registerConj);Object.keys(S.items).forEach(registerJ);localStorage.setItem(KEY,JSON.stringify(S));renderBoard();if(phase==="home")home()}catch(e){}}}
+   if(snap.exists){const r=snap.data();if(r.savedAt>S.savedAt){try{Object.assign(S,JSON.parse(r.state));applyScheme();fillDefaults();Object.keys(S.rpw).forEach(registerRP);Object.keys(S.items).forEach(registerConj);Object.keys(S.items).forEach(registerJ);localStorage.setItem(KEY,JSON.stringify(S));renderBoard();notify();if(phase==="home")home()}catch(e){}}}
    remoteReady=true;$("#sync").textContent="Progress syncs to your Claude account · tutor can read it.";
    if(S.savedAt&&(!snap.exists||S.savedAt>snap.data().savedAt))pushRemote();
   }catch(e){clearTimeout(timer)}

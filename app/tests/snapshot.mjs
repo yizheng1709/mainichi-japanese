@@ -7,7 +7,15 @@ const { chromium } = createRequire(import.meta.url)('playwright'); // uses the p
 import { writeFileSync } from 'fs';
 const [url, out] = process.argv.slice(2);
 const TABS = ['today','badges','deck','tango','media','library','culture','quiz','build','rp','kanji','tutor'];
-const STATES = { fresh: null, placed: { placed: true } };
+// fresh, after placement, and a learner with some history (reviews, known phrases, kanji, badges)
+const day = n => { const d = new Date('2026-12-16T10:00:00'); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const PROGRESS = {
+  placed: true, savedAt: 1,
+  items: { sumimasen: { ivl: 10, ease: 2.5, reps: 3, lapses: 0, due: 1e13 }, daijoubu: { ivl: 2, ease: 2.5, reps: 1, lapses: 0, due: 0 } },
+  log: Object.fromEntries([1, 2, 3, 4, 5, 12].map(n => [day(n), { r: 20, n: 3 }])),
+  kanji: { 日: { f: day(5), n: 3, w: ['日本'] }, 本: { f: day(5), n: 2, w: ['日本'] } }, gDone: ['masu'], cDone: ['kuuki'], ach: { 'streak:0': day(2) }, achInit: true,
+};
+const STATES = { fresh: null, placed: { placed: true }, progress: PROGRESS };
 const snap = {}; const errors = [];
 const browser = await chromium.launch();
 for (const [sname, seed] of Object.entries(STATES)) {
