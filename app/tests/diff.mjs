@@ -1,6 +1,8 @@
 // usage: node tests/diff.mjs a.json b.json  -> lists snapshots that differ (first difference shown)
 import { readFileSync } from 'fs';
-const [a, b] = process.argv.slice(2).map(f => JSON.parse(readFileSync(f, 'utf8')).snap);
+// whitespace between tags is ignored (template strings and React lay out the same markup differently)
+const norm = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.replace(/>\s+</g, '><')]));
+const [a, b] = process.argv.slice(2).map(f => norm(JSON.parse(readFileSync(f, 'utf8')).snap));
 let bad = 0;
 for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
   if (a[k] === b[k]) continue; bad++;

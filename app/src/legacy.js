@@ -1,5 +1,7 @@
 /* The original single-file app, being split into modules and React components piece by piece. */
 import { $ } from "./lib/dom";
+import { strokes, RMO } from "./kanji/strokes";
+import { writer, closeWriter, kTracer } from "./kanji/bridge";
 import { esc, DAY, ymd, endToday, shuffle } from "./lib/util";
 import { RB, ruby, kana, plain, toHira, norm, RK, romaToKana } from "./lib/japanese";
 import { KLV } from "./data/kanjiLevels";
@@ -1544,54 +1546,7 @@ function kanjiRow(...texts){
  return `<div class="kwrap"><div class="krow"><span class="mute small">How to write:</span>${ks.map(c=>`<button class="kb" data-kw="${esc(c)}" aria-pressed="false" aria-label="Show how to write ${esc(c)}">${esc(c)}</button>`).join("")}</div><div class="kwbox"></div></div>`;
 }
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-kw]");if(!b)return;const w=b.closest(".kwrap");const open=b.getAttribute("aria-pressed")==="true";
- w.querySelectorAll("[data-kw]").forEach(x=>x.setAttribute("aria-pressed",String(!open&&x===b)));const box=w.querySelector(".kwbox");if(open){box.innerHTML="";return}writer(b.dataset.kw,box)});
-const STK={};
-async function strokes(ch){const sh=(ch.codePointAt(0)%16).toString(16);if(!STK[sh])STK[sh]=fetch("strokes/"+sh+".json").then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{delete STK[sh];return null});const d=await STK[sh];return d&&d[ch]}
-const RMO=matchMedia("(prefers-reduced-motion: reduce)").matches;
-async function writer(ch,box){
- box.innerHTML='<p class="mute small">Loading strokes…</p>';
- const d=await strokes(ch);
- if(!d){box.innerHTML=`<p class="mute small">No stroke data for ${esc(ch)} (or it couldn’t load). Try again in a moment.</p>`;return}
- const [P,N]=d;let timer=0;
- const grid='<line x1="54.5" y1="2" x2="54.5" y2="107" class="kg"/><line x1="2" y1="54.5" x2="107" y2="54.5" class="kg"/>';
- box.innerHTML=`<div class="kw"><div class="kwtop"><b class="kch" lang="ja">${esc(ch)}</b><span class="mute small">${P.length} stroke${P.length>1?"s":""}</span></div>
- <div class="kseg" role="group" aria-label="How to show it"><button data-m="anim">Animate</button><button data-m="num">Numbered</button><button data-m="trace">Trace</button></div>
- <svg class="ksvg" viewBox="0 0 109 109" role="img" aria-label="${esc(ch)}, stroke order"></svg><p class="kmsg small" aria-live="polite"></p><div class="row kact"></div>
- <p class="mute small">Stroke data: <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> by Ulrich Apel, CC BY-SA 3.0.</p></div>`;
- const svg=box.querySelector("svg"),msg=box.querySelector(".kmsg"),act=box.querySelector(".kact");
- const paths=cls=>P.map(p=>`<path d="${p}" class="${cls}"/>`).join("");
- const nums=()=>N.map((n,i)=>`<text x="${n[0]}" y="${n[1]}" class="kn">${i+1}</text>`).join("");
- const setM=m=>{clearTimeout(timer);box.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===m)));msg.textContent="";act.innerHTML="";svg.onpointerdown=svg.onpointermove=svg.onpointerup=svg.onpointercancel=svg.oncontextmenu=null;svg.classList.toggle("draw",m==="trace");({anim,num,trace})[m]()};
- box.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>setM(b.dataset.m));
- function anim(){
-  svg.innerHTML=grid+paths("kg2")+paths("ks");const ps=[...svg.querySelectorAll(".ks")];let speed=1;
-  act.innerHTML='<button class="kre">Replay</button><button class="kslow">Slower</button>';
-  const run=()=>{clearTimeout(timer);ps.forEach(p=>{const L=p.getTotalLength();p.style.transition="none";p.style.strokeDasharray=L;p.style.strokeDashoffset=RMO?0:L});
-   if(RMO){msg.textContent="Animation is off because your device asks for reduced motion. Use Numbered to see the order.";return}
-   let i=0;const step=()=>{if(i>=ps.length){msg.textContent="Done. Now try Trace.";return}const p=ps[i],L=p.getTotalLength(),dur=Math.max(300,L*12)*speed;p.getBoundingClientRect();p.style.transition=`stroke-dashoffset ${dur}ms linear`;p.style.strokeDashoffset=0;msg.textContent=`Stroke ${i+1} of ${ps.length}`;i++;timer=setTimeout(step,dur+200*speed)};timer=setTimeout(step,300)};
-  act.querySelector(".kre").onclick=()=>{speed=1;run()};act.querySelector(".kslow").onclick=()=>{speed=2.2;run()};run();
- }
- function num(){svg.innerHTML=grid+paths("ks")+nums();msg.textContent="Each number sits where that stroke starts.";}
- function trace(){
-  let i=0,miss=0,guide=true;
-  svg.innerHTML=grid+paths("kguide")+'<g class="kdone"></g><polyline class="ku" points=""/><circle class="khint" r="3.5" cx="-10" cy="-10"/>';
-  const done=svg.querySelector(".kdone"),pl=svg.querySelector(".ku"),hint=svg.querySelector(".khint"),ref=[...svg.querySelectorAll(".kguide")];
-  const ends=ref.map(p=>{const L=p.getTotalLength();return[p.getPointAtLength(0),p.getPointAtLength(L),L]});
-  act.innerHTML='<button class="khb">Show next stroke</button><button class="kgd" aria-pressed="false">Hide guide</button><button class="kclr">Start over</button>';
-  msg.textContent=`Draw stroke 1 of ${P.length} with your finger, mouse or trackpad.`;
-  const showHint=()=>{if(i<ends.length){hint.setAttribute("cx",ends[i][0].x);hint.setAttribute("cy",ends[i][0].y)}};
-  act.querySelector(".khb").onclick=()=>{if(i>=P.length)return;showHint();const g=ref[i].cloneNode();g.setAttribute("class","kpeek");done.appendChild(g);setTimeout(()=>g.remove(),1400)};
-  act.querySelector(".kgd").onclick=e=>{guide=!guide;svg.classList.toggle("noguide",!guide);e.target.setAttribute("aria-pressed",String(!guide))};
-  act.querySelector(".kclr").onclick=()=>{svg.classList.remove("noguide");trace()};
-  kPen(svg,pl,()=>i<P.length,(a,b)=>{
-   const [s0,t0,L]=ends[i],dd=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y),tol=L<15?16:Math.min(24,Math.max(15,L*.3));
-   if(dd(a,s0)<tol&&(dd(b,t0)<tol+4||L<15)){const g=ref[i].cloneNode();g.setAttribute("class","ks");done.appendChild(g);pl.setAttribute("points","");hint.setAttribute("cx",-10);i++;
-    msg.textContent=i>=P.length?(miss?`Done, with ${miss} retr${miss>1?"ies":"y"}. Hide the guide and try it from memory.`:"Perfect: right order and direction. Hide the guide and try from memory."):`Good. Now stroke ${i+1} of ${P.length}.`;buzz(12)}
-   else{miss++;buzz([30,40,30]);pl.classList.add("bad");msg.textContent=dd(a,t0)<tol&&dd(b,s0)<tol?"Right stroke, wrong direction. Strokes run top to bottom and left to right.":`That isn’t stroke ${i+1}. The red dot shows where it starts.`;showHint()}
-  });
- }
- setM("anim");
-}
+ w.querySelectorAll("[data-kw]").forEach(x=>x.setAttribute("aria-pressed",String(!open&&x===b)));const box=w.querySelector(".kwbox");if(open){closeWriter(box);return}writer(b.dataset.kw,box)});
 function qHTML(q){return `<p class="jins">${esc(JINS[q.k][0])}<br><span class="mute small">${esc(JINS[q.k][1])}</span></p>${q.p?`<div class="passage">${esc(q.p)}</div>`:""}<p class="jq">${esc(q.s).replace(/\[\[(.+?)\]\]/g,"<u>$1</u>")}</p>`}
 function mcReview(it){
  const q=J[it.mcq.lv][it.mcq.i],ord=shuffle(q.o.map((_,j)=>j));
@@ -2145,42 +2100,8 @@ function kQuiz(cat){
  ask();
 }
 /* ---------- kanji writing practice: watch → trace → from memory ---------- */
-/* finger/pen/mouse input for a tracing svg: one pointer at a time (a palm or second finger is ignored),
-   coalesced points for smooth lines on phones, drawn once per frame. A cancelled touch (the browser took
-   the gesture) is dropped, not scored. ok() says whether a stroke may start; end(a,b) gets first and last point. */
-function kPen(svg,pl,ok,end){
- let id=null,pts=[],raf=0;
- const pt=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)*109/r.width,y:(e.clientY-r.top)*109/r.height}};
- const paint=()=>{raf=0;pl.setAttribute("points",pts.map(q=>q.x.toFixed(1)+","+q.y.toFixed(1)).join(" "))};
- const stop=()=>{id=null;pts=[];cancelAnimationFrame(raf);raf=0};
- svg.oncontextmenu=e=>e.preventDefault();
- svg.onpointerdown=e=>{if(id!==null||!ok()||(e.pointerType==="mouse"&&e.button!==0))return;e.preventDefault();id=e.pointerId;try{svg.setPointerCapture(id)}catch(_){}pts=[pt(e)];pl.classList.remove("bad");paint()};
- svg.onpointermove=e=>{if(e.pointerId!==id)return;e.preventDefault();const c=e.getCoalescedEvents?e.getCoalescedEvents():[];(c.length?c:[e]).forEach(x=>pts.push(pt(x)));if(!raf)raf=requestAnimationFrame(paint)};
- svg.onpointerup=e=>{if(e.pointerId!==id)return;cancelAnimationFrame(raf);paint();const a=pts[0],b=pts[pts.length-1];id=null;pts=[];end(a,b)};
- svg.onpointercancel=e=>{if(e.pointerId!==id)return;stop();paint()};
-}
 /* on a short screen, scroll so the pad and its buttons are both in view, without hiding the pad's top under the tabs */
-function kFit(svg,act){requestAnimationFrame(()=>{const nav=$("#tabs"),h=nav&&getComputedStyle(nav).position!=="static"?nav.getBoundingClientRect().bottom:0,s=svg.getBoundingClientRect(),a=act.getBoundingClientRect(),over=a.bottom+8-innerHeight;if(over>0)window.scrollBy(0,Math.min(over,s.top-h-8))})}
-const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(_){}};
-/* a stroke checker on an svg: same rules as Trace in writer(). opts {guide,msg,onDone(miss,hints)} */
-function kTracer(svg,P,o){
- const grid='<line x1="54.5" y1="2" x2="54.5" y2="107" class="kg"/><line x1="2" y1="54.5" x2="107" y2="54.5" class="kg"/>';
- svg.innerHTML=grid+P.map(p=>`<path d="${p}" class="kguide"/>`).join("")+'<g class="kdone"></g><polyline class="ku" points=""/><circle class="khint" r="3.5" cx="-10" cy="-10"/>';
- svg.classList.add("draw");svg.classList.toggle("noguide",!o.guide);
- const done=svg.querySelector(".kdone"),pl=svg.querySelector(".ku"),hint=svg.querySelector(".khint"),ref=[...svg.querySelectorAll(".kguide")];
- const ends=ref.map(p=>{const L=p.getTotalLength();return[p.getPointAtLength(0),p.getPointAtLength(L),L]});
- let i=0,miss=0,hints=0;
- const say=t=>{o.msg.textContent=t};
- say(o.guide?`Trace stroke 1 of ${P.length}.`:`Write it from memory: stroke 1 of ${P.length}.`);
- const dot=()=>{if(i<ends.length){hint.setAttribute("cx",ends[i][0].x);hint.setAttribute("cy",ends[i][0].y)}};
- kPen(svg,pl,()=>i<P.length,(a,b)=>{
-  const [s0,t0,L]=ends[i],dd=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y),tol=L<15?16:Math.min(24,Math.max(15,L*.3));
-  if(dd(a,s0)<tol&&(dd(b,t0)<tol+4||L<15)){const g=ref[i].cloneNode();g.setAttribute("class","ks");done.appendChild(g);pl.setAttribute("points","");hint.setAttribute("cx",-10);i++;
-   buzz(12);if(i>=P.length)o.onDone(miss,hints);else say(`Good. Stroke ${i+1} of ${P.length}.`)}
-  else{miss++;buzz([30,40,30]);pl.classList.add("bad");say(dd(a,t0)<tol&&dd(b,s0)<tol?"Right stroke, wrong direction. Strokes run top to bottom and left to right.":`That isn’t stroke ${i+1}. The red dot shows where it starts.`);dot()}
- });
- return{hint(){if(i>=P.length)return;hints++;dot();const g=ref[i].cloneNode();g.setAttribute("class","kpeek");done.appendChild(g);setTimeout(()=>g.remove(),1400)}};
-}
+function kFit(V){requestAnimationFrame(()=>{const svg=V.querySelector(".ksvg"),act=V.querySelector(".kact"),nav=$("#tabs"),h=nav&&getComputedStyle(nav).position!=="static"?nav.getBoundingClientRect().bottom:0,s=svg.getBoundingClientRect(),a=act.getBoundingClientRect(),over=a.bottom+8-innerHeight;if(over>0)window.scrollBy(0,Math.min(over,s.top-h-8))})}
 /* a word to cue the kanji in the memory step: group words, then app words, then common compounds */
 async function kCue(ch,words){
  const ok=w=>plain(w.jp).length>1&&plain(w.jp).length<=6;
@@ -2212,7 +2133,7 @@ function kWrite(ks,name,by,back,o={}){
    const P=d[0],cue=o.cue||await kCue(ch,by&&by[ch]);
    const steps=s=>`<div class="row" style="justify-content:center;align-items:center;margin:0">${S.kwTrace?`<ol class="kstep" aria-label="Step ${s+1} of 3">${["Watch","Trace","From memory"].map((t,j)=>`<li class="${j===s?"on":j<s?"done":""}">${j<s?"✓":j+1} ${t}</li>`).join("")}</ol>`:'<ol class="kstep"><li class="on">From memory</li></ol>'}${kwTraceBtn()}</div>`;
    const bar=`<div class="bar" aria-hidden="true"><i style="width:${Math.round(i/list.length*100)}%"></i></div>`;
-   const shell=(s,head)=>{top(`${i+1} / ${list.length}`,{bar,html:steps(s)+head+'<svg class="ksvg" viewBox="0 0 109 109" role="img"></svg><p class="kmsg small" aria-live="polite"></p><div class="row kact" style="justify-content:center"></div>'});V.querySelector(".kwtog").onclick=()=>{S.kwTrace=!S.kwTrace;save();start()};const sv=V.querySelector(".ksvg"),ac=V.querySelector(".kact");kFit(sv,ac);return[sv,V.querySelector(".kmsg"),ac]};
+   const shell=(s,head)=>{top(`${i+1} / ${list.length}`,{bar,html:steps(s)+head+'<svg class="ksvg" viewBox="0 0 109 109" role="img"></svg><p class="kmsg small" aria-live="polite"></p><div class="row kact" style="justify-content:center"></div>'});V.querySelector(".kwtog").onclick=()=>{S.kwTrace=!S.kwTrace;save();start()};const sv=V.querySelector(".ksvg"),ac=V.querySelector(".kact");kFit(V);return[sv,V.querySelector(".kmsg"),ac]};
    const cueHTML=hide=>cue?`<p class="jp" lang="ja" style="text-align:center;margin:10px 0 0">${hide?esc(plain(cue.jp).split(ch).join("＿")):esc(plain(cue.jp))}</p><p class="mute small" style="text-align:center">${esc(kana(cue.jp))} · ${esc(cue.en)}</p>`:"";
    /* 1 watch */
    const watch=()=>{
@@ -2239,7 +2160,7 @@ function kWrite(ks,name,by,back,o={}){
     const T=kTracer(svg,P,{guide:false,msg,onDone:(m,h)=>{
      const ok=!m&&!h;res.push({ch,ok,m,h,cue});
      const p=S.kwp[ch]||{n:0,good:0};S.kwp[ch]={n:p.n+1,good:p.good+(ok?1:0),ok,d:ymd()};seenK(ch);save();
-     svg.classList.remove("noguide");
+     T.showGuide();
      msg.innerHTML=ok?"<b>Perfect from memory.</b>":`<b>Done</b> with ${m} mistake${m===1?"":"s"} and ${h} hint${h===1?"":"s"}. It’ll come first next time.`;
      act.innerHTML=`<button id="kwa">Try again</button><button class="pri" id="kwx">${i+1<list.length?"Next kanji":"See results"}</button>`;
      $("#kwa").onclick=()=>{res.pop();mem()};$("#kwx").onclick=()=>{i++;one()};$("#kwx").focus();if(cue)say(cue.jp);

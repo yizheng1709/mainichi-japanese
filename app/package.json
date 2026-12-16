@@ -6,7 +6,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --port 4173",
-    "snapshot": "node tests/snapshot.mjs"
+    "test:snapshot": "node tests/snapshot.mjs",
+    "test:diff": "node tests/diff.mjs",
+    "test:kanji": "node tests/kanji.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
