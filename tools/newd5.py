@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """12 new phrase themes, a hearsay grammar lesson (によると / そうです / らしい) and 14 culture lessons.
-Idempotent: skips phrase ids, grammar ids and culture ids already in app/index.html."""
+Idempotent: skips phrase ids, grammar ids and culture ids already in app/src/legacy.js."""
 import json, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-P = os.path.join(ROOT, "app", "index.html")
+P = os.path.join(ROOT, "app", "src", "legacy.js")
 s = open(P, encoding="utf-8").read()
 
 NEWTAGS = [("date", "Dating"), ("desc", "Describing people"), ("pol", "Politics & news"), ("gov", "City office & government"),

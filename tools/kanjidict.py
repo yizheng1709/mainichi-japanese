@@ -1,16 +1,16 @@
 # Builds the kana -> kanji dictionary the answer boxes use for kanji autofill.
-# Source: IPADIC (mecab-ipadic 2.7.0, NAIST; see app/dict/COPYING.txt), from the npm package mecab-ipadic-seed.
+# Source: IPADIC (mecab-ipadic 2.7.0, NAIST; see app/public/dict/COPYING.txt), from the npm package mecab-ipadic-seed.
 # usage: python3 kanjidict.py <path to mecab-ipadic-seed/lib/dict>
 # Stems of conjugated verbs/adjectives (食べ, 行っ, 高かっ) are stored with a leading ~.
-# Writes app/dict/<hex of first kana>.json: {"よやく":["予約",...], ...}, most common first (IPADIC cost),
+# Writes app/public/dict/<hex of first kana>.json: {"よやく":["予約",...], ...}, most common first (IPADIC cost),
 # with words the app itself teaches moved to the front.
 import csv,glob,json,os,re,sys,shutil
-src=sys.argv[1];here=os.path.dirname(os.path.abspath(__file__));out=here+'/../app/dict/'
+src=sys.argv[1];here=os.path.dirname(os.path.abspath(__file__));out=here+'/../app/public/dict/'
 SKIP={'Noun.name.csv','Noun.org.csv','Symbol.csv','Others.csv'}
 KJ=re.compile(r'[一-鿿々]')
 kata2hira=lambda s:''.join(chr(ord(c)-0x60) if 'ァ'<=c<='ヶ' else c for c in s)
 # words the app teaches go first (and their conjugated forms)
-s=open(here+'/../app/index.html',encoding='utf-8').read()
+s=open(here+'/../app/src/legacy.js',encoding='utf-8').read()
 app=set();appw=set()
 for k,r in re.findall(r'\{([\u4e00-\u9fff々ぁ-ゖァ-ヶー]+)\|([ぁ-ゖー]+)\}',s):app.add((r,k))
 for w in re.findall(r'\["[a-z]+", "\d", "([^"]+)"',s):  # Tango words
