@@ -374,9 +374,9 @@ V3=[
 ["verbs","5","できる","can, be able to","v2","カードで{払|はら}うことはできますか","Is it possible to pay by card?"],
 ["emo","5","すみません","excuse me; sorry; thanks","int","すみません、{駅|えき}はどこですか","Excuse me, where's the station?"],
 ]
-here=os.path.dirname(os.path.abspath(__file__));P=here+'/../app/src/legacy.js'
+here=os.path.dirname(os.path.abspath(__file__));P=here+'/../app/src/data/vocab.js'
 s=open(P).read()
-i=s.index('const VOC=[\n')+len('const VOC=[\n');j=s.index('\n];',i)
+i=s.index('export const VOC=[\n')+len('export const VOC=[\n');j=s.index('\n];',i)
 lines=s[i:j].split('\n')
 plain=lambda x:re.sub(r'\{([^|}]*)\|[^}]*\}',r'\1',x)
 have=set(plain(json.loads(l.rstrip(','))[2]) for l in lines if l.strip())

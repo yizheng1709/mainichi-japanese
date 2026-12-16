@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Add 40 more culture lessons to C in app/src/legacy.js (idempotent: skips ids already there)."""
+"""Add 40 more culture lessons to C in app/src/data/culture.js (idempotent: skips ids already there)."""
 import json, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-P = os.path.join(ROOT, "app", "src", "legacy.js")
+P = os.path.join(ROOT, "app", "src", "data", "culture.js")
 
 L = [
 # ---------- Travel & etiquette ----------
@@ -220,7 +220,7 @@ L = [
 ]
 
 s = open(P, encoding="utf-8").read()
-start = s.index("const C=[")
+start = s.index("export const C=[")
 end = s.index("\n];", start)
 have = set(re.findall(r'\{id:"([^"]+)"', s[start:end]))
 rows = []

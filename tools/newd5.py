@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Historical: already applied. It edited the single-file app; the data now lives in app/src/data/ (phrases.js, culture.js) and app/src/legacy.js (grammar G), so update the paths before reusing it.
 """12 new phrase themes, a hearsay grammar lesson (によると / そうです / らしい) and 14 culture lessons.
 Idempotent: skips phrase ids, grammar ids and culture ids already in app/src/legacy.js."""
 import json, os, re
