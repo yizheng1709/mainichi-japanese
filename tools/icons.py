@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Embed Lucide icons (ISC licence, https://lucide.dev) into app/index.html as CSS mask variables.
+"""Embed Lucide icons (ISC license, https://lucide.dev) into app/index.html as CSS mask variables.
 
 Usage:
   mkdir -p /tmp/lu && (cd /tmp/lu && npm pack lucide-static && tar xzf lucide-static-*.tgz)
   python3 icons.py /tmp/lu/package/icons
 
 Each icon becomes `--i-<name>` on :root plus a `.i-<name>` class, so markup is just
-<i class="ic i-play"></i> and the icon takes the text colour (currentColor).
+<i class="ic i-play"></i> and the icon takes the text color (currentColor).
 Add names to ICONS and re-run to add more; the block between the markers is replaced.
 """
 import os, re, sys, urllib.parse
@@ -31,7 +31,7 @@ def data_uri(name):
 
 vars_ = ";".join(f"--i-{n}:{data_uri(n)}" for n in ICONS)
 classes = "".join(f".i-{n}{{--i:var(--i-{n})}}" for n in ICONS)
-block = ("/* icons:start — Lucide icons, ISC licence, (c) Lucide Icons and Contributors, https://lucide.dev. Built by tools/icons.py */\n"
+block = ("/* icons:start — Lucide icons, ISC license, (c) Lucide Icons and Contributors, https://lucide.dev. Built by tools/icons.py */\n"
          f":root{{{vars_}}}\n{classes}\n/* icons:end */")
 
 html = open(app, encoding="utf8").read()

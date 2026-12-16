@@ -106,9 +106,9 @@ with open(os.path.join(ROOT, "app", "kanji", "COPYING.txt"), "w", encoding="utf-
     f.write("""combos.json: common compound words for each kanji.
 
 Words, readings and meanings: JMdict, the property of the Electronic Dictionary Research and
-Development Group (EDRDG), used under the Creative Commons Attribution-ShareAlike 4.0 licence
-and the Group's conditions: https://www.edrdg.org/edrdg/licence.html
-This file is derived from it and is under the same licence (CC BY-SA 4.0).
+Development Group (EDRDG), used under the Creative Commons Attribution-ShareAlike 4.0 license
+and the Group's conditions: https://www.edrdg.org/edrdg/license.html
+This file is derived from it and is under the same license (CC BY-SA 4.0).
 Taken from the JMdict common-words table of the npm package @johnmorrisdotca/jisho.
 
 JLPT levels (the level of each word is the hardest of its kanji): Jonathan Waller's

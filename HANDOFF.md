@@ -78,7 +78,7 @@ Search `index.html` for `/* ---------- order builder`.
 - **Lessons:** `plan()` and `planP(t)` pick Today's suggestions. `pChunks` splits a theme into phrase lessons of 10. `logLesson` records what was done today.
 - **State:** `S` is saved to localStorage `mainichi-jp-v1` and to the db doc `progress/main`. New state fields need defaults in two places: search for `S.vKnown=S.vKnown||{}`.
 - **Today:** clickable steps (`data-step`). `startSession(mode)` takes `""`, `"rev"` or `"new"`.
-- **Colours:** CSS variables `--ind`, `--ver`, `--onpri`, `--line`, `--soft`, `--mute`, `--ok`. There are 5 schemes, Matcha is the default, and the user can switch.
+- **Colors:** CSS variables `--ind`, `--ver`, `--onpri`, `--line`, `--soft`, `--mute`, `--ok`. There are 5 schemes, Matcha is the default, and the user can switch.
 
 ## Rebuilding word data (needed if you add phrases with new words)
 
@@ -105,6 +105,6 @@ Serve the app with `python3 -m http.server 8765` from `app/`, then drive it with
 
 ## Badges and icons
 
-- **Icons:** Lucide (ISC licence), embedded as CSS mask variables by `tools/icons.py`. Markup: `<i class="ic i-play"></i>` (takes the text colour). To add one, put its name in `ICONS` in `icons.py` and re-run it (see the script's docstring for fetching `lucide-static` from npm).
+- **Icons:** Lucide (ISC license), embedded as CSS mask variables by `tools/icons.py`. Markup: `<i class="ic i-play"></i>` (takes the text color). To add one, put its name in `ICONS` in `icons.py` and re-run it (see the script's docstring for fetching `lucide-static` from npm).
 - **Badges tab:** search `index.html` for `/* ---------- achievements`. `ACH` lists each badge: `v()` computes the value from state, `t` the tier thresholds. Tiers earned are recorded in `S.ach` (`id:tier` → date); `S.ax` holds the few extra counters (`ob` sentences built, `owl`/`bird` review hours, `pd` perfect days). Every tier is a point toward the rank (`RANKS`).
 - Unlocks show a toast. On first load, badges already earned are recorded silently (`S.achInit`).
