@@ -137,6 +137,9 @@ ruby:not(.on):hover{background:var(--soft)}
 .drow .j{font-size:19px;font-weight:700;line-height:1.7}
 .drow .m{font-size:14px;color:var(--mute)}
 .drow button{min-height:40px;width:40px;padding:0}
+.drow .dst{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.drow .dst button{width:auto;min-height:30px;padding:0 10px;font-size:12px;white-space:nowrap}
+.drow .dst button[aria-pressed="true"]{background:color-mix(in srgb,var(--ok) 20%,var(--card))}
 button.drow.link{width:100%;min-height:0;padding:10px 4px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;font:inherit;color:inherit;cursor:pointer;box-shadow:none}
 button.drow.link:hover,button.drow.link:focus-visible{background:rgba(0,0,0,.03)}
 button.drow.link .chev{font-size:22px;color:var(--mute);padding-right:6px;transition:transform .15s}
