@@ -1,13 +1,15 @@
 /* The original single-file app, being split into modules and React components piece by piece. */
 import { C } from "./data/culture";
 import { $ } from "./lib/dom";
+import { POS, posHTML, wRuby, wbHTML, lexOf } from "./lib/wordTypes";
+import { KCATS, KJW, KLVL, lvName, wLv, kcmbLoad, kApp, kwId, kcData } from "./kanji/levels";
 import { H } from "./react/legacyHooks";
 import { renderCulture, showCultureLesson } from "./culture/bridge";
 import { inpTot, inpAll, inpSummary, ringHTML } from "./media/input";
 import { renderMedia } from "./media/bridge";
 import { ACH, TIERN, defineAchievements, achAll, achRank, achNext, tcol, fmtN, medal } from "./badges/achievements";
 import { renderBadges } from "./badges/bridge";
-import { S, KEY, fillDefaults, notify, save, onSave, statusOf } from "./state/store";
+import { S, KEY, fillDefaults, notify, save, onSave, statusOf, VID, vAdd } from "./state/store";
 import { strokes, RMO } from "./kanji/strokes";
 import { writer, closeWriter, kTracer } from "./kanji/bridge";
 import { esc, DAY, ymd, endToday, shuffle } from "./lib/util";
@@ -312,7 +314,6 @@ function intro(it){
 }
 
 /* ---------- Tango (単語): vocabulary lists by category and JLPT level ---------- */
-const VID=v=>"v:"+plain(v[2]);
 const VLIST={};VGROUPS.forEach(g=>g[2].forEach(l=>VLIST[l[0]]={name:l[1],group:g[1]}));
 VOC.forEach(v=>{ITEM[VID(v)]={id:VID(v),tag:"vocab",lvl:+v[1],jp:v[2],en:v[3],cas:"",note:"",who:"",tb:"",v:{list:v[0],jl:+v[1],pos:v[4],ex:v[5],exen:v[6]}}});
 const vWords=l=>VOC.filter(v=>v[0]===l&&(!S.vLv||+v[1]===S.vLv));
@@ -327,7 +328,6 @@ function renderTango(){
  V.querySelectorAll("[data-vlv]").forEach(b=>b.onclick=()=>{S.vLv=+b.dataset.vlv||0;save();renderTango()});
  V.querySelectorAll("[data-vl]").forEach(b=>b.onclick=()=>openVList(b.dataset.vl));
 }
-function vAdd(id,now){if(S.items[id])return false;S.items[id]={ivl:0,ease:2.5,reps:0,lapses:0,due:now?Date.now():Date.now()};return true}
 function openVList(l){
  const V=$("#v-tango"),ws=vWords(l);
  const draw=()=>{
@@ -1457,14 +1457,6 @@ function registerJ(id){if(ITEM[id])return;const m=/^j-(\d)-(\d+)$/.exec(id);if(!
 Object.keys(S.items).forEach(registerJ);
 
 /* ---------- word types + kanji stroke order ---------- */
-const POS={n:["noun","名詞","n"],vn:["noun · する verb","名詞・する動詞","n"],v1:["verb · Group 1 (う-verb)","動詞・五段","v"],v2:["verb · Group 2 (る-verb)","動詞・一段","v"],vs:["verb · irregular (する)","動詞・サ変","v"],vk:["verb · irregular (来る)","動詞・カ変","v"],ai:["い-adjective","い形容詞","a"],ana:["な-adjective","な形容詞","a"],adv:["adverb","副詞","o"],pre:["pre-noun (this/that…)","連体詞","o"],conj:["conjunction","接続詞","o"],int:["expression","感動詞","o"],pron:["pronoun","代名詞","n"],num:["number","数詞","n"],nc:["number + counter","数詞＋助数詞","n"],ctr:["counter","助数詞","n"]};
-const posHTML=c=>{const x=POS[c];return x?`<span class="pos ${x[2]}">${esc(x[0])} <span lang="ja">${esc(x[1])}</span></span>`:""};
-const wRuby=(w,r)=>/[一-鿿]/.test(w)?`<ruby tabindex="0">${esc(w)}<rt>${esc(r)}</rt></ruby>`:esc(w);
-function wbHTML(key){
- const ws=WB[key];if(!ws||!ws.length)return"";
- return `<div class="wb"><span class="wbl">Words</span>${ws.map(w=>{const [surf,base,rd,c]=w.length===4?w:[w[0],w[0],w[1],w[2]];return `<span class="wbw" lang="ja">${surf!==base?`<span class="as">${esc(surf)} →</span> `:""}<span class="w">${wRuby(base,rd)}</span> ${posHTML(c)}</span>`}).join("")}</div>`;
-}
-function lexOf(w){if(LEX[w])return[w,...LEX[w]];const k=Object.keys(LEX).filter(x=>x.includes(w)).sort((a,b)=>a.length-b.length)[0];return k?[k,...LEX[k]]:null}
 function kanjiRow(...texts){
  const ks=[...new Set(texts.map(plain).join("").match(/[一-鿿]/g)||[])];if(!ks.length)return"";
  return `<div class="kwrap"><div class="krow"><span class="mute small">How to write:</span>${ks.map(c=>`<button class="kb" data-kw="${esc(c)}" aria-pressed="false" aria-label="Show how to write ${esc(c)}">${esc(c)}</button>`).join("")}</div><div class="kwbox"></div></div>`;
@@ -1831,30 +1823,12 @@ function renderDeck(){
 }
 /* ---------- kanji tab ---------- */
 let kSort="new",kSel=null,kView=null,kCat="menu",kcSel=null;
-/* kanji by category: Tango lists (+ sign phrases) grouped by where you'd read them */
-const KCATS=[["menu","Menus & food",["food","drinks","eatout"],["konbini"]],["med","Medicine & pharmacy",["body"],["help","doctor","derm"]],["train","Trains & getting around",["transport"],["train","air","dir"]],["sign","Signs & notices",[],["sign"]],["shop","Shops & money",["money"],["shop","tcg","grocery","depato"]],["hotel","Hotels & onsen",["onsen"],["hotel"]],["time","Numbers, time & dates",["num","time"],[]],["town","Town & sightseeing",["town","nature"],["sight","weather"]],["people","People & self-intro",["people"],["talk","date","desc"]],["life","Home, work, fashion & tech",["home","clothes","tech"],["hair","nail","massage","gov","pol"]],["media","Feelings, anime & hobbies",["emo","anime","hobby"],["react"]],["core","Core verbs & adjectives",["verbs","adj","adv"],[]]];
-const KJW=/[\u4e00-\u9fff々]/;
-const KLVL={};Object.entries(KLV).forEach(([n,s])=>{for(const c of s)KLVL[c]=+n});
 let kLv="all";
-const lvName=l=>l?"N"+l:"N1+";
-/* a word's level: Tango's own, else the hardest of its kanji (0 = a kanji off the lists) */
-const wLv=w=>{if(w.v&&+w.v[1])return +w.v[1];const ls=[...plain(w.jp)].filter(c=>KJW.test(c)&&c!=="々").map(c=>KLVL[c]||0);return !ls.length?5:ls.includes(0)?0:Math.min(...ls)};
 /* with a level picked, words of that level or easier */
 const lvWordOk=l=>kLv==="all"||(l&&l>=kLv);
 const lvKanjiOk=c=>kLv==="all"||KLVL[c]===kLv;
 function lvChips(counts,noAll){return `<div class="obtabs" role="group" aria-label="JLPT level" style="margin:6px 0 10px">${(noAll?[]:["all"]).concat([5,4,3,2,1]).map(l=>`<button type="button" class="obc${kLv===l?" on":""}" data-klv="${l}" aria-pressed="${kLv===l}">${l==="all"?"All":"N"+l}${counts?` <small>${counts[l]||0}</small>`:""}</button>`).join("")}</div>`}
 function bindLv(V){V.querySelectorAll("[data-klv]").forEach(b=>b.onclick=()=>{const v=b.dataset.klv;kLv=v==="all"?"all":+v;kcSel=null;kSel=null;renderKanji()})}
-/* common compound words for each kanji (JMdict, CC BY-SA 4.0), loaded the first time a kanji is opened */
-let KCMB=null;
-async function kcmbLoad(){if(KCMB)return KCMB;try{const r=await fetch("kanji/combos.json");if(!r.ok)throw 0;KCMB=await r.json()}catch(e){return null}return KCMB}
-/* every app word with a kanji: Tango first, then short phrases */
-let KAPP=null;
-function kApp(ch){
- if(!KAPP){KAPP={};const add=w=>{const seen=new Set();for(const c of plain(w.jp))if(KJW.test(c)&&c!=="々"&&!seen.has(c)){seen.add(c);(KAPP[c]=KAPP[c]||[]).push(w)}};
-  VOC.forEach(v=>add({jp:v[2],en:v[3],v}));D.forEach(d=>{if(plain(d[3]).length<=8)add({jp:d[3],en:d[4],d:d[0]})})}
- return KAPP[ch]||[];
-}
-const kwId=w=>w.v?VID(w.v):w.d?w.d:"r:"+plain(w.jp);
 /* "More words with X": app words first, then common compounds; level-filtered; + adds to reviews */
 function kCombos(ch,have){
  const box=$("#kcmb");if(!box)return;
@@ -1869,18 +1843,6 @@ function kCombos(ch,have){
   box.querySelectorAll("[data-kws]").forEach(b=>b.onclick=()=>say(shown[+b.dataset.kws].jp));
   box.querySelectorAll("[data-kwa]").forEach(b=>b.onclick=()=>{const w=shown[+b.dataset.kwa],id=kwId(w);if(id.startsWith("r:")&&!w.v){S.rpw[id]={jp:w.jp,en:w.en,src:"kanji"};registerRP(id)}vAdd(id);seenK(w.jp);save();b.disabled=true;b.textContent="✓"});
  });
-}
-const kcCache={};
-function kcData(id){
- if(kcCache[id])return kcCache[id];
- const c=KCATS.find(x=>x[0]===id),words=[];
- VOC.forEach(v=>{if(c[2].includes(v[0]))words.push({jp:v[2],en:v[3],v})});
- /* phrase themes add only short phrases (signs, labels), not whole sentences */
- D.forEach(d=>{if(c[3].includes(d[1])&&plain(d[3]).length<=8&&KJW.test(plain(d[3])))words.push({jp:d[3],en:d[4]})});
- const by={};
- words.forEach(w=>{const seen=new Set();for(const ch of plain(w.jp))if(KJW.test(ch)&&ch!=="々"&&!seen.has(ch)){seen.add(ch);(by[ch]=by[ch]||[]).push(w)}});
- const ks=Object.keys(by).sort((a,b)=>by[b].length-by[a].length);
- return kcCache[id]={ks,by};
 }
 function renderKanjiCats(V,tabs){
  const d0=kcData(kCat),cnt={all:d0.ks.length};d0.ks.forEach(k=>{const l=KLVL[k];if(l)cnt[l]=(cnt[l]||0)+1});

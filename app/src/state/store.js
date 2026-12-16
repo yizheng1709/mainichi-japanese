@@ -3,6 +3,7 @@
    Change S, then call save() (in legacy.js for now) so it's stored and the screen updates.
    React components read it with useProgress(), which re-renders them after every save. */
 import { useSyncExternalStore } from 'react';
+import { plain } from '../lib/japanese';
 
 export const KEY = "mainichi-jp-v1";
 export const S = {items:{},placed:false,newPerDay:6,romaji:true,rate:0.9,scheme:"matcha",va:"claude:glassy",vb:"claude:rounded",log:{},savedAt:0,theme:null,themeDate:null,kanji:{},kw:{},gDone:[],gDate:null,gToday:null,cDone:[],cLast:null,gScores:{},jScores:{}};
@@ -35,6 +36,10 @@ export function save() {
   afterSave.forEach(f => f());
   notify();
 }
+
+/* a Tango word's id, and adding an item to your reviews (false if it's already there) */
+export const VID=v=>"v:"+plain(v[2]);
+export function vAdd(id,now){if(S.items[id])return false;S.items[id]={ivl:0,ease:2.5,reps:0,lapses:0,due:now?Date.now():Date.now()};return true}
 
 /* a phrase or word's status from its review interval */
 export function statusOf(id) { const s = S.items[id]; if (!s) return "new"; return s.ivl >= 7 ? "known" : "learning"; }
