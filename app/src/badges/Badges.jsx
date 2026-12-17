@@ -60,3 +60,19 @@ export function BadgesTab() {
     </>
   );
 }
+
+/* "Next badges" on Today: the three closest to their next tier; tapping one opens Badges (data-badges) */
+export function BadgeStrip() {
+  let nx; try { nx = achNext(achAll(), 3); } catch (e) { return null; }
+  if (!nx.length) return null;
+  return (
+    <>
+      <p className="small" style={{ margin: '14px 0 6px' }}><b>Next badges</b> <span className="mute">· tap to see them all</span></p>
+      <div className="achstrip">{nx.map(x => (
+        <button key={x.a.id} type="button" className="achmini" data-badges="" style={{ '--tc': tcol(x.tier + 1) }}>
+          <Medal x={x} small /><span style={{ flex: 1 }}><b>{x.a.n}</b><span className="small mute">{fmtN(x.v)} / {fmtN(x.nx)} {x.a.u}</span><span className="bar" aria-hidden="true"><i style={{ width: Math.round(x.pct * 100) + '%' }} /></span></span>
+        </button>
+      ))}</div>
+    </>
+  );
+}

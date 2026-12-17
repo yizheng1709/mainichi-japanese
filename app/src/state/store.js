@@ -24,7 +24,14 @@ export function persist() {
 /* tell React components that S changed */
 const listeners = new Set();
 let version = 0;
-export function notify() { version++; listeners.forEach(f => f()); }
+/* sent right after the current work (a microtask), so a save made while a component is drawing (the daily plan
+   is worked out and saved the first time it's read) doesn't redraw others mid-draw; saves in a row send one signal */
+let pending = false;
+export function notify() {
+  if (pending) return;
+  pending = true;
+  queueMicrotask(() => { pending = false; version++; listeners.forEach(f => f()); });
+}
 const subscribe = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 
 /* save: store S, run what other parts registered with onSave() (account sync, the board, badges),
