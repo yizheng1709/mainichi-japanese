@@ -58,7 +58,7 @@ export function OrderBuilder({ place }) {
       ))}
       {P.count && <div className="obg"><span className="lab">How many</span><Chip on={sel.c < 0} data-obc="-1" onClick={() => set({ ...sel, c: -1 })}>1</Chip>{OBCOUNT.map((c, i) => <Chip key={i} on={sel.c === i} data-obc={i} onClick={() => set({ ...sel, c: i })}>{c[0]}</Chip>)}</div>}
       <Output out={out} act="oba" randomLabel="Random order" onPlay={() => out && say(out.jp)} onRandom={random} onClear={() => set(obEmpty(pk))} />
-      <p className="small mute" style={{ margin: '8px 0 0' }}>{pk === 'ramen' ? 'Ramen shops often take the noodle/flavor/oil requests in one breath: かため、こいめ、おおめ. Extra noodles later: {替玉|かえだま}お願いします.' : pk === 'konbini' ? 'These are your replies when the clerk asks. You only need the ones that come up.' : 'Item first, then each change + で. Tap readings on kanji.'}</p>
+      <p className="small mute" style={{ margin: '8px 0 0' }}><Ruby text={pk === 'ramen' ? 'Ramen shops often take the noodle/flavor/oil requests in one breath: かため、こいめ、おおめ. Extra noodles later: {替玉|かえだま}お願いします.' : pk === 'konbini' ? 'These are your replies when the clerk asks. You only need the ones that come up.' : 'Item first, then each change + で. Tap readings on kanji.'} /></p>
     </div>
   );
 }
@@ -163,7 +163,7 @@ function CounterQuiz({ onBack, onAgain }) {
         </div>
         <div id="crev">{picked !== null && <>
           <div className={'verdict ' + (ok ? 'correct' : 'wrong')}><b>{ok ? 'Correct' : 'Not yet'}</b>
-            {q.t === 'read' ? `${plain(ctW(q.id, q.n))} = ${q.ans}` : <>{q.o[0]} → {q.ans} ({CT[q.o[2]].en}): <span lang="ja"><Ruby text={q.o[1] + ctW(q.o[2], 2)} /></span></>}
+            {q.t === 'read' ? <><Ruby text={ctW(q.id, q.n)} /> = {q.ans}</> : <>{q.o[0]} → {q.ans} ({CT[q.o[2]].en}): <span lang="ja"><Ruby text={q.o[1] + ctW(q.o[2], 2)} /></span></>}
           </div>
           <div className="row"><button className="pri" id="cqn" ref={nextRef} onClick={next}>{i + 1 < qs.length ? 'Next' : 'See score'}</button><button id="cqp" onClick={() => say(q.say)}><i className="ic i-volume-2" />Play</button></div>
         </>}</div>

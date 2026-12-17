@@ -41,9 +41,9 @@ function Frame({ name, right, bar, at, onBack, children }) {
   }, [at]); // once per screen
   return (
     <>
-      <div ref={top} className="row" style={{ margin: '0 0 12px' }}><button id="kback" onClick={onBack}><i className="ic i-arrow-left" />{name}</button></div>
+      <div ref={top} className="row" style={{ margin: '0 0 12px' }}><button id="kback" onClick={onBack}><i className="ic i-arrow-left" /><Ruby text={name} /></button></div>
       {bar != null && <div className="bar" aria-hidden="true"><i style={{ width: bar + '%' }} /></div>}
-      <div className="card"><div className="ctop read"><span>Writing practice · {name}</span><span>{right}</span></div><div className="cbody">{children}</div></div>
+      <div className="card"><div className="ctop read"><span>Writing practice · <Ruby text={name} /></span><span>{right}</span></div><div className="cbody">{children}</div></div>
     </>
   );
 }
@@ -124,7 +124,7 @@ function Steps({ step, onToggle }) {
 /* the cue word, with the kanji blanked out in the memory step */
 function Cue({ cue, ch, hide }) {
   if (!cue) return null;
-  return <><p className="jp" lang="ja" style={{ textAlign: 'center', margin: '10px 0 0' }}>{hide ? plain(cue.jp).split(ch).join('＿') : plain(cue.jp)}</p><p className="mute small" style={{ textAlign: 'center' }}>{kana(cue.jp)} · {cue.en}</p></>;
+  return <><p className="jp" lang="ja" style={{ textAlign: 'center', margin: '10px 0 0' }}>{hide ? plain(cue.jp).split(ch).join('＿') : <Ruby text={cue.jp} />}</p><p className="mute small" style={{ textAlign: 'center' }}>{kana(cue.jp)} · {cue.en}</p></>;
 }
 
 /* on a short screen, scroll so the pad and its buttons are both in view, without hiding the pad's top under the tabs */

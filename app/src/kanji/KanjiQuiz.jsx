@@ -23,7 +23,7 @@ function makeQuestion({ d, pool }, w) {
   }
   if (t === 'mean') {
     const others = pick(pool.map(x => x.en), 3, e => e === w.en);
-    return { t, label: 'What does it mean?', shown: P, choices: shuffle([[true, w.en], ...others.map(e => [false, e])]) };
+    return { t, label: 'What does it mean?', shown: P, jp: w.jp, choices: shuffle([[true, w.en], ...others.map(e => [false, e])]) };
   }
   const k = ks[Math.floor(Math.random() * ks.length)], others = pick(d.ks, 3, c => c === k || P.includes(c));
   return { t, label: 'Which kanji is missing?', shown: P.replace(k, '＿'), hint: `${kana(w.jp)} · ${w.en}`, choices: shuffle([[true, k], ...others.map(c => [false, c])]) };
@@ -74,13 +74,13 @@ export function KanjiQuiz({ cat, onBack, onAgain }) {
       <BackRow name={name} onBack={onBack} />
       <div className="bar" aria-hidden="true"><i style={{ width: Math.round(i / n * 100) + '%' }} /></div>
       <div className="card"><div className="ctop place"><span>{name} kanji · {q.label}</span><span>{i + 1} / {n}</span></div><div className="cbody">
-        <div className="jp huge" lang="ja">{q.shown}</div>
+        <div className="jp huge" lang="ja">{q.jp ? <Ruby text={q.jp} /> : q.shown}</div>
         {q.hint && <p className="mute">{q.hint}</p>}
         <div className="opts" data-done={picked !== null ? '1' : undefined}>
           {q.choices.map((c, j) => <button key={j} data-c={j} style={q.t === 'fill' ? { fontSize: 26 } : undefined} className={picked === null ? undefined : c[0] ? 'right' : j === picked ? 'bad' : undefined} onClick={() => answer(j)}>{c[1]}</button>)}
         </div>
         <div id="rev">{picked !== null && <>
-          <div className={'verdict ' + (ok ? 'correct' : 'wrong')}><b>{ok ? 'Correct' : 'Not yet'}</b><span lang="ja">{P}</span> ({kana(w.jp)}) = {w.en}{!ok && w.v ? <><br />Added to your reviews until you get it right.</> : null}</div>
+          <div className={'verdict ' + (ok ? 'correct' : 'wrong')}><b>{ok ? 'Correct' : 'Not yet'}</b><span lang="ja"><Ruby text={w.jp} /></span> ({kana(w.jp)}) = {w.en}{!ok && w.v ? <><br />Added to your reviews until you get it right.</> : null}</div>
           <div className="row"><button className="pri" id="knx" ref={nextRef} onClick={next}>{i + 1 < n ? 'Next' : 'See score'}</button><button id="krp" onClick={() => say(w.jp)}><i className="ic i-volume-2" />Play</button></div>
         </>}</div>
       </div></div>

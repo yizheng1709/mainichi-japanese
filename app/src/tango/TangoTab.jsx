@@ -22,7 +22,7 @@ function Lists({ open }) {
   const lv = S.vLv || 0;
   return (
     <>
-      <h2>単語 Tango · word lists</h2>
+      <h2><Ruby text="{単語|たんご} Tango · word lists" /></h2>
       <p className="mute small">{VOC.length} high-frequency words in {VGROUPS.reduce((n, g) => n + g[2].length, 0)} lists. Add words to your reviews, mark ones you know, or take a quick quiz. JLPT levels are estimates (there's no official list since 2010).</p>
       <div className="row" style={{ margin: '0 0 6px' }}>
         {[0, 5, 4, 3, 2, 1].map(n => <button key={n} className={'obc' + (lv === n ? ' on' : '')} data-vlv={n} aria-pressed={lv === n} onClick={() => { S.vLv = n; save(); }}>{n ? 'N' + n : 'All levels'}</button>)}
@@ -109,7 +109,7 @@ function VocabQuiz({ l, onBack, onAgain }) {
         <Back id="vback" onClick={onBack}>{name}</Back>
         <div className="card"><div className="ctop place"><span>Quiz score</span><span>{ymd()}</span></div><div className="cbody">
           <p className="jp">{score} / {qs.length}</p><p className="mute">Best {best}/{qs.length}</p>
-          {missed.length ? <><p><b>Missed (now in your reviews until you get them right):</b></p><div>{missed.map((m, j) => <div key={j} lang="ja" style={{ margin: '4px 0' }}><Ruby text={m[2]} /> <span className="mute">{kana(m[2])} · {m[3]}</span></div>)}</div></> : <p>Perfect. 完璧！</p>}
+          {missed.length ? <><p><b>Missed (now in your reviews until you get them right):</b></p><div>{missed.map((m, j) => <div key={j} lang="ja" style={{ margin: '4px 0' }}><Ruby text={m[2]} /> <span className="mute">{kana(m[2])} · {m[3]}</span></div>)}</div></> : <p><Ruby text="Perfect. {完璧|かんぺき}！" /></p>}
           <div className="row"><button className="pri" id="vagain" onClick={onAgain}>Retake quiz</button><button id="vlist" onClick={onBack}>Back to list</button></div>
         </div></div>
       </>
@@ -161,7 +161,7 @@ export function TangoTab() {
   if (screen.quiz) return <VocabQuiz key={n} l={screen.quiz} onBack={() => go({ list: screen.quiz })} onAgain={() => go({ quiz: screen.quiz })} />;
   if (screen.practice) {
     const { v, y, l } = screen.practice, ks = [...new Set([...plain(v[2])].filter(c => KJW.test(c) && c !== '々'))];
-    return <WritingPractice key={n} ks={ks} name={plain(v[2])} by={null} direct cue={{ jp: v[2], en: v[3] }}
+    return <WritingPractice key={n} ks={ks} name={v[2]} by={null} direct cue={{ jp: v[2], en: v[3] }}
       onBack={() => { go({ list: l }); requestAnimationFrame(() => window.scrollTo(0, y)); }} onAgain={redraw} />;
   }
   return <WordList l={screen.list} n={n} redraw={redraw} onBack={() => go(null)} onQuiz={() => { go({ quiz: screen.list }); window.scrollTo(0, 0); }}

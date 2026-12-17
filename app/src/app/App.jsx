@@ -20,13 +20,15 @@ import { BuildersTab } from '../builders/Builders';
 import { RoleplayTab } from '../roleplay/RoleplayTab';
 import { KanjiTab } from '../kanji/KanjiTab';
 import { TutorTab } from '../settings/TutorTab';
+import { Ruby } from '../lib/Ruby';
+import { plain } from '../lib/japanese';
 
 /* yesterday's reviews, today, tomorrow's due; streak, phrases known, rank */
 function Board() {
   useProgress();
   const y = new Date(); y.setDate(y.getDate() - 1);
   const yl = S.log[ymd(y)], t1 = endToday() + DAY, st = streak();
-  let rank = 'Badges'; try { const r = achRank(); rank = r.cur[1] + ' · ' + r.pts; } catch (e) {}
+  let rank = 'Badges'; try { const r = achRank(); rank = plain(r.cur[1]) + ' · ' + r.pts; } catch (e) {}
   return (
     <section className="board" aria-label="Today">
       <div className="bmain">
@@ -44,13 +46,13 @@ function Board() {
   );
 }
 
-const TAB_LABELS = [['today', 'sun', 'Today'], ['badges', 'trophy', 'Badges'], ['deck', 'messages-square', 'Phrases'], ['tango', 'book-a', 'Tango 単語'], ['media', 'tv', 'Real media'], ['library', 'graduation-cap', 'Lessons'], ['culture', 'landmark', 'Culture'], ['quiz', 'clipboard-check', 'Quiz'], ['build', 'blocks', 'Builders'], ['rp', 'drama', 'Roleplay'], ['kanji', 'brush', 'Kanji'], ['tutor', 'settings', 'Tutor & settings']];
+const TAB_LABELS = [['today', 'sun', 'Today'], ['badges', 'trophy', 'Badges'], ['deck', 'messages-square', 'Phrases'], ['tango', 'book-a', 'Tango {単語|たんご}'], ['media', 'tv', 'Real media'], ['library', 'graduation-cap', 'Lessons'], ['culture', 'landmark', 'Culture'], ['quiz', 'clipboard-check', 'Quiz'], ['build', 'blocks', 'Builders'], ['rp', 'drama', 'Roleplay'], ['kanji', 'brush', 'Kanji'], ['tutor', 'settings', 'Tutor & settings']];
 function Tabs() {
   const ref = useRef(null);
   useEffect(() => { ref.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [nav.keys[nav.tab], nav.tab]);
   return (
     <nav id="tabs" ref={ref}>
-      {TAB_LABELS.map(([t, ic, label]) => <button key={t} data-t={t} aria-current={String(nav.tab === t)} onClick={() => show(t)}><i className={'ic i-' + ic} />{label}</button>)}
+      {TAB_LABELS.map(([t, ic, label]) => <button key={t} data-t={t} aria-current={String(nav.tab === t)} onClick={() => show(t)}><i className={'ic i-' + ic} /><Ruby text={label} /></button>)}
     </nav>
   );
 }

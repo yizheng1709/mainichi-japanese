@@ -36,7 +36,7 @@ function Steps({ cur, note, onStep }) {
   const st = [
     ['review', 'Review', due ? due + ' due' : 'All done', !due && lg.r > 0],
     (() => { const t = themeToday(); if (!t) return ['new', 'New phrases', 'Pick a theme', false]; const i = planP(t), dn = loggedToday('p:' + t + ':' + i); return ['new', 'New phrases', TAGS[t] + ' ' + (i + 1) + (dn ? '' : pDone(t, i) ? ' · review' : ' · ' + newIds().length + ' new'), dn]; })(),
-    ['grammar', 'Grammar', grammarToday() ? plain(grammarToday().title).split(':')[0] + (grammarIsReview() ? ' · review' : '') : 'All learned', grammarDoneToday()],
+    ['grammar', 'Grammar', grammarToday() ? grammarToday().title.split(':')[0] + (grammarIsReview() ? ' · review' : '') : 'All learned', grammarDoneToday()],
     ['listen', 'Listen', 'Short dialogue', X.T.listenDone],
     ['media', 'Real Japanese', inpTot() + ' / ' + S.inp.goal + ' min', inpTot() >= S.inp.goal],
   ];
@@ -49,7 +49,7 @@ function Steps({ cur, note, onStep }) {
     <>
       <div className="steps">{st.map(s => (
         <Tag key={s[0]} {...(Tag === 'button' ? { type: 'button', 'data-step': s[0], onClick: () => onStep(s[0]) } : {})} className={`step ${s[3] ? 'done' : ''} ${cur === s[0] ? 'now' : ''}`}>
-          <b>{STEPIC[s[0]] && <i className={'ic i-' + STEPIC[s[0]]} />}{s[1].replace(/^\+ /, '')}</b>{s[2]}
+          <b>{STEPIC[s[0]] && <i className={'ic i-' + STEPIC[s[0]]} />}{s[1].replace(/^\+ /, '')}</b><Ruby text={s[2]} />
         </Tag>
       ))}</div>
       {note && <p id="stepnote" className="note">{note}</p>}
@@ -82,7 +82,7 @@ function Home({ complete }) {
   return (
     <>
       {complete && <p className="note"><b>Session complete.</b> Next: {g && !grammarDoneToday() ? "today's grammar, then " : ''}the listening dialogue{cd ? ', a culture mini lesson' : ''} and 10 minutes of real Japanese.</p>}
-      <h2>{due + nl ? "Today's session" : th ? 'Done for today. お疲れ様でした！' : "Pick today's theme"}</h2>
+      <h2>{due + nl ? "Today's session" : th ? <Ruby text="Done for today. お{疲|つか}れ{様|さま}でした！" /> : "Pick today's theme"}</h2>
       <Steps cur="" note={note} onStep={step} />
       <Ring onClick={() => show('media')} />
       <p className="small" style={{ margin: '0 0 6px' }}><b>Today's theme</b> <span className="mute">· new phrases come from here; reviews mix every theme</span></p>

@@ -1,5 +1,6 @@
 import { useProgress } from '../state/store';
 import { ACH, TIERN, achAll, achRank, achNext, tcol, fmtN } from './achievements';
+import { Ruby } from '../lib/Ruby';
 
 /* a badge's round icon, colored by tier (gray and locked before the first) */
 export function Medal({ x, small, tier }) {
@@ -18,7 +19,7 @@ export function BadgeCard({ x, earned }) {
     <div className="ach" style={{ '--tc': tcol(tier || 1) }}>
       <Medal x={x} />
       <div style={{ flex: 1 }}>
-        <b>{a.n}<span className="jn" lang="ja">{a.j}</span></b>
+        <b>{a.n}<span className="jn" lang="ja"><Ruby text={a.j} /></span></b>
         <div className="small mute">{lab}{when ? <> · <span style={{ whiteSpace: 'nowrap' }}>{new Date(when + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></> : null}</div>
         <Bar pct={pct * 100} color={tcol(top ? tier : tier + 1)} />
         <div className="small">{top ? fmtN(v) : fmtN(v) + ' / ' + fmtN(nx)} {a.u}</div>
@@ -36,10 +37,10 @@ export function RankCard({ list }) {
     <div className="rankc">
       <span className="medal" style={{ '--tc': 'var(--t2)' }} aria-hidden="true"><i className="ic i-crown" /></span>
       <div style={{ flex: 1 }}>
-        <div className="big" lang="ja">{r.cur[1]} <span style={{ fontSize: 18, fontWeight: 500 }}>{r.cur[2]}</span></div>
+        <div className="big" lang="ja"><Ruby text={r.cur[1]} /> <span style={{ fontSize: 18, fontWeight: 500 }}>{r.cur[2]}</span></div>
         <div className="small mute">{r.pts} of {r.max} points · {got} of {ACH.length} badges started</div>
         <Bar pct={pct} />
-        <div className="small">{r.nx ? <>{more} more point{more > 1 ? 's' : ''} to <b lang="ja">{r.nx[1]}</b> {r.nx[2]}</> : 'Top rank. すごい！'}</div>
+        <div className="small">{r.nx ? <>{more} more point{more > 1 ? 's' : ''} to <b lang="ja"><Ruby text={r.nx[1]} /></b> {r.nx[2]}</> : 'Top rank. すごい！'}</div>
       </div>
     </div>
   );

@@ -45,15 +45,15 @@ function makeQuiz(P) {
   return qs.map(([t, x]) => {
     if (t === 'w') {
       const it = ITEM[x], m = Math.random() < 0.5 ? 'mean' : 'read';
-      if (m === 'mean' || !KJW.test(plain(it.jp))) { const o = pick(allW.map(w => w.en), 3, e => e === it.en); return { t, id: x, kind: 'mc', label: 'What does it mean?', prompt: <Huge><Ruby text={it.jp} /></Huge>, choices: shuffle([[1, it.en], ...o.map(e => [0, e])]), jp: it.jp, ex: `${plain(it.jp)} = ${it.en}` }; }
+      if (m === 'mean' || !KJW.test(plain(it.jp))) { const o = pick(allW.map(w => w.en), 3, e => e === it.en); return { t, id: x, kind: 'mc', label: 'What does it mean?', prompt: <Huge><Ruby text={it.jp} /></Huge>, choices: shuffle([[1, it.en], ...o.map(e => [0, e])]), jp: it.jp, ex: `${it.jp} = ${it.en}` }; }
       const R = kana(it.jp), o = pick(allW.map(w => kana(w.jp)).filter(r => Math.abs(r.length - R.length) <= 2), 3, r => r === R);
-      return { t, id: x, kind: 'mc', label: 'How do you read it?', prompt: <Huge>{plain(it.jp)}</Huge>, choices: shuffle([[1, R], ...o.map(r => [0, r])]), jp: it.jp, ex: `${plain(it.jp)} = ${R} (${it.en})` };
+      return { t, id: x, kind: 'mc', label: 'How do you read it?', prompt: <Huge>{plain(it.jp)}</Huge>, choices: shuffle([[1, R], ...o.map(r => [0, r])]), jp: it.jp, ex: `${it.jp} = ${R} (${it.en})` };
     }
     if (t === 'k') {
       const ws = kApp(x), w = ws[Math.floor(Math.random() * ws.length)], P0 = plain(w.jp);
-      if (Math.random() < 0.5 && P0.length > 1) { const o = pick(Object.keys(S.kanji).concat([...KLV[5] + KLV[4]]), 3, c => c === x || P0.includes(c)); return { t, id: x, w, kind: 'mc', label: 'Which kanji is missing?', prompt: <><Huge>{P0.replace(x, '＿')}</Huge><p className="mute">{kana(w.jp)} · {w.en}</p></>, choices: shuffle([[1, x], ...o.map(c => [0, c])]), big: 1, jp: w.jp, ex: `${P0} (${kana(w.jp)}) = ${w.en}` }; }
+      if (Math.random() < 0.5 && P0.length > 1) { const o = pick(Object.keys(S.kanji).concat([...KLV[5] + KLV[4]]), 3, c => c === x || P0.includes(c)); return { t, id: x, w, kind: 'mc', label: 'Which kanji is missing?', prompt: <><Huge>{P0.replace(x, '＿')}</Huge><p className="mute">{kana(w.jp)} · {w.en}</p></>, choices: shuffle([[1, x], ...o.map(c => [0, c])]), big: 1, jp: w.jp, ex: `${w.jp} (${kana(w.jp)}) = ${w.en}` }; }
       const R = kana(w.jp), o = pick(allW.map(v => kana(v.jp)).filter(r => Math.abs(r.length - R.length) <= 2), 3, r => r === R);
-      return { t, id: x, w, kind: 'mc', label: 'How do you read it?', prompt: <><Huge>{P0}</Huge><p className="mute">{w.en}</p></>, choices: shuffle([[1, R], ...o.map(r => [0, r])]), jp: w.jp, ex: `${P0} = ${R}` };
+      return { t, id: x, w, kind: 'mc', label: 'How do you read it?', prompt: <><Huge>{P0}</Huge><p className="mute">{w.en}</p></>, choices: shuffle([[1, R], ...o.map(r => [0, r])]), jp: w.jp, ex: `${w.jp} = ${R}` };
     }
     if (t === 'c') { const c = C.find(y => y.id === x), ord = shuffle(c.q[1].map((_, j) => j)); return { t, id: x, kind: 'mc', label: c.title, prompt: <p className="prompt">{c.q[0]}</p>, choices: ord.map(j => [j === c.q[2] ? 1 : 0, c.q[1][j]]), ex: c.title + ': ' + c.q[1][c.q[2]] }; }
     if (t === 'g') { const g = G.find(y => y.id === x), d = g.dr[Math.floor(Math.random() * g.dr.length)]; return { t, id: x, kind: 'type', label: plain(g.title), prompt: <><p className="prompt">{d[0]}</p><p className="mute small">Use: {plain(g.pattern)}</p></>, it: { id: '_qz', jp: d[1], en: d[0], cas: '', tb: '' }, jp: d[1] }; }
@@ -103,7 +103,7 @@ function Question({ q, i, n, onQuit, onNext }) {
   const nextRef = useRef(null);
   useEffect(() => { if (verdict) nextRef.current?.focus(); }, [verdict]);
   const after = (ok, body) => { setVerdict({ ok, body }); if (q.jp) { seenK(q.jp); say(q.jp); } };
-  const pick = j => { if (picked !== null) return; setPicked(j); after(!!q.choices[j][0], q.ex); };
+  const pick = j => { if (picked !== null) return; setPicked(j); after(!!q.choices[j][0], <Ruby text={q.ex} />); };
   const shown = res => {
     if (res) {
       setTyped('done');
@@ -150,7 +150,7 @@ export function QuizTab() {
       <p className="jp">{score} / {qs.length}</p>
       {missed.length ? <>
         <p><b>Back to review:</b></p>
-        {missed.map((q, j) => <div key={j} style={{ margin: '4px 0' }}><span className="tag" style={{ margin: 0 }}>{QZT[q.t]}</span> {q.jp ? <span lang="ja"><Ruby text={q.jp} /></span> : q.ex || ''}</div>)}
+        {missed.map((q, j) => <div key={j} style={{ margin: '4px 0' }}><span className="tag" style={{ margin: 0 }}>{QZT[q.t]}</span> {q.jp ? <span lang="ja"><Ruby text={q.jp} /></span> : <Ruby text={q.ex || ''} />}</div>)}
         <p className="small mute">Words and phrases are due again now. Missed grammar and culture lessons show as not done in Lessons and Culture.</p>
       </> : <p>Perfect. All still known.</p>}
       <div className="row"><button className="pri" id="qza" onClick={() => start(quizPools())}>Another quiz</button><button id="qzd" onClick={() => { setRun(null); redraw(); }}>Done</button></div>
