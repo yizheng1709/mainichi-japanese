@@ -40,7 +40,7 @@ function PhraseRow({ it }) {
   return (
     <div className="drow"><button data-p={it.id} aria-label="Play" onClick={() => say(it.jp)}><i className="ic i-volume-2" /></button>
       <div><div className="j"><Ruby text={it.jp} /></div>
-        <div className="m">{it.en}{it.cas ? ' · casual: ' + plain(it.cas) : ''}{it.tb ? ' · textbook: ' + plain(it.tb) : ''}</div>
+        <div className="m">{it.en}{it.cas ? <> · casual: <Ruby text={it.cas} /></> : ''}{it.tb ? <> · textbook: <Ruby text={it.tb} /></> : ''}</div>
         {it.who && <div style={{ marginTop: 4 }}><Heard who={it.who} /></div>}</div>
       <div className="dst"><span className={'st ' + st}>{st}</span><button className="mini" data-k={it.id} aria-pressed={known} onClick={() => toggleKnown(it.id)}>{known ? 'Known ✓' : 'I know it'}</button></div>
     </div>

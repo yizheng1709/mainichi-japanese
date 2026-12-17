@@ -59,7 +59,7 @@ function GrammarList({ open }) {
           if (lv && LV[g.id] !== lv) return null;
           const sc = S.gScores[g.id], done = S.gDone.includes(g.id);
           return (
-            <tr key={g.id}><td className="num">{i + 1}</td><td><button className="lnk" data-gl={g.id} onClick={() => open(g)}>{plain(g.title)}</button></td><td><span className="st">N{LV[g.id]}</span></td>
+            <tr key={g.id}><td className="num">{i + 1}</td><td><button className="lnk" data-gl={g.id} onClick={() => open(g)}><Ruby text={g.title} /></button></td><td><span className="st">N{LV[g.id]}</span></td>
               <td>{today && today.id === g.id && !grammarDoneToday() ? (done ? <span className="st learning">Today · review</span> : <span className="st learning">Today</span>) : done ? <span className="st known">Studied</span> : <span className="mute">Not started</span>}</td>
               <td>{sc ? <><b>Best {sc.best}/10</b><div className="m">Last {sc.last}/10 · {sc.date}</div></> : <span className="mute">—</span>}</td></tr>
           );
@@ -248,7 +248,7 @@ function Runner({ g, mode, go }) {
   const quiz = mode === 'quiz';
   const [st, setSt] = useState(() => { const items = quiz ? quizItems(g) : practiceItems(g), total = items.length, first = items.shift(); return { items, total, n: 1, score: 0, missed: [], cur: prepare(g, first), left: items.length + 1, key: ++qn }; });
   const { total, n, score, missed, cur } = st;
-  const title = `${quiz ? 'Quiz' : 'Practice'} · ${plain(g.title).split(':')[0]}`;
+  const title = <><Ruby text={`${quiz ? 'Quiz' : 'Practice'} · ${g.title.split(':')[0]}`} /></>;
   const onDone = v => {
     const it = cur.it, ok = v === 'correct', pts = ok ? 1 : v === 'close' ? 0.5 : 0;
     if (quiz) { st.score += pts; if (!ok) { st.missed.push(it); addMiss(g, it); } else if (it.type === 'tr') grade(it.id, 3); }
@@ -277,7 +277,7 @@ function Runner({ g, mode, go }) {
             <h3>To review</h3>
             {missed.map((it, i) => <div key={i} className="drow"><span /><div><div className="j"><Ruby text={it.type === 'fix' ? it.full : it.ans} /></div><div className="m">{it.type === 'tr' ? plain(ITEM[it.id].en) : it.type === 'pmc' ? <Ruby text={it.why} /> : <Ruby text={hintFor(it.v, COLS[g.id][it.ci])} />}</div></div><span /></div>)}
             <p className="small mute">These are now in your reviews and stay there until you get them right.</p>
-          </> : <p>No mistakes. 完璧！</p>}
+          </> : <p><Ruby text="No mistakes. {完璧|かんぺき}！" /></p>}
           <div className="row"><button className="red" id="again" onClick={() => go({ run: g, mode: 'quiz' })}>Retake quiz</button><button id="tl" onClick={() => go({ lesson: g })}>Back to the lesson</button><button id="al" onClick={() => go(null)}>All lessons</button></div>
         </Card>
       </>

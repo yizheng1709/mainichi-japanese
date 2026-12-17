@@ -12,7 +12,7 @@ export function seenK(...strs){
   for(const c of bare)if(KJ.test(c))words.push([c,""]);
   for(const [k,r] of words){
    if(!KJ.test(k))continue;
-   if(r&&!S.kw[k])S.kw[k]={r,p:plain(str)};
+   if(r&&!S.kw[k])S.kw[k]={r,p:String(str)};
    for(const c of k){if(!KJ.test(c))continue;const e=S.kanji[c]||(S.kanji[c]={f:day,n:0,w:[]});e.n++;if(r&&!e.w.includes(k)&&e.w.length<12)e.w.push(k);ch=true}
   }
  }

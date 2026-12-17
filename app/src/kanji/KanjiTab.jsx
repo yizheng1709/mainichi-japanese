@@ -119,7 +119,7 @@ function SeenView({ go, tabs, open, n }) {
             <div key={i} className="drow"><PlayBtn data-say={x.r || w} jp={x.r || w} />
               <div><div className="j"><ruby className="on">{w}<rt>{x.r || ''}</rt></ruby></div>
                 {L && <div className="wbw" dangerouslySetInnerHTML={{ __html: (L[0] !== w ? `<span class="as">in ${esc(L[0])}</span> ` : '') + posHTML(L[3]) }} />}
-                <div className="m">in: {x.p || ''}</div></div><span /></div>
+                <div className="m">in: <Ruby text={x.p || ''} /></div></div><span /></div>
           ); }) : <p className="mute">Seen on its own; no word reading recorded yet.</p>}
         </Detail>
       )}</div>
