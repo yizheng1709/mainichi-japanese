@@ -1,6 +1,6 @@
 /* Your saved progress: one object, S, that the whole app reads and changes in place.
    It's kept in this browser (localStorage) and, when available, in your Claude account (see the sync code).
-   Change S, then call save() (in legacy.js for now) so it's stored and the screen updates.
+   Change S, then call save() so it's stored and the screen updates.
    React components read it with useProgress(), which re-renders them after every save. */
 import { useSyncExternalStore } from 'react';
 import { plain } from '../lib/japanese';

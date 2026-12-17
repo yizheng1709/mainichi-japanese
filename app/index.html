@@ -9,49 +9,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
 </head>
 <body>
-<div class="wrap">
-  <section class="board" aria-label="Today">
-    <div class="bmain">
-      <div class="side"><span>← きのう Yesterday</span><b id="yday">0 reviews</b></div>
-      <div class="c"><div class="big"><ruby class="on">今日<rt>きょう</rt></ruby></div><div class="rom">KYŌ · TODAY</div></div>
-      <div class="side r"><span>あした Tomorrow →</span><b id="tmr">0 due</b></div>
-    </div>
-    <div class="stripe"><span><span class="dot">MJ</span>Mainichi Japanese</span><span><i class="ic i-flame"></i><span id="streak">Streak 0 days</span></span><span><i class="ic i-check"></i><span id="known">0 phrases known</span></span><button type="button" class="rankb" id="rankb"><i class="ic i-trophy"></i><span id="rankt">Badges</span></button></div>
-  </section>
+<div class="wrap" id="app"></div>
 
-  <nav id="tabs">
-    <button data-t="today" aria-current="true"><i class="ic i-sun"></i>Today</button>
-    <button data-t="badges"><i class="ic i-trophy"></i>Badges</button>
-    <button data-t="deck"><i class="ic i-messages-square"></i>Phrases</button>
-    <button data-t="tango"><i class="ic i-book-a"></i>Tango 単語</button>
-    <button data-t="media"><i class="ic i-tv"></i>Real media</button>
-    <button data-t="library"><i class="ic i-graduation-cap"></i>Lessons</button>
-    <button data-t="culture"><i class="ic i-landmark"></i>Culture</button>
-    <button data-t="quiz"><i class="ic i-clipboard-check"></i>Quiz</button>
-    <button data-t="build"><i class="ic i-blocks"></i>Builders</button>
-    <button data-t="rp"><i class="ic i-drama"></i>Roleplay</button>
-    <button data-t="kanji"><i class="ic i-brush"></i>Kanji</button>
-    <button data-t="tutor"><i class="ic i-settings"></i>Tutor &amp; settings</button>
-  </nav>
-
-  <main>
-    <section id="v-today"></section>
-    <section id="v-deck" class="hidden"></section>
-    <section id="v-tango" class="hidden"></section>
-    <section id="v-media" class="hidden"></section>
-    <section id="v-kanji" class="hidden"></section>
-    <section id="v-library" class="hidden"></section>
-    <section id="v-build" class="hidden"></section>
-    <section id="v-culture" class="hidden"></section>
-    <section id="v-quiz" class="hidden"></section>
-    <section id="v-rp" class="hidden"></section>
-    <section id="v-tutor" class="hidden"></section>
-    <section id="v-badges" class="hidden"></section>
-  </main>
-  <div id="toast" role="status" aria-live="polite"></div>
-  <p class="mute small" id="sync">Progress saves in this browser.</p>
-</div>
-
-<script type="module" src="/src/main.js"></script>
+<script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

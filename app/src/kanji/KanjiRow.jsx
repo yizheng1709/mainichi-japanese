@@ -3,7 +3,7 @@ import { plain } from '../lib/japanese';
 import { KanjiWriter } from './KanjiWriter';
 
 /* "How to write:" a button per kanji in the texts; tapping one shows its stroke viewer below (tap again to close).
-   Same markup as kanjiRow() in legacy.js; clicks stop here so the legacy handler for that markup doesn't also act. */
+   Clicks stop here so the page-wide furigana handler doesn't also act on them. */
 export function KanjiRow({ texts }) {
   const ks = [...new Set(texts.map(plain).join('').match(/[一-鿿]/g) || [])];
   const [open, setOpen] = useState(null);

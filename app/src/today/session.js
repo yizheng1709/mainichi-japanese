@@ -5,19 +5,14 @@ import { S, save } from '../state/store';
 import { ITEM } from '../state/items';
 import { dueIds, grade as srsGrade, todayLog } from '../state/srs';
 import { pChunks, planP, logLesson, themeToday, newIds, grammarToday } from '../plan/plan';
-import { ORDER } from '../data/phrases';
-import { STATIC_DIALOGUES } from '../data/phrases';
-import { OB } from '../builders/orders';
-import { BL } from '../builders/sentences';
-import { obCompose, obRandom } from '../builders/orders';
-import { blCompose, blRandom } from '../builders/sentences';
+import { ORDER, STATIC_DIALOGUES, TAGS } from '../data/phrases';
+import { OB, obCompose, obRandom } from '../builders/orders';
+import { BL, blCompose, blRandom } from '../builders/sentences';
 import { shuffle, DAY } from '../lib/util';
 import { plain } from '../lib/japanese';
-import { TAGS } from '../data/phrases';
 import { J } from '../data/jlpt';
 import { caps } from '../state/claude';
-import { H } from '../react/legacyHooks';
-import { openLesson } from '../lessons/bridge';
+import { show } from '../app/nav';
 
 /* view: {type: 'home', complete?} | {type: 'card', q, mode, ord?} | {type: 'placement', ...} | {type: 'placed'}
          | {type: 'listen', d?} | {type: 'culture', c}
@@ -56,7 +51,7 @@ export function startSession(mode) {
 /* a phrase lesson from the Lessons tab (or today's): new phrases first, else a review of them */
 export function startPhraseLesson(t, i) {
   const ids = pChunks(t)[i]; if (!ids) return;
-  H.show('today'); T.phase = 'session'; T.curLesson = 'p:' + t + ':' + i;
+  show('today'); T.phase = 'session'; T.curLesson = 'p:' + t + ':' + i;
   const fresh = ids.filter(id => !S.items[id]);
   if (fresh.length) { T.Q = []; fresh.forEach(id => T.Q.push({ id, kind: 'intro' })); }
   else T.Q = shuffle(ids.map(id => ({ id, kind: 'rev' })));
@@ -137,4 +132,4 @@ export function listened() { T.listenDone = true; changed(); }
 
 /* ---------- today's culture lesson, and grammar ---------- */
 export function startCulture(c) { T.phase = 'culture'; showView({ type: 'culture', c }); }
-export function startGrammar() { const g = grammarToday(); if (!g) return; H.show('library'); openLesson(g); }
+export function startGrammar() { const g = grammarToday(); if (!g) return; show('library', { lesson: g }); }
