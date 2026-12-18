@@ -2,7 +2,7 @@
    params pass along what to open (e.g. a grammar lesson in Lessons). */
 import { useSyncExternalStore } from 'react';
 
-export const TABS = ['today', 'badges', 'deck', 'tango', 'media', 'library', 'culture', 'quiz', 'build', 'rp', 'kanji', 'tutor'];
+export const TABS = ['today', 'badges', 'deck', 'tango', 'media', 'library', 'read', 'culture', 'quiz', 'build', 'rp', 'kanji', 'tutor'];
 export const nav = { tab: 'today', keys: { today: 1 }, params: {}, seen: new Set(['today']) };
 let version = 0;
 const subs = new Set();
