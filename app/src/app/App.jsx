@@ -47,13 +47,13 @@ function Board() {
   );
 }
 
-const TAB_LABELS = [['today', 'sun', 'Today'], ['badges', 'trophy', 'Badges'], ['deck', 'messages-square', 'Phrases'], ['tango', 'book-a', 'Tango {単語|たんご}'], ['media', 'tv', 'Real media'], ['library', 'graduation-cap', 'Lessons'], ['read', 'book-open', 'Reading'], ['culture', 'landmark', 'Culture'], ['quiz', 'clipboard-check', 'Quiz'], ['build', 'blocks', 'Builders'], ['rp', 'drama', 'Roleplay'], ['kanji', 'brush', 'Kanji'], ['tutor', 'settings', 'Tutor & settings']];
+const TAB_LABELS = [['today', 'sun', 'Today', '{今日|きょう}'], ['badges', 'trophy', 'Badges', 'バッジ'], ['deck', 'messages-square', 'Phrases', 'フレーズ'], ['tango', 'book-a', 'Tango', '{単語|たんご}'], ['media', 'tv', 'Real media', 'メディア'], ['library', 'graduation-cap', 'Lessons', '{授業|じゅぎょう}'], ['read', 'book-open', 'Reading', '{読|よ}み{物|もの}'], ['culture', 'landmark', 'Culture', '{文化|ぶんか}'], ['quiz', 'clipboard-check', 'Quiz', 'クイズ'], ['build', 'blocks', 'Builders', '{組|く}み{立|た}て'], ['rp', 'drama', 'Roleplay', '{会話|かいわ}'], ['kanji', 'brush', 'Kanji', '{漢字|かんじ}'], ['tutor', 'settings', 'Tutor & settings', '{設定|せってい}']];
 function Tabs() {
   const ref = useRef(null);
   useEffect(() => { ref.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [nav.keys[nav.tab], nav.tab]);
   return (
     <nav id="tabs" ref={ref}>
-      {TAB_LABELS.map(([t, ic, label]) => <button key={t} data-t={t} aria-current={String(nav.tab === t)} onClick={() => show(t)}><i className={'ic i-' + ic} /><Ruby text={label} /></button>)}
+      {TAB_LABELS.map(([t, ic, en, ja]) => <button key={t} data-t={t} aria-current={String(nav.tab === t)} onClick={() => show(t)}><i className={'ic i-' + ic} /><span>{en}</span><span className="tja" lang="ja"><Ruby text={ja} /></span></button>)}
     </nav>
   );
 }

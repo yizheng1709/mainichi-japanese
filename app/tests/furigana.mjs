@@ -23,7 +23,8 @@ await page.click('#tabs button[data-t="badges"]');
 check('badge names have furigana', (await tap('#v-badges .ach .jn ruby')) === true);
 check('rank name has furigana', (await tap('#v-badges .rankc ruby')) === true);
 await page.click('#tabs button[data-t="tango"]');
-check('Tango tab label has furigana', (await page.$('#tabs button[data-t="tango"] ruby')) !== null);
+check('every tab has its Japanese name', await page.$$eval('#tabs button[data-t]', b => b.every(x => /[\u3040-\u30ff\u4e00-\u9fff]/.test(x.textContent))));
+check('kanji tab names have furigana', (await page.$$('#tabs button[data-t] ruby')).length >= 10);
 check('Tango heading has furigana', (await tap('#v-tango h2 ruby')) === true);
 // hover lift on a word-list card
 const card = await page.$('#v-tango .vcard');

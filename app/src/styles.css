@@ -34,7 +34,8 @@ nav#tabs::-webkit-scrollbar{display:none}
 nav#tabs button{flex:none;border:0;border-radius:0;background:none;padding:10px 6px;font-size:14.5px;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap}
 nav#tabs button:hover{color:var(--ink)}
 nav#tabs button[aria-current=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--ver)}
-@media(min-width:601px){nav#tabs{justify-content:space-between}nav#tabs button{flex-direction:column;gap:3px;padding:8px 2px 7px;font-size:12.5px;line-height:1.2}nav#tabs button .ic{width:20px;height:20px}}
+@media(min-width:601px){nav#tabs{justify-content:space-between}nav#tabs button{flex-direction:column;gap:3px;padding:8px 2px 7px;font-size:12.5px;line-height:1.2}nav#tabs button .ic{width:20px;height:20px}nav#tabs .tja{font-size:11px;height:22px;display:flex;align-items:flex-end;justify-content:center}}
+nav#tabs button{gap:5px}nav#tabs .tja{font-weight:500}nav#tabs .tja rt{font-size:8px}
 h2{font-size:24px;line-height:1.15;margin:20px 0 8px}
 .mute{color:var(--mute)}.small{font-size:14px}
 /* step rail */
