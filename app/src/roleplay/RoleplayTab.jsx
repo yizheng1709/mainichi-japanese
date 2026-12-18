@@ -13,6 +13,8 @@ import { caps } from '../state/claude';
 
 /* ---- the roleplay in progress, kept while the app is open (it carries on if you switch tabs) ---- */
 const pick = { scene: 'cafe', mode: 'free' };
+/* open the picker on a scene in Mission mode (from a culture scenario's "Practice it") */
+export function presetRoleplay(scene) { pick.scene = scene; pick.mode = 'mission'; changed(); }
 let rp = null; // {r, mode, lines: [{me, jp, en, showEn}], tasks: [{t, done}], busy, over, ended, turns, err, hint}
 let version = 0, sessions = 0;
 const subs = new Set();
