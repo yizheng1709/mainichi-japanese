@@ -232,3 +232,15 @@ button.achmini b{display:block;font-size:14px;line-height:1.3}button.achmini .ba
 #wd h3{display:flex;align-items:center;gap:6px;margin:18px 0 6px}
 .wdhl{color:var(--ind2)}
 .wdex .j{font-size:17px;font-weight:500}
+
+/* graded reading */
+.rdtext{font-size:19px;line-height:2.1}
+.rdp{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;align-items:start;margin:0 0 6px}
+.rdp p{margin:0}.rdp .rden{grid-column:2;font-size:14px;line-height:1.5;margin:-2px 0 8px}
+.rdplay{min-height:36px;width:36px;padding:0;margin-top:6px}
+.lk{text-decoration:underline dotted var(--ind2);text-decoration-thickness:2px;text-underline-offset:5px;cursor:pointer;border-radius:4px}
+.lk:hover,.lk:focus-visible{background:color-mix(in srgb,var(--ind2) 12%,transparent)}
+.rdlook{position:fixed;left:12px;right:12px;bottom:12px;max-width:680px;margin:0 auto;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border:1px solid var(--ind2);border-radius:12px;background:var(--card);box-shadow:0 10px 24px -14px rgba(10,20,50,.5)}
+.rdlook .rdw{font-size:20px}.rdlook .row{margin:0}
+#rd{padding-bottom:90px}
+.rdq p{margin:14px 0 6px}

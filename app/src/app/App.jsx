@@ -15,6 +15,7 @@ import { TangoTab } from '../tango/TangoTab';
 import { MediaTab } from '../media/MediaTab';
 import { LessonsTab } from '../lessons/LessonsTab';
 import { CultureTab } from '../culture/CultureTab';
+import { ReadingTab } from '../reading/ReadingTab';
 import { QuizTab } from '../quiz/QuizTab';
 import { BuildersTab } from '../builders/Builders';
 import { RoleplayTab } from '../roleplay/RoleplayTab';
@@ -46,7 +47,7 @@ function Board() {
   );
 }
 
-const TAB_LABELS = [['today', 'sun', 'Today'], ['badges', 'trophy', 'Badges'], ['deck', 'messages-square', 'Phrases'], ['tango', 'book-a', 'Tango {単語|たんご}'], ['media', 'tv', 'Real media'], ['library', 'graduation-cap', 'Lessons'], ['culture', 'landmark', 'Culture'], ['quiz', 'clipboard-check', 'Quiz'], ['build', 'blocks', 'Builders'], ['rp', 'drama', 'Roleplay'], ['kanji', 'brush', 'Kanji'], ['tutor', 'settings', 'Tutor & settings']];
+const TAB_LABELS = [['today', 'sun', 'Today'], ['badges', 'trophy', 'Badges'], ['deck', 'messages-square', 'Phrases'], ['tango', 'book-a', 'Tango {単語|たんご}'], ['media', 'tv', 'Real media'], ['library', 'graduation-cap', 'Lessons'], ['read', 'book-open', 'Reading'], ['culture', 'landmark', 'Culture'], ['quiz', 'clipboard-check', 'Quiz'], ['build', 'blocks', 'Builders'], ['rp', 'drama', 'Roleplay'], ['kanji', 'brush', 'Kanji'], ['tutor', 'settings', 'Tutor & settings']];
 function Tabs() {
   const ref = useRef(null);
   useEffect(() => { ref.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [nav.keys[nav.tab], nav.tab]);
@@ -58,8 +59,8 @@ function Tabs() {
 }
 
 /* each tab is drawn the first time it's opened and again (fresh) each time it's opened after that */
-const VIEWS = { today: TodayTab, deck: PhrasesTab, tango: TangoTab, media: MediaTab, kanji: KanjiTab, library: LessonsTab, build: BuildersTab, culture: CultureTab, quiz: QuizTab, rp: RoleplayTab, tutor: TutorTab, badges: BadgesTab };
-const ORDER = ['today', 'deck', 'tango', 'media', 'kanji', 'library', 'build', 'culture', 'quiz', 'rp', 'tutor', 'badges'];
+const VIEWS = { today: TodayTab, deck: PhrasesTab, tango: TangoTab, media: MediaTab, kanji: KanjiTab, library: LessonsTab, read: ReadingTab, build: BuildersTab, culture: CultureTab, quiz: QuizTab, rp: RoleplayTab, tutor: TutorTab, badges: BadgesTab };
+const ORDER = ['today', 'deck', 'tango', 'media', 'kanji', 'library', 'read', 'build', 'culture', 'quiz', 'rp', 'tutor', 'badges'];
 function Sections() {
   return (
     <main>
