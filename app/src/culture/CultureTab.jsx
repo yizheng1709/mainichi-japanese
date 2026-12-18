@@ -4,9 +4,11 @@ import { C } from '../data/culture';
 import { CultureLesson, shuffled } from './CultureLesson';
 import { seenK } from '../lib/kanjiLog';
 import { T as Today } from '../today/session';
+import { SC } from '../data/scenarios';
+import { Scenario, ScenarioList } from './Scenarios';
 
 /* filters are kept while the app is open, like the rest of the tab's settings */
-const prefs = { topic: 'all', show: 'all' };
+const prefs = { topic: 'all', show: 'all', mode: 'lessons' };
 const topics = () => [...new Set(C.map(c => c.topic))];
 
 function Chip({ on, label, ...data }) {
@@ -19,6 +21,9 @@ export function CultureTab() {
   const [topic, setTopicState] = useState(prefs.topic);
   const [show, setShowState] = useState(prefs.show);
   const [open, setOpen] = useState(null); // {lesson, list, at}
+  const [mode, setModeState] = useState(prefs.mode); // 'lessons' | 'scenarios'
+  const [sc, setSc] = useState(null); // the open scenario
+  const setMode = m => { prefs.mode = m; setModeState(m); };
   const setTopic = t => { prefs.topic = t; setTopicState(t); };
   const setShow = s => { prefs.show = s; setShowState(s); };
   const read = c => S.cDone.includes(c.id);
@@ -50,10 +55,22 @@ export function CultureTab() {
     );
   }
 
+  if (sc) {
+    const i = SC.indexOf(sc), nxt = SC.slice(i + 1).find(x => !(x.id in S.cs)) || SC.find(x => !(x.id in S.cs) && x !== sc) || SC[(i + 1) % SC.length];
+    return <Scenario key={sc.id} sc={sc} onBack={() => { setSc(null); window.scrollTo(0, 0); }} onNext={() => { setSc(nxt); window.scrollTo(0, 0); }} />;
+  }
+  const modes = (
+    <div className="kseg" role="group" aria-label="Culture" style={{ margin: '0 0 12px' }}>
+      <button data-cmode="lessons" aria-pressed={mode === 'lessons'} onClick={() => setMode('lessons')}>Lessons</button>
+      <button data-cmode="scenarios" aria-pressed={mode === 'scenarios'} onClick={() => setMode('scenarios')}>What would you do? <small>{Object.keys(S.cs).length}/{SC.length}</small></button>
+    </div>
+  );
+  if (mode === 'scenarios') return <><h1 className="ltitle">Culture</h1>{modes}<ScenarioList onOpen={x => { setSc(x); window.scrollTo(0, 0); }} /></>;
   const L = filter(topic, show), nx = C.find(c => !read(c) && (topic === 'all' || c.topic === topic));
   return (
     <>
       <h1 className="ltitle">Culture</h1>
+      {modes}
       <p className="mute small">{C.length} short lessons on how Japan works: etiquette, food and seasons, pop culture, history. Read as many as you like; each ends with one question. {S.cDone.length} of {C.length} read. Read ones show up in the Quiz tab.</p>
       <div className="bar" aria-hidden="true" style={{ margin: '8px 0 12px' }}><i style={{ width: Math.round(S.cDone.length / C.length * 100) + '%' }} /></div>
       <div className="row" style={{ margin: '0 0 10px' }}>
