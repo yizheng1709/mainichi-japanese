@@ -24,9 +24,10 @@ import { MockQuestion } from '../lessons/LessonsTab';
 import { AnswerBox } from '../quiz/AnswerBox';
 import { CultureLesson, shuffled } from '../culture/CultureLesson';
 import * as X from './session';
+import { WordOfDay, wordToday, wordDoneToday } from './WordOfDay';
 import { show } from '../app/nav';
 
-const STEPIC = { review: 'repeat', new: 'circle-plus', grammar: 'book-open-text', listen: 'headphones', media: 'tv', culture: 'landmark' };
+const STEPIC = { review: 'repeat', new: 'circle-plus', grammar: 'book-open-text', listen: 'headphones', media: 'tv', culture: 'landmark', word: 'sparkles' };
 const VERDICT = { correct: 'Correct', close: 'Close', wrong: 'Not yet' };
 
 /* the day's steps: review, new phrases, grammar, listen, real Japanese (+ culture every 3 days).
@@ -40,6 +41,7 @@ function Steps({ cur, note, onStep }) {
     ['listen', 'Listen', 'Short dialogue', X.T.listenDone],
     ['media', 'Real Japanese', inpTot() + ' / ' + S.inp.goal + ' min', inpTot() >= S.inp.goal],
   ];
+  if (S.placed) { const w = wordToday(); st.push(['word', 'Word of the day', w.w + ' · N' + w.lv, wordDoneToday()]); }
   const cu = cultureToday();
   if (cu) { const dn = loggedToday('c:' + cu.id); st.push(['culture', '+ Culture', cu.title + (!dn && S.cDone.includes(cu.id) ? ' · review' : ''), dn]); }
   const all = st.every(s => s[3]);
@@ -77,6 +79,7 @@ function Home({ complete }) {
     else if (k === 'grammar') { if (grammarToday()) X.startGrammar(); else show('library'); }
     else if (k === 'listen') X.startListen();
     else if (k === 'media') show('media');
+    else if (k === 'word') X.startWord();
     else if (k === 'culture') { const cu = cultureToday(); if (cu) X.startCulture(cu); }
   };
   return (
@@ -93,6 +96,7 @@ function Home({ complete }) {
         <button className="pri" id="go" disabled={!(due + nl)} onClick={() => X.startSession()}>Start all: {due} reviews{th ? ' + ' + nl + ' new' : ''}</button>
         {g && !grammarDoneToday() && <button id="go-gram" onClick={X.startGrammar}>{grammarIsReview() ? 'Grammar review' : 'Grammar'}: <Ruby text={g.title.split(':')[0]} /></button>}
         {cd && <button id="go-cult" onClick={() => X.startCulture(cultureDue())}>Culture: {cd.title}</button>}
+        {!wordDoneToday() && <button id="go-word" onClick={() => X.startWord()}><i className="ic i-sparkles" />Word of the day</button>}
         <button id="go-listen" onClick={X.startListen}>Listening dialogue</button>
         <button id="go-media" onClick={() => show('media')}>Real media picks</button>
         <button id="go-lessons" onClick={() => show('library')}><i className="ic i-graduation-cap" />All lessons</button>
@@ -375,5 +379,6 @@ export function TodayTab() {
   if (v.type === 'placed') return <Placed key={v.key} v={v} />;
   if (v.type === 'listen') return <Listen key={v.key} v={v} />;
   if (v.type === 'culture') return <CultureToday key={v.key} c={v.c} />;
+  if (v.type === 'word') return <WordOfDay key={v.key} fresh={v.another} steps={<Steps cur="word" />} onHome={() => X.home()} />;
   return <Home key={v.key} complete={v.complete} />;
 }

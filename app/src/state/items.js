@@ -1,5 +1,6 @@
 /* Every reviewable item by id: phrases, Tango words, grammar drills, conjugations, JLPT questions, saved words */
 import { S, VID } from "./store";
+import { WD } from '../data/wordOfDay';
 import { esc } from "../lib/util";
 import { plain } from "../lib/japanese";
 import { D, TAGS, TB, WHO, WHOID } from "../data/phrases";
@@ -29,3 +30,7 @@ Object.keys(S.items).forEach(registerJ);
 VLIST.rp={name:"From roleplays",group:"Roleplay"};VLIST.kj={name:"From the Kanji tab",group:"Kanji"};
 export function registerRP(id){if(ITEM[id]||!S.rpw[id])return;const w=S.rpw[id];ITEM[id]={id,tag:"vocab",lvl:0,jp:w.jp,en:w.en,cas:"",note:w.src==="kanji"?"Saved from the Kanji tab.":"Saved from a roleplay.",who:"",tb:"",v:{list:w.src==="kanji"?"kj":"rp",jl:0,pos:"n",ex:"",exen:""}}}
 Object.keys(S.rpw).forEach(registerRP);
+/* a Word of the day you added (or missed in its quiz) becomes a review item, shown as Tango · Word of the day */
+VLIST.wd={name:"Word of the day",group:"Today"};
+export function registerWD(id){if(ITEM[id])return;const w=WD.find(x=>"wd:"+x.id===id);if(!w)return;ITEM[id]={id,tag:"vocab",lvl:0,jp:w.w,en:w.en,cas:"",note:w.n||"",who:"",tb:"",v:{list:"wd",jl:w.lv,pos:"n",ex:w.ex[0][0].replace(/[<>]/g,""),exen:w.ex[0][1]}}}
+Object.keys(S.items).forEach(registerWD);
