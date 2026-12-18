@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { S, save, statusOf, useProgress } from '../state/store';
 import { MEDIA } from '../data/phrases';
+import { Miner } from './Miner';
 import { IK, inpDay, inpTot, inpAll, fmtH, lastDays, MILESTONES, GOALS, TIMER_CAP, inpAdd, inpDelete, inpStreak, inpBest, ringData } from './input';
 
 /* today's minutes against the goal, as a ring, with the streak and total */
@@ -144,6 +145,7 @@ export function MediaTab() {
     <>
       <h2>Real Japanese tracker</h2>
       <Tracker />
+      <Miner />
       <Stats />
       <h3>Last 30 days</h3>
       <Chart />

@@ -27,8 +27,8 @@ Object.keys(S.items).forEach(registerConj);
 export function registerJ(id){if(ITEM[id])return;const m=/^j-(\d)-(\d+)$/.exec(id);if(!m||!J[m[1]]||!J[m[1]][+m[2]])return;const q=J[m[1]][+m[2]];ITEM[id]={id,tag:"jlpt",lvl:0,jp:q.o[q.a],en:q.s.replace(/\[\[|\]\]/g,""),cas:"",note:q.ex,gp:"JLPT N"+m[1],mcq:{lv:+m[1],i:+m[2]}}}
 Object.keys(S.items).forEach(registerJ);
 /* words saved from roleplays become review items, shown as Tango · From roleplays */
-VLIST.rp={name:"From roleplays",group:"Roleplay"};VLIST.kj={name:"From the Kanji tab",group:"Kanji"};VLIST.rd={name:"From reading",group:"Reading"};
-const SRC={kanji:["kj","Saved from the Kanji tab."],read:["rd","Saved from a story in Reading."]};
+VLIST.rp={name:"From roleplays",group:"Roleplay"};VLIST.kj={name:"From the Kanji tab",group:"Kanji"};VLIST.rd={name:"From reading",group:"Reading"};VLIST.mn={name:"Mined from media",group:"Real media"};
+const SRC={kanji:["kj","Saved from the Kanji tab."],read:["rd","Saved from a story in Reading."],mine:["mn","Mined from real Japanese media."]};
 export function registerRP(id){if(ITEM[id]||!S.rpw[id])return;const w=S.rpw[id];ITEM[id]={id,tag:"vocab",lvl:0,jp:w.jp,en:w.en,cas:"",note:(SRC[w.src]||["rp","Saved from a roleplay."])[1],who:"",tb:"",v:{list:(SRC[w.src]||["rp"])[0],jl:0,pos:"n",ex:"",exen:""}}}
 Object.keys(S.rpw).forEach(registerRP);
 /* a Word of the day you added (or missed in its quiz) becomes a review item, shown as Tango · Word of the day */
