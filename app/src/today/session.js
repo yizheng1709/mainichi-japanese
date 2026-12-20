@@ -26,7 +26,7 @@ const showView = v => { T.view = { ...v, key: ++T.key }; changed(); };
 
 export function home(complete) { T.phase = 'home'; showView({ type: 'home', complete }); }
 /* coming back to Today: a session, listening or culture lesson in progress carries on */
-export function onShow() { if (!['session', 'listen', 'grammar', 'culture', 'word'].includes(T.phase)) home(); }
+export function onShow() { if (!['session', 'listen', 'grammar', 'culture', 'word', 'speak'].includes(T.phase)) home(); }
 
 /* random full orders and builder sentences in reviews: unlocked once you have studied 3+ phrases in that theme
    (the haircut builder, which has no theme, at 20 phrases overall) */
@@ -133,5 +133,7 @@ export function listened() { T.listenDone = true; changed(); }
 /* ---------- today's culture lesson, and grammar ---------- */
 export function startCulture(c) { T.phase = 'culture'; showView({ type: 'culture', c }); }
 /* the word of the day (another = pick a different one) */
+/* the speaking drill */
+export function startSpeak() { T.phase = 'speak'; showView({ type: 'speak' }); }
 export function startWord(another) { T.phase = 'word'; showView({ type: 'word', another: !!another }); }
 export function startGrammar() { const g = grammarToday(); if (!g) return; show('library', { lesson: g }); }

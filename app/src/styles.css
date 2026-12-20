@@ -314,3 +314,9 @@ small{font-size:max(12px,.8em)}
 .ptitle{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
 .ptitle .ic{width:24px;height:24px;color:var(--ver)}
 .ptitle .ltja{font-size:.9em;font-weight:700;color:var(--ver)}
+
+/* speaking */
+.mic.on{background:var(--ver);border-color:var(--ver);color:var(--onacc);animation:micpulse 1.2s ease-in-out infinite}
+@keyframes micpulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--ver) 25%,transparent)}}
+@media (prefers-reduced-motion:reduce){.mic.on{animation:none}}
+.ansmic{margin-top:6px}.micerr{margin:6px 0 0}
