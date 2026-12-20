@@ -9,3 +9,11 @@ Taken from the JMdict common-words table of the npm package @johnmorrisdotca/jis
 JLPT levels (the level of each word is the hardest of its kanji): Jonathan Waller's
 JLPT Resources, http://www.tanos.co.uk/jlpt/ , Creative Commons "BY" (CC BY).
 The JLPT has published no official kanji lists since 2010; these are one person's reconstruction.
+
+readings.json: on and kun readings for each kanji.
+
+Readings: KANJIDIC2, the property of the Electronic Dictionary Research and Development Group (EDRDG),
+used under the Creative Commons Attribution-ShareAlike 4.0 licence and the Group's conditions:
+https://www.edrdg.org/edrdg/licence.html
+This file is derived from it and is under the same licence (CC BY-SA 4.0).
+Taken from the kanji.json of github.com/davidluzgouveia/kanji-data.

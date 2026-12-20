@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { S, KEY, fillDefaults, notify, onSave } from './store';
 import { caps } from './claude';
-import { registerConj, registerJ, registerRP, registerWD } from './items';
+import { registerConj, registerJ, registerRP, registerWD, registerKR } from './items';
 import { summary } from './summary';
 import { applyScheme } from '../settings/schemes';
 import { voices } from '../audio/speech';
@@ -39,7 +39,7 @@ export function startCapabilities() {
         if (r.savedAt > S.savedAt) {
           try {
             Object.assign(S, JSON.parse(r.state)); applyScheme(); fillDefaults();
-            Object.keys(S.rpw).forEach(registerRP); Object.keys(S.items).forEach(registerConj); Object.keys(S.items).forEach(registerJ); Object.keys(S.items).forEach(registerWD);
+            Object.keys(S.rpw).forEach(registerRP); Object.keys(S.items).forEach(registerConj); Object.keys(S.items).forEach(registerJ); Object.keys(S.items).forEach(registerWD); Object.keys(S.items).forEach(registerKR);
             localStorage.setItem(KEY, JSON.stringify(S)); notify();
           } catch (e) {}
         }

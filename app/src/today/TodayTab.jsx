@@ -26,6 +26,8 @@ import { CultureLesson, shuffled } from '../culture/CultureLesson';
 import * as X from './session';
 import { WordOfDay, wordToday, wordDoneToday } from './WordOfDay';
 import { SpeakDrill } from '../speaking/SpeakDrill';
+import { KanjiReadingQuestion } from '../kanji/KanjiReading';
+import { primeReadings } from '../kanji/readings';
 import { show } from '../app/nav';
 
 const STEPIC = { review: 'repeat', new: 'circle-plus', grammar: 'book-open-text', listen: 'headphones', media: 'tv', culture: 'landmark', word: 'sparkles' };
@@ -222,6 +224,15 @@ function McReview({ v, it }) {
   );
 }
 
+/* a kanji reading: "how is 生 read in 先生?" (a different word each time it comes up) */
+function KrReview({ v, it }) {
+  const reps = (S.items[it.id] || {}).reps || 0;
+  const grades = ok => ok
+    ? <div className="grades" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))' }}><button data-g="3" onClick={() => X.grade(it.id, 3)}>Good<small>{preview(it.id, 3)}</small></button><button data-g="4" onClick={() => X.grade(it.id, 4)}>Easy<small>{preview(it.id, 4)}</small></button></div>
+    : <><p className="small mute" style={{ marginTop: 12 }}>It comes back later in this session until you get it right.</p><div className="grades" style={{ gridTemplateColumns: '1fr' }}><button className="pri" data-g="1" onClick={() => X.grade(it.id, 1)}>Next</button></div></>;
+  return <CardFrame v={v} kind="read" label="Kanji reading · review"><KanjiReadingQuestion k={it.kr} turn={reps} grades={grades} /></CardFrame>;
+}
+
 /* a full order or builder sentence: every option must be there */
 function OrderCard({ v }) {
   const o = v.q.o, M = o.bk ? BL[o.bk] : OB[o.pk];
@@ -369,12 +380,14 @@ function CultureToday({ c }) {
 /* ---------- the tab ---------- */
 export function TodayTab() {
   useProgress(); X.useToday();
+  useEffect(() => { primeReadings().then(ok => { if (ok) X.addKanjiReadings(); }); }, []); // add today's kanji readings to reviews
   const v = X.T.view;
   if (v.type === 'card') {
     const it = v.q.id && ITEM[v.q.id];
     if (v.mode === 'order') return <OrderCard key={v.key} v={v} />;
     if (v.mode === 'intro') return <Intro key={v.key} v={v} it={it} />;
     if (v.mode === 'mc') return <McReview key={v.key} v={v} it={it} />;
+    if (v.mode === 'kr') return <KrReview key={v.key} v={v} it={it} />;
     return <Review key={v.key} v={v} it={it} />;
   }
   if (v.type === 'placement') return <Placement key={v.key} v={v} />;

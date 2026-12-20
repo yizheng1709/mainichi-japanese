@@ -22,7 +22,7 @@ check('sort by most seen', (await page.$$eval(`${V} [data-k]`, b => b.map(x => x
 await page.click(`${V} [data-k="日"]`);
 await page.waitForSelector(`${V} #kdet .kseg`);
 check('card: header', /first seen 2026-12-01 · seen ×3/.test(await txt(`${V} #kdet .ctop`)));
-check('card: word it appeared in, with reading', /日本にほん/.test(await txt(`${V} #kdet .drow .j`)) && /in: 日本です/.test(await txt(`${V} #kdet`)));
+check('card: word it appeared in, with reading', /日本にほん/.test(await txt(`${V} #kdet .drow:not(.kre) .j`)) && /in: 日本です/.test(await txt(`${V} #kdet`)));
 await page.waitForSelector(`${V} #kcmb h3`);
 check('More words loads', /More words with 日/.test(await txt(`${V} #kcmb h3`)) && (await count(`${V} #kcmb [data-kwa]`)) > 0);
 const before = Object.keys((await st()).items).length;
