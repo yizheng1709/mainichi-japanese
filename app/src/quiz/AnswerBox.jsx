@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { S } from '../state/store';
 import { convert, justComposed, romajiInput } from '../answer/typing';
+import { MicButton } from '../speaking/MicButton';
 
 /* A box to type a Japanese answer: romaji turns into kana as you type, あ/ア switches to katakana,
    and a bar of kanji choices appears under it (the typing help is in answer/typing.js; it adds that bar itself).
@@ -24,6 +25,8 @@ export function AnswerBox({ onAnswer, onSkip, noSkip, disabled }) {
         {S.romaji && <button type="button" className="kk" id="kk" aria-pressed="false" title="Switch hiragana / katakana (or hold Shift for katakana)">あ</button>}
         <button className="pri" disabled={disabled}>Check</button>
       </form>
+      {/* or say it: what's heard fills the box, then Check */}
+      <div className="row ansmic"><MicButton id="amic" label="Say it instead" onText={(t, final) => { const el = inp.current; if (!el) return; el.value = t; if (final) el.focus(); }} /></div>
       {!noSkip && <div className="row"><button id="idk" disabled={disabled} onClick={onSkip}>I don't know</button>{S.romaji && <span className="mute small">あ/ア switches to katakana · or hold Shift while typing</span>}</div>}
     </>
   );

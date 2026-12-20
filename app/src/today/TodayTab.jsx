@@ -25,6 +25,7 @@ import { AnswerBox } from '../quiz/AnswerBox';
 import { CultureLesson, shuffled } from '../culture/CultureLesson';
 import * as X from './session';
 import { WordOfDay, wordToday, wordDoneToday } from './WordOfDay';
+import { SpeakDrill } from '../speaking/SpeakDrill';
 import { show } from '../app/nav';
 
 const STEPIC = { review: 'repeat', new: 'circle-plus', grammar: 'book-open-text', listen: 'headphones', media: 'tv', culture: 'landmark', word: 'sparkles' };
@@ -97,6 +98,7 @@ function Home({ complete }) {
         {g && !grammarDoneToday() && <button id="go-gram" onClick={X.startGrammar}>{grammarIsReview() ? 'Grammar review' : 'Grammar'}: <Ruby text={g.title.split(':')[0]} /></button>}
         {cd && <button id="go-cult" onClick={() => X.startCulture(cultureDue())}>Culture: {cd.title}</button>}
         {!wordDoneToday() && <button id="go-word" onClick={() => X.startWord()}><i className="ic i-sparkles" />Word of the day</button>}
+        <button id="go-speak" onClick={X.startSpeak}><i className="ic i-mic" />Speaking drill</button>
         <button id="go-listen" onClick={X.startListen}>Listening dialogue</button>
         <button id="go-media" onClick={() => show('media')}>Real media picks</button>
         <button id="go-lessons" onClick={() => show('library')}><i className="ic i-graduation-cap" />All lessons</button>
@@ -379,6 +381,7 @@ export function TodayTab() {
   if (v.type === 'placed') return <Placed key={v.key} v={v} />;
   if (v.type === 'listen') return <Listen key={v.key} v={v} />;
   if (v.type === 'culture') return <CultureToday key={v.key} c={v.c} />;
+  if (v.type === 'speak') return <SpeakDrill key={v.key} steps={<Steps cur="speak" />} onHome={() => X.home()} />;
   if (v.type === 'word') return <WordOfDay key={v.key} fresh={v.another} steps={<Steps cur="word" />} onHome={() => X.home()} />;
   return <Home key={v.key} complete={v.complete} />;
 }

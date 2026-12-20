@@ -23,7 +23,7 @@
     "test:phrases": "node tests/phrases.mjs",
     "test:today": "node tests/today.mjs",
     "test:shell": "node tests/shell.mjs",
-    "test:all": "for t in shell today phrases lessons tutor roleplay builders quiz tango kanji kanjitab state badges media culture furigana word reading scenarios mining; do node tests/$t.mjs ${URL:-http://localhost:4173/} | tail -1 | sed \"s/^/$t: /\"; done"
+    "test:all": "for t in shell today phrases lessons tutor roleplay builders quiz tango kanji kanjitab state badges media culture furigana word reading scenarios mining speaking; do node tests/$t.mjs ${URL:-http://localhost:4173/} | tail -1 | sed \"s/^/$t: /\"; done"
   },
   "dependencies": {
     "react": "^19.3.1",

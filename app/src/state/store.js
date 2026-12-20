@@ -11,7 +11,7 @@ try { const l = JSON.parse(localStorage.getItem(KEY) || "null"); if (l && l.item
 
 /* fields added after the first version: older saved progress gets them here */
 export function fillDefaults() {
- S.kanji=S.kanji||{};S.wd=S.wd||{date:null,id:null,done:{}};S.rd=S.rd||{};S.cs=S.cs||{};S.mine=S.mine||[];S.rdc=S.rdc||[];S.kw=S.kw||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.gScores=S.gScores||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.kwp=S.kwp||{};S.kwTrace=!!S.kwTrace;S.cq=S.cq||null;S.kqz=S.kqz||null;S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];S.ach=S.ach||{};S.ax=Object.assign({ob:0,owl:0,bird:0,pd:{}},S.ax||{});
+ S.kanji=S.kanji||{};S.wd=S.wd||{date:null,id:null,done:{}};S.rd=S.rd||{};S.cs=S.cs||{};S.mine=S.mine||[];S.spk=S.spk||{};S.rdc=S.rdc||[];S.kw=S.kw||{};S.gDone=S.gDone||[];S.cDone=S.cDone||[];S.gScores=S.gScores||{};S.jScores=S.jScores||{};S.inp=S.inp||{goal:15,log:{},notes:[],timer:null};S.vKnown=S.vKnown||{};S.vq=S.vq||{};S.kq=S.kq||{};S.kwp=S.kwp||{};S.kwTrace=!!S.kwTrace;S.cq=S.cq||null;S.kqz=S.kqz||null;S.rpw=S.rpw||{};S.rpLog=S.rpLog||[];S.ach=S.ach||{};S.ax=Object.assign({ob:0,owl:0,bird:0,pd:{}},S.ax||{});
 }
 fillDefaults();
 
