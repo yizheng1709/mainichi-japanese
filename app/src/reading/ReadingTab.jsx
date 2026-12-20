@@ -131,7 +131,6 @@ export function ReadingTab() {
   const pick = l => { setLv(l); S.rdLv = l; save(); };
   return (
     <>
-      <h2><i className="ic i-book-open" /> Reading · <Ruby text="{読|よ}み{物|もの}" /></h2>
       <p className="mute">Short stories about everyday life in Japan. Read the whole thing first, look up only what stops you, then answer the questions. Your reading speed is timed.</p>
       <div className="obtabs" role="group" aria-label="Level">{LV.map(l => <button key={l} type="button" className={'obc' + (l === lv ? ' on' : '')} aria-pressed={l === lv} data-rlv={l} onClick={() => pick(l)}>N{l}</button>)}</div>
       <div id="rdlist">{list.map(s => { const r = S.rd[s.id]; return (

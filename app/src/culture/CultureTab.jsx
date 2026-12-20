@@ -65,11 +65,10 @@ export function CultureTab() {
       <button data-cmode="scenarios" aria-pressed={mode === 'scenarios'} onClick={() => setMode('scenarios')}>What would you do? <small>{Object.keys(S.cs).length}/{SC.length}</small></button>
     </div>
   );
-  if (mode === 'scenarios') return <><h1 className="ltitle">Culture</h1>{modes}<ScenarioList onOpen={x => { setSc(x); window.scrollTo(0, 0); }} /></>;
+  if (mode === 'scenarios') return <>{modes}<ScenarioList onOpen={x => { setSc(x); window.scrollTo(0, 0); }} /></>;
   const L = filter(topic, show), nx = C.find(c => !read(c) && (topic === 'all' || c.topic === topic));
   return (
     <>
-      <h1 className="ltitle">Culture</h1>
       {modes}
       <p className="mute small">{C.length} short lessons on how Japan works: etiquette, food and seasons, pop culture, history. Read as many as you like; each ends with one question. {S.cDone.length} of {C.length} read. Read ones show up in the Quiz tab.</p>
       <div className="bar" aria-hidden="true" style={{ margin: '8px 0 12px' }}><i style={{ width: Math.round(S.cDone.length / C.length * 100) + '%' }} /></div>

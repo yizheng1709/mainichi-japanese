@@ -107,7 +107,6 @@ function JlptTable({ open }) {
 function LessonList({ go }) {
   return (
     <>
-      <h1 className="ltitle">Lessons</h1>
       <p className="mute small">Every lesson is open. Today's screen suggests one of each kind; if you already did it ahead, it shows as a review.</p>
       <PhraseLessons />
       <GrammarList open={g => go({ lesson: g })} />
