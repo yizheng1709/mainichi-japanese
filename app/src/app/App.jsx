@@ -66,7 +66,8 @@ function Sections() {
     <main>
       {ORDER.map(t => {
         const View = VIEWS[t], p = nav.params[t];
-        return <section key={t} id={'v-' + t} className={nav.tab === t ? '' : 'hidden'}>{nav.seen.has(t) && <View key={nav.keys[t]} {...(t === 'library' && p && p.lesson ? { start: { lesson: p.lesson } } : {})} />}</section>;
+        const L = TAB_LABELS.find(x => x[0] === t);
+        return <section key={t} id={'v-' + t} className={nav.tab === t ? '' : 'hidden'}>{nav.seen.has(t) && t !== 'today' && <h1 className="ltitle ptitle"><i className={'ic i-' + L[1]} />{L[2]} <span className="ltja" lang="ja"><Ruby text={L[3]} /></span></h1>}{nav.seen.has(t) && <View key={nav.keys[t]} {...(t === 'library' && p && p.lesson ? { start: { lesson: p.lesson } } : {})} />}</section>;
       })}
     </main>
   );

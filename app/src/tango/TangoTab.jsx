@@ -22,7 +22,7 @@ function Lists({ open }) {
   const lv = S.vLv || 0;
   return (
     <>
-      <h2><Ruby text="{単語|たんご} Tango · word lists" /></h2>
+      <h2>Word lists</h2>
       <p className="mute small">{VOC.length} high-frequency words in {VGROUPS.reduce((n, g) => n + g[2].length, 0)} lists. Add words to your reviews, mark ones you know, or take a quick quiz. JLPT levels are estimates (there's no official list since 2010).</p>
       <div className="row" style={{ margin: '0 0 6px' }}>
         {[0, 5, 4, 3, 2, 1].map(n => <button key={n} className={'obc' + (lv === n ? ' on' : '')} data-vlv={n} aria-pressed={lv === n} onClick={() => { S.vLv = n; save(); }}>{n ? 'N' + n : 'All levels'}</button>)}

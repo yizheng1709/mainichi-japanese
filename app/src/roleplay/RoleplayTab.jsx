@@ -91,7 +91,6 @@ function Picker() {
   const Chip = ({ on, children, ...d }) => <button type="button" className={'obc' + (on ? ' on' : '')} {...d} aria-pressed={!!on}>{children}</button>;
   return (
     <>
-      <h1 className="ltitle">Roleplay</h1>
       <p className="mute small">Pick a place. Claude plays the staff or local in natural Japanese; you type your replies (romaji is fine). Corrections and new words come at the end, so you can stay in the moment.</p>
       {!ok && <p className="note">Roleplay needs Claude to play the other person. Open this app inside Claude to use it.</p>}
       <div className="obtabs" style={{ marginTop: 12 }}>{RP.map(x => <Chip key={x.id} on={x.id === pick.scene} data-rps={x.id} onClick={() => set('scene', x.id)}>{x.name}</Chip>)}</div>

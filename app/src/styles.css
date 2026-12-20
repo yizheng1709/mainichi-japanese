@@ -309,3 +309,8 @@ small{font-size:max(12px,.8em)}
   .sidenav nav#tabs{margin-top:8px;gap:0}
   .sidenav nav#tabs button{min-height:34px;padding:5px 12px}
 }
+
+/* each tab's page title: English with the Japanese name beside it */
+.ptitle{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.ptitle .ic{width:24px;height:24px;color:var(--ver)}
+.ptitle .ltja{font-size:.9em;font-weight:700;color:var(--ver)}

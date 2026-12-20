@@ -79,7 +79,6 @@ function Settings({ start, redraw }) {
   const P = quizPools(), tot = Object.keys(QZT).filter(t => Q.types[t]).reduce((a, t) => a + P[t].length, 0), z = S.kqz;
   return (
     <>
-      <h1 className="ltitle">Quiz</h1>
       <p className="mute small">A mixed quiz on what you already know: words and phrases at 7+ day intervals (or marked known in Tango), kanji you've seen, grammar lessons you've learned and culture lessons you've read. Miss one and it goes back to reviews (grammar and culture lessons go back to "not done").</p>
       <h3>Include</h3>
       <div className="obtabs" role="group" aria-label="Include">{Object.keys(QZT).map(t => <Chip key={t} on={Q.types[t]} data-qzt={t} onClick={() => { Q.types[t] = Q.types[t] ? 0 : 1; redraw(); }}>{QZT[t]} <small>{P[t].length}</small></Chip>)}</div>

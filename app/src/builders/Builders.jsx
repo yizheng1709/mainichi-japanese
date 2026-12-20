@@ -180,7 +180,6 @@ export function BuildersTab() {
   const keys = [...Object.keys(BL), 'order'], name = k => k === 'order' ? 'Orders (café, food, bar…)' : BL[k].name;
   return (
     <>
-      <h1 className="ltitle">Builders</h1>
       <p className="mute small">Tap options and a full, natural sentence builds itself. <i className="ic i-volume-2" /> plays it; <i className="ic i-dices" /> gives you a random one to say out loud. Once you've studied 3+ phrases in a theme, random ones also show up in your reviews.</p>
       <div className="obtabs" style={{ marginTop: 12 }}>{keys.map(k => <Chip key={k} on={k === bt} data-bt={k} onClick={() => { tab = k; setBt(k); drew(); }}>{name(k)}</Chip>)}</div>
       <div id="bwrap">{bt === 'order' ? <OrderBuilder key={n} place="coffee" /> : <SentenceBuilder key={n} bk={bt} />}</div>

@@ -52,7 +52,6 @@ export function BadgesTab() {
   const list = achAll(), next = achNext(list, 3);
   return (
     <>
-      <h2><i className="ic i-trophy" /> Badges</h2>
       <p className="mute small">Earned from what you already do: reviews, lessons, roleplays, quizzes and real media. Each badge has tiers, from bronze up. Every tier is one point toward your rank.</p>
       <RankCard list={list} />
       {next.length > 0 && <><h3>Almost there</h3><div className="achg">{next.map(x => <BadgeCard key={x.a.id} x={x} earned={S.ach} />)}</div></>}

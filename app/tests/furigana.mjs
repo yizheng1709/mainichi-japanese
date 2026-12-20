@@ -24,8 +24,10 @@ check('badge names have furigana', (await tap('#v-badges .ach .jn ruby')) === tr
 check('rank name has furigana', (await tap('#v-badges .rankc ruby')) === true);
 await page.click('#tabs button[data-t="tango"]');
 check('every tab has its Japanese name', await page.$$eval('#tabs button[data-t]', b => b.every(x => /[\u3040-\u30ff\u4e00-\u9fff]/.test(x.textContent))));
+for (const t of ['badges','deck','tango','media','library','read','culture','quiz','build','rp','kanji','tutor']) { await page.click(`#tabs button[data-t="${t}"]`); await page.waitForTimeout(80); const h = await page.textContent(`#v-${t} h1.ptitle`).catch(() => ''); check(`${t} page title has its Japanese name`, /[\u3040-\u30ff\u4e00-\u9fff]/.test(h), h); }
 check('kanji tab names have furigana', (await page.$$('#tabs button[data-t] ruby')).length >= 10);
-check('Tango heading has furigana', (await tap('#v-tango h2 ruby')) === true);
+await page.click('#tabs button[data-t="tango"]');
+check('Tango page title has furigana', (await tap('#v-tango h1 ruby')) === true);
 // hover lift on a word-list card
 const card = await page.$('#v-tango .vcard');
 await card.hover(); await page.waitForTimeout(300);
