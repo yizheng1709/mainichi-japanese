@@ -320,3 +320,9 @@ small{font-size:max(12px,.8em)}
 @keyframes micpulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--ver) 25%,transparent)}}
 @media (prefers-reduced-motion:reduce){.mic.on{animation:none}}
 .ansmic{margin-top:6px}.micerr{margin:6px 0 0}
+
+/* kanji readings */
+.krk{color:var(--ver)}
+.krw{font-size:40px;letter-spacing:.05em}
+.krop{grid-template-columns:repeat(2,minmax(0,1fr))}.krop button{font-size:20px;text-align:center}
+.kre .j b{color:var(--ver)}

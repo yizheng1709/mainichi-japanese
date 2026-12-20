@@ -15,8 +15,8 @@ export const whoHTML=it=>it&&it.who?`<span class="heard">${HEARICON}You’ll hea
 VOC.forEach(v=>{ITEM[VID(v)]={id:VID(v),tag:"vocab",lvl:+v[1],jp:v[2],en:v[3],cas:"",note:"",who:"",tb:"",v:{list:v[0],jl:+v[1],pos:v[4],ex:v[5],exen:v[6]}}});
 /* drills become review items */
 G.forEach(g=>g.dr.forEach((d,i)=>{const id="g-"+g.id+"-"+i;ITEM[id]={id,tag:"grammar",lvl:0,jp:d[1],en:d[0],cas:"",note:"Hint: "+plain(d[2]),gp:plain(g.title),gid:g.id}}));
-export const tagLabel=it=>it.tag==="vocab"?"Tango · "+VLIST[it.v.list].name:it.tag==="grammar"||it.tag==="jlpt"?(it.tag==="grammar"?"Grammar · ":"")+it.gp:TAGS[it.tag];
-export const isPhrase=id=>ITEM[id]&&ITEM[id].tag!=="grammar"&&ITEM[id].tag!=="jlpt";
+export const tagLabel=it=>it.tag==="kanji"?"Kanji reading":it.tag==="vocab"?"Tango · "+VLIST[it.v.list].name:it.tag==="grammar"||it.tag==="jlpt"?(it.tag==="grammar"?"Grammar · ":"")+it.gp:TAGS[it.tag];
+export const isPhrase=id=>ITEM[id]&&ITEM[id].tag!=="grammar"&&ITEM[id].tag!=="jlpt"&&ITEM[id].tag!=="kanji";
 
 export function registerConj(id){
  if(ITEM[id])return;const m=/^c-([a-z]+)-([a-z]+)-(\d+)$/.exec(id);if(!m)return;
@@ -35,3 +35,6 @@ Object.keys(S.rpw).forEach(registerRP);
 VLIST.wd={name:"Word of the day",group:"Today"};
 export function registerWD(id){if(ITEM[id])return;const w=WD.find(x=>"wd:"+x.id===id);if(!w)return;ITEM[id]={id,tag:"vocab",lvl:0,jp:w.w,en:w.en,cas:"",note:w.n||"",who:"",tb:"",v:{list:"wd",jl:w.lv,pos:"n",ex:w.ex[0][0].replace(/[<>]/g,""),exen:w.ex[0][1]}}}
 Object.keys(S.items).forEach(registerWD);
+/* kanji readings ("how is 生 read in 先生?") review as kr:<kanji> */
+export function registerKR(id){if(ITEM[id]||!/^kr:./.test(id))return;const k=id.slice(3);ITEM[id]={id,tag:"kanji",lvl:0,jp:k,en:"Reading of "+k,cas:"",note:"",who:"",tb:"",kr:k}}
+Object.keys(S.items).forEach(registerKR);

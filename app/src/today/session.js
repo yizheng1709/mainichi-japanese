@@ -1,14 +1,15 @@
 /* Today's screen state and the review session: what's showing, the queue of cards, and every way to move on.
    React reads it with useToday(); the transitions below change it and redraw. */
 import { useSyncExternalStore } from 'react';
-import { S, save } from '../state/store';
-import { ITEM } from '../state/items';
+import { S, save, vAdd } from '../state/store';
+import { ITEM, registerKR } from '../state/items';
+import { readingsReady, krCandidates } from '../kanji/readings';
 import { dueIds, grade as srsGrade, todayLog } from '../state/srs';
 import { pChunks, planP, logLesson, themeToday, newIds, grammarToday } from '../plan/plan';
 import { ORDER, STATIC_DIALOGUES, TAGS } from '../data/phrases';
 import { OB, obCompose, obRandom } from '../builders/orders';
 import { BL, blCompose, blRandom } from '../builders/sentences';
-import { shuffle, DAY } from '../lib/util';
+import { shuffle, DAY, ymd } from '../lib/util';
 import { plain } from '../lib/japanese';
 import { J } from '../data/jlpt';
 import { caps } from '../state/claude';
@@ -34,12 +35,22 @@ export function orderPlaces() { return Object.keys(OB).filter(k => Object.keys(S
 export function buildKeys() { const n = Object.keys(S.items); return Object.keys(BL).filter(k => BL[k].tag ? n.filter(id => ITEM[id] && ITEM[id].tag === BL[k].tag).length >= 3 : n.length >= 20); }
 
 /* how a review is asked: JLPT question, sign reading, or alternating listen / say it */
-export function modeFor(id) { const it = ITEM[id], s = S.items[id]; if (it.mcq) return 'mc'; if (it.tag === 'sign') return 'read'; if (it.tag === 'grammar') return 'speak'; return (s && s.reps % 2 === 1) ? 'listen' : 'speak'; }
+export function modeFor(id) { const it = ITEM[id], s = S.items[id]; if (it.mcq) return 'mc'; if (it.kr) return 'kr'; if (it.tag === 'sign') return 'read'; if (it.tag === 'grammar') return 'speak'; return (s && s.reps % 2 === 1) ? 'listen' : 'speak'; }
 
+/* up to 2 kanji a day you keep seeing get their readings added to reviews (once the readings data has loaded) */
+const KR_PER_DAY = 2;
+export function addKanjiReadings() {
+  if (!readingsReady()) return;
+  const d = ymd(); if (!S.krDay || S.krDay.d !== d) S.krDay = { d, n: 0 };
+  const add = krCandidates().slice(0, Math.max(0, KR_PER_DAY - S.krDay.n));
+  add.forEach(k => { const id = 'kr:' + k; registerKR(id); vAdd(id, true); S.krDay.n++; });
+  if (add.length) save();
+}
 /* start a session: mode '' = reviews + today's new phrases, 'rev' = reviews only, 'new' = new only */
 export function startSession(mode) {
   if (typeof mode !== 'string') mode = '';
   T.curLesson = null;
+  if (mode !== 'new') addKanjiReadings();
   T.Q = mode === 'new' ? [] : dueIds().map(id => ({ id, kind: 'rev' }));
   const n = mode === 'rev' ? [] : newIds();
   if (n.length && themeToday()) T.curLesson = 'p:' + themeToday() + ':' + planP(themeToday());

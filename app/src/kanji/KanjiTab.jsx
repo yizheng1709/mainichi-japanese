@@ -7,6 +7,7 @@ import { lexOf, posHTML } from '../lib/wordTypes';
 import { KLV } from '../data/kanjiLevels';
 import { KCATS, KLVL, lvName, wLv, kcmbLoad, kApp, kwId, kcData } from './levels';
 import { KanjiWriter } from './KanjiWriter';
+import { KanjiReadings } from './KanjiReading';
 import { KanjiQuiz } from './KanjiQuiz';
 import { WritingPractice } from './WritingPractice';
 import { say } from '../audio/speech';
@@ -54,6 +55,7 @@ function Detail({ ch, head, children, have, n }) {
       <div className="ctop read"><span style={{ fontSize: 22 }}>{ch}</span><span>{head}</span></div>
       <div className="cbody">
         <div className="kwrap" id="kwt"><div className="kwbox"><KanjiWriter key={ch + ':' + n} ch={ch} /></div></div>
+        <KanjiReadings ch={ch} />
         {children}
         <MoreWords key={ch + ':' + n} ch={ch} have={have} />
       </div>

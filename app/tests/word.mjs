@@ -76,7 +76,12 @@ check('button hidden once done', !(await page.$('#go-word')));
 // after a reload it comes up in reviews, labelled Word of the day
 await page.reload(); await page.click('#v-today button.step[data-step="review"]');
 await page.waitForSelector('#v-today .ctop', { timeout: 3000 }).catch(() => {});
-const lab = await page.evaluate(() => document.querySelector('#v-today .card')?.textContent || '');
+let lab = '';
+for (let k = 0; k < 6; k++) { // kanji-reading cards (kanji from the word's sentences) may come first
+  lab = await page.evaluate(() => document.querySelector('#v-today .card')?.textContent || '');
+  if (/Word of the day/.test(lab) || !(await page.$('#kr .opts button'))) break;
+  await page.click('#kr .opts button'); await page.click('#kr button[data-g]'); await page.waitForTimeout(150);
+}
 check('review card for the word', /Word of the day/.test(lab), lab.slice(0, 120));
 await browser.close();
 check('no page errors', !errors.length, errors.join('; '));
