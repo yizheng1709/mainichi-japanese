@@ -54,7 +54,7 @@ function GrammarList({ open }) {
       <h2>Grammar</h2>
       <p className="mute small">All {G.length} lessons are open; click one to study it, practice or take its quiz. The Today screen suggests one a day. JLPT levels follow common study lists (there's no official list).</p>
       <div className="themes" style={{ marginBottom: 8 }}>{[0, 5, 4, 3, 2, 1].map(l => <button key={l} data-lv={l} aria-pressed={lv === l} onClick={() => { gLv = l; setLv(l); }}>{l ? 'N' + l : 'All levels'}<small>{l ? G.filter(g => LV[g.id] === l).length + ' lessons' : G.length + ' lessons'}</small></button>)}</div>
-      <table className="stack gl"><thead><tr><th>#</th><th>Lesson</th><th>JLPT</th><th>Status</th><th>Quiz score</th></tr></thead>
+      <div className="scroll"><table className="stack gl"><thead><tr><th>#</th><th>Lesson</th><th>JLPT</th><th>Status</th><th>Quiz score</th></tr></thead>
         <tbody>{G.map((g, i) => {
           if (lv && LV[g.id] !== lv) return null;
           const sc = S.gScores[g.id], done = S.gDone.includes(g.id);
@@ -63,7 +63,7 @@ function GrammarList({ open }) {
               <td>{today && today.id === g.id && !grammarDoneToday() ? (done ? <span className="st learning">Today · review</span> : <span className="st learning">Today</span>) : done ? <span className="st known">Studied</span> : <span className="mute">Not started</span>}</td>
               <td>{sc ? <><b>Best {sc.best}/10</b><div className="m">Last {sc.last}/10 · {sc.date}</div></> : <span className="mute">—</span>}</td></tr>
           );
-        })}</tbody></table>
+        })}</tbody></table></div>
     </>
   );
 }

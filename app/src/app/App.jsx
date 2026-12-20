@@ -31,7 +31,7 @@ function Board() {
   const yl = S.log[ymd(y)], t1 = endToday() + DAY, st = streak();
   let rank = 'Badges'; try { const r = achRank(); rank = plain(r.cur[1]) + ' · ' + r.pts; } catch (e) {}
   return (
-    <section className="board" aria-label="Today">
+    <section className={'board' + (nav.tab === 'today' ? '' : ' slim')} aria-label="Today">
       <div className="bmain">
         <div className="side"><span>← きのう Yesterday</span><b id="yday">{(yl ? yl.r : 0) + ' reviews'}</b></div>
         <div className="c"><div className="big"><ruby className="on">今日<rt>きょう</rt></ruby></div><div className="rom">KYŌ · TODAY</div></div>
@@ -93,11 +93,12 @@ export function App() {
   useNav();
   return (
     <>
-      <Board />
-      <Tabs />
-      <Sections />
+      {/* phones and tablets: board, tab bar, content in one column; laptops: board and tabs in a sidebar */}
+      <div className="shell">
+        <aside className="sidenav"><Board /><Tabs /></aside>
+        <div className="maincol"><Sections /><SyncLine /></div>
+      </div>
       <Toast />
-      <SyncLine />
     </>
   );
 }

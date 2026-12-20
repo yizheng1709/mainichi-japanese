@@ -250,3 +250,62 @@ button.achmini b{display:block;font-size:14px;line-height:1.3}button.achmini .ba
 #miner textarea,#miner input:not([type]){border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);min-height:44px}
 label.drow.mw input{width:22px;height:22px;justify-self:center}
 .mgr{margin:4px 0 8px}
+
+/* ---------- layout across screens ----------
+   phones/tablets: one column; the full station board on Today, a slim strip (streak, known, rank) on other tabs.
+   laptops (≥1100px): a sidebar with a compact board and the tabs listed down the side; content gets a wider column. */
+.board.slim{margin-top:10px}
+.board.slim .bmain{display:none}
+@media (min-width:1100px){
+  .wrap{max-width:1320px}
+  .shell{display:grid;grid-template-columns:260px minmax(0,1fr);gap:36px;align-items:start}
+  .sidenav{position:sticky;top:0;max-height:100vh;max-height:100dvh;overflow-y:auto;scrollbar-width:thin;padding:0 2px 16px}
+  .maincol{max-width:960px;padding-top:14px}
+  /* compact board */
+  .sidenav .board,.sidenav .board.slim{margin-top:18px}
+  .sidenav .board .bmain,.sidenav .board.slim .bmain{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:14px 14px 12px}
+  .sidenav .bmain .c{grid-column:1/-1;order:-1}
+  .sidenav .bmain .big{font-size:44px}
+  .sidenav .bmain .rom{font-size:12px}
+  .sidenav .side{font-size:12px}.sidenav .side b{font-size:15px}
+  .sidenav .stripe{flex-direction:column;align-items:flex-start;gap:6px;padding:10px 14px;font-size:13px}
+  .sidenav .stripe .rankb{align-self:stretch}
+  /* tabs down the side */
+  .sidenav nav#tabs{position:static;flex-direction:column;justify-content:flex-start;margin:14px 0 0;border-bottom:0;overflow:visible;gap:2px}
+  .sidenav nav#tabs button{flex-direction:row;align-items:center;gap:10px;padding:8px 12px;min-height:42px;font-size:14.5px;line-height:1.3;border-bottom:0;border-left:3px solid transparent;border-radius:0 10px 10px 0;text-align:left}
+  .sidenav nav#tabs button .ic{width:19px;height:19px;flex:none}
+  .sidenav nav#tabs .tja{height:auto;margin-left:auto;font-size:12.5px;color:var(--mute);display:inline}
+  .sidenav nav#tabs button[aria-current=true]{border-left-color:var(--ver);background:var(--soft)}
+  .sidenav nav#tabs button:hover{background:var(--soft)}
+  #sync{margin-top:24px}
+  /* badge pop-ups go top right, clear of the reading look-up bar */
+  #toast{top:20px;bottom:auto;left:auto;right:24px;transform:none}
+  /* reading: keep lines comfortable */
+  .rdtext{font-size:20px}
+  .rdlook{left:auto;right:max(24px,calc((100vw - 1320px) / 2 + 24px));width:min(560px,calc(100vw - 360px))}
+}
+/* settings: on phones the label sits above its control instead of being squeezed beside it */
+@media (max-width:600px){
+  .set{grid-template-columns:1fr;gap:6px}
+  .set select{width:100%}
+  .set > .row{display:flex;flex-wrap:nowrap}.set > .row select{flex:1}
+}
+/* touch screens: small chips and mini buttons get a full-size tap area */
+@media (max-width:600px),(pointer:coarse){
+  .obc{min-width:44px;min-height:44px}
+  .pchip{min-width:44px;min-height:44px}
+  .vrow .vex .mini,button.mini{min-height:40px;min-width:40px}
+}
+small{font-size:max(12px,.8em)}
+.jl{font-size:12px}
+/* short laptop screens: a tighter sidebar so every tab fits without scrolling */
+@media (min-width:1100px) and (max-height:880px){
+  .sidenav .board,.sidenav .board.slim{margin-top:12px}
+  .sidenav .bmain .big{font-size:34px}.sidenav .bmain .rom{display:none}
+  .sidenav .board .bmain,.sidenav .board.slim .bmain{padding:10px 14px 8px}
+  .sidenav .stripe{flex-direction:row;flex-wrap:wrap;gap:4px 12px;padding:8px 14px}
+  .sidenav .stripe > span:first-child{display:none}
+  .sidenav .stripe .rankb{min-height:34px;padding:2px 10px}
+  .sidenav nav#tabs{margin-top:8px;gap:0}
+  .sidenav nav#tabs button{min-height:34px;padding:5px 12px}
+}
