@@ -37,5 +37,7 @@ KNOWN QUIZ: ${S.kqz?S.kqz.last+"/"+S.kqz.of+" on "+S.kqz.date:"not taken"}
 COUNTER QUIZ: ${S.cq?"best "+S.cq.best+"/"+S.cq.of+", last "+S.cq.last:"not taken"}
 KANJI QUIZ SCORES: ${Object.keys(S.kq).map(c=>(KCATS.find(x=>x[0]===c)||[0,c])[1]+" best "+S.kq[c].best+"/"+S.kq[c].of+", last "+S.kq[c].last).join("; ")||"none yet"}
 KANJI WRITING: ${(()=>{const w=Object.entries(S.kwp||{});if(!w.length)return"not practiced yet";const miss=w.filter(([k,v])=>!v.ok).map(([k])=>k);return w.length+" kanji practiced, "+(w.length-miss.length)+" perfect from memory last time"+(miss.length?"; needs work: "+miss.join(""):"")})()}
+STICKY CARDS (forgotten 4+ times; use the memory hook if there is one): ${(()=>{const l=Object.keys(S.items).filter(id=>ITEM[id]&&S.items[id].leech);return l.map(id=>f(id)+(S.lh[id]&&S.lh[id].t?" [hook: "+S.lh[id].t+"]":"")).join("; ")||"none"})()}
+SHADOWING & DICTATION (last 7 days): ${(()=>{const d=[...Array(7)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-i);return ymd(x)});const sh=d.reduce((n,k)=>n+(S.shd[k]||0),0),dn=d.reduce((n,k)=>n+((S.dct[k]||{}).n||0),0),dk=d.reduce((n,k)=>n+((S.dct[k]||{}).ok||0),0);return sh+" phrases shadowed; dictation "+dk+"/"+dn+" exactly right"})()}
 KANJI SEEN (${Object.keys(S.kanji).length}): ${Object.keys(S.kanji).join("")||"none"}`;
 }

@@ -26,6 +26,10 @@ import { CultureLesson, shuffled } from '../culture/CultureLesson';
 import * as X from './session';
 import { WordOfDay, wordToday, wordDoneToday } from './WordOfDay';
 import { SpeakDrill } from '../speaking/SpeakDrill';
+import { Shadow } from '../speaking/Shadow';
+import { Dictation } from '../speaking/Dictation';
+import { LeechList, LeechNote, leechIds } from './Leeches';
+import { Pitch } from '../pitch/Pitch';
 import { KanjiReadingQuestion } from '../kanji/KanjiReading';
 import { primeReadings } from '../kanji/readings';
 import { show } from '../app/nav';
@@ -94,6 +98,7 @@ function Home({ complete }) {
       <p className="small" style={{ margin: '0 0 6px' }}><b>Today's theme</b> <span className="mute">· new phrases come from here; reviews mix every theme</span></p>
       <div className="themes">{TAGSORT.map(t => { const s = themeStats(t); return <button key={t} data-th={t} aria-pressed={t === th} className={s.started >= s.all ? 'full' : undefined} onClick={() => { S.theme = t; S.themeDate = ymd(); save(); X.home(); }}>{TAGS[t]}<small>{s.started}/{s.all} started</small></button>; })}</div>
       {th && !nl && !loggedToday('p:' + th + ':' + planP(th)) && <p className="note">You already did {TAGS[th]} {planP(th) + 1}, so today it's a review. Tap New phrases to review it, or pick any lesson in the Lessons tab.</p>}
+      {leechIds().length > 0 && <p className="note"><b><i className="ic i-flame" /> {leechIds().length} sticky card{leechIds().length > 1 ? 's' : ''}</b> keep slipping away. <button type="button" className="small" id="go-leech" onClick={X.startLeeches}>Get help with {leechIds().length > 1 ? 'them' : 'it'}</button></p>}
       {fails > 0 && <p className="note"><b>{fails} missed phrase{fails > 1 ? 's' : ''}</b> waiting. Each stays in your session until you get it right.</p>}
       <div className="row">
         <button className="pri" id="go" disabled={!(due + nl)} onClick={() => X.startSession()}>Start all: {due} reviews{th ? ' + ' + nl + ' new' : ''}</button>
@@ -101,6 +106,8 @@ function Home({ complete }) {
         {cd && <button id="go-cult" onClick={() => X.startCulture(cultureDue())}>Culture: {cd.title}</button>}
         {!wordDoneToday() && <button id="go-word" onClick={() => X.startWord()}><i className="ic i-sparkles" />Word of the day</button>}
         <button id="go-speak" onClick={X.startSpeak}><i className="ic i-mic" />Speaking drill</button>
+        <button id="go-shadow" onClick={X.startShadow}><i className="ic i-audio-lines" />Shadowing</button>
+        <button id="go-dict" onClick={X.startDict}><i className="ic i-keyboard" />Dictation</button>
         <button id="go-listen" onClick={X.startListen}>Listening dialogue</button>
         <button id="go-media" onClick={() => show('media')}>Real media picks</button>
         <button id="go-lessons" onClick={() => show('library')}><i className="ic i-graduation-cap" />All lessons</button>
@@ -122,11 +129,11 @@ function CardFrame({ v, kind, label, children }) {
   );
 }
 /* the phrase in Japanese with Play and Show readings */
-function Phrase({ jp, style }) {
+function Phrase({ jp, style, pitch }) {
   const [all, setAll] = useState(false);
   return <>
     <div className={'jp' + (all ? ' allr' : '')} id="rj" style={style}><Ruby text={jp} /></div>
-    <div className="row" style={{ marginTop: 4 }}><button id="rp" onClick={() => say(jp)}><i className="ic i-volume-2" />Play</button><button id="ra" onClick={() => setAll(a => !a)}>Show readings</button></div>
+    <div className="row" style={{ marginTop: 4 }}><button id="rp" onClick={() => say(jp)}><i className="ic i-volume-2" />Play</button><button id="ra" onClick={() => setAll(a => !a)}>Show readings</button>{pitch && <Pitch w={jp} />}</div>
   </>;
 }
 const Extras = ({ it, noteRuby }) => <>
@@ -158,8 +165,9 @@ function Reveal({ it, res, mode }) {
   const grades = res && res.v === 'close' ? [[1, 'Again'], [2, 'Hard']] : [[1, 'Again'], [2, 'Hard'], [3, 'Good'], [4, 'Easy']];
   return <>
     {res && <div className={'verdict ' + res.v}><b>{VERDICT[res.v]}</b>{res.you ? <>You typed: {res.you}<br /></> : null}{res.fb || ''}{res.nat ? <><br />Natural: {res.nat}</> : null}</div>}
-    <Phrase jp={it.jp} style={{ marginTop: 12 }} />
+    <Phrase jp={it.jp} style={{ marginTop: 12 }} pitch={it.tag === 'vocab'} />
     <p className="en"><Ruby text={it.en} /></p><Heard who={it.who} />
+    <LeechNote id={it.id} />
     <Extras it={it} noteRuby />
     {res && res.v === 'wrong' ? <>
       <p className="small mute" style={{ marginTop: 14 }}>Say it out loud twice. It comes back later in this session until you get it right.</p>
@@ -394,6 +402,9 @@ export function TodayTab() {
   if (v.type === 'placed') return <Placed key={v.key} v={v} />;
   if (v.type === 'listen') return <Listen key={v.key} v={v} />;
   if (v.type === 'culture') return <CultureToday key={v.key} c={v.c} />;
+  if (v.type === 'shadow') return <Shadow key={v.key} steps={<Steps cur="shadow" />} onHome={() => X.home()} />;
+  if (v.type === 'dict') return <Dictation key={v.key} steps={<Steps cur="dict" />} onHome={() => X.home()} />;
+  if (v.type === 'leech') return <LeechList key={v.key} steps={<Steps cur="leech" />} onHome={() => X.home()} />;
   if (v.type === 'speak') return <SpeakDrill key={v.key} steps={<Steps cur="speak" />} onHome={() => X.home()} />;
   if (v.type === 'word') return <WordOfDay key={v.key} fresh={v.another} steps={<Steps cur="word" />} onHome={() => X.home()} />;
   return <Home key={v.key} complete={v.complete} />;

@@ -11,6 +11,7 @@ import { WritingPractice } from '../kanji/WritingPractice';
 import { VLIST } from './lists';
 import { say } from '../audio/speech';
 import { seenK } from '../lib/kanjiLog';
+import { Pitch } from '../pitch/Pitch';
 
 /* a list's words at the chosen JLPT level (S.vLv, 0 = all) */
 const vWords = l => VOC.filter(v => v[0] === l && (!S.vLv || +v[1] === S.vLv));
@@ -67,7 +68,7 @@ function WordList({ l, n, onBack, onQuiz, onPractice, redraw }) {
         <div key={id} className={'vrow' + (kn ? ' kn' : '')}>
           <button data-vp={id} aria-label="Play" onClick={() => say(v[2])}><i className="ic i-volume-2" /></button>
           <div>
-            <div className="j" lang="ja"><Ruby text={v[2]} /> <LvBadge n={v[1]} /></div>
+            <div className="j" lang="ja"><Ruby text={v[2]} /> <LvBadge n={v[1]} /> <Pitch w={v[2]} /></div>
             <div>{v[3]} <Pos c={v[4]} /></div>
             <div className="vex"><button className="mini" data-vs={v[5]} aria-label="Play example" onClick={() => say(v[5])}><i className="ic i-volume-2" /></button> <span lang="ja"><Ruby text={v[5]} /></span> <span className="mute">{v[6]}</span></div>
             <KanjiRow key={n} texts={[v[2]]} />
@@ -142,7 +143,7 @@ function VocabQuiz({ l, onBack, onAgain }) {
           {q.choices.map((c, j) => <button key={j} data-c={j} className={picked === null ? undefined : c[0] ? 'right' : j === picked ? 'bad' : undefined} onClick={() => answer(j)}>{c[1]}</button>)}
         </div>
         <div id="rev">{picked !== null && <>
-          <div className={'verdict ' + (ok ? 'correct' : 'wrong')}><b>{ok ? 'Correct' : 'Not yet'}</b><span lang="ja"><Ruby text={v[2]} /></span> ({kana(v[2])}) = {v[3]} <Pos c={v[4]} /><br /><span lang="ja"><Ruby text={v[5]} /></span> <span className="mute">{v[6]}</span>{ok ? null : <><br />Added to your reviews until you get it right.</>}</div>
+          <div className={'verdict ' + (ok ? 'correct' : 'wrong')}><b>{ok ? 'Correct' : 'Not yet'}</b><span lang="ja"><Ruby text={v[2]} /></span> ({kana(v[2])}) <Pitch w={v[2]} open /> = {v[3]} <Pos c={v[4]} /><br /><span lang="ja"><Ruby text={v[5]} /></span> <span className="mute">{v[6]}</span>{ok ? null : <><br />Added to your reviews until you get it right.</>}</div>
           <div className="row"><button className="pri" id="vnx" ref={nextRef} onClick={next}>{i + 1 < qs.length ? 'Next' : 'See score'}</button><button id="vrp" onClick={() => say(v[2])}><i className="ic i-volume-2" />Play</button></div>
         </>}</div>
       </div></div>

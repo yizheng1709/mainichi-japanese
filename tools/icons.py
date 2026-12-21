@@ -16,6 +16,7 @@ play arrow-left external-link x dices blocks drama square-check-big square light
 sun messages-square book-a tv graduation-cap landmark clipboard-check brush settings trophy flame repeat
 circle-plus book-open-text headphones message-square-quote target calendar-check moon sunrise undo-2 map
 award medal crown lock chevron-right check mic book-open clipboard-list sparkles volume-2 star pencil
+audio-lines keyboard circle-stop
 """.split()
 
 src = sys.argv[1] if len(sys.argv) > 1 else "/tmp/lu/package/icons"

@@ -9,7 +9,12 @@ import { MicButton } from '../speaking/MicButton';
    Same markup as ansBox() there. */
 export function AnswerBox({ onAnswer, onSkip, noSkip, disabled }) {
   const inp = useRef(null);
-  useEffect(() => { inp.current.focus(); romajiInput(inp.current); }, []);
+  useEffect(() => {
+    inp.current.focus(); romajiInput(inp.current);
+    /* the kanji choices bar is added after the form outside React: take it away with the box */
+    const bar = inp.current.form && inp.current.form.nextElementSibling;
+    return () => { if (bar && bar.classList.contains('kbar')) bar.remove(); };
+  }, []);
   const submit = e => {
     e.preventDefault();
     const el = inp.current;

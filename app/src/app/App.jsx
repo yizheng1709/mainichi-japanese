@@ -35,7 +35,7 @@ function Board() {
       <div className="bmain">
         <div className="side"><span>← きのう Yesterday</span><b id="yday">{(yl ? yl.r : 0) + ' reviews'}</b></div>
         <div className="c"><div className="big"><ruby className="on">今日<rt>きょう</rt></ruby></div><div className="rom">KYŌ · TODAY</div></div>
-        <div className="side r"><span>あした Tomorrow →</span><b id="tmr">{Object.values(S.items).filter(s => s.due > endToday() && s.due <= t1).length + ' due'}</b></div>
+        <div className="side r"><span>あした Tomorrow →</span><b id="tmr">{Object.values(S.items).filter(s => !s.susp && s.due > endToday() && s.due <= t1).length + ' due'}</b></div>
       </div>
       <div className="stripe">
         <span><span className="dot">MJ</span>Mainichi Japanese</span>
