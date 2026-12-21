@@ -9,6 +9,7 @@ import { seenK } from '../lib/kanjiLog';
 import { say } from '../audio/speech';
 import { logLesson, loggedToday } from '../plan/plan';
 import { KanjiWriter } from '../kanji/KanjiWriter';
+import { Pitch } from '../pitch/Pitch';
 
 /* Word of the day: one N3–N1 word a day, picked at random from the ones you haven't done yet.
    S.wd = {date, id, done: {id: quiz score}} */
@@ -93,7 +94,7 @@ export function WordOfDay({ steps, onHome, fresh }) {
       <div className="card"><div className="ctop word"><span>Word of the day</span><span>N{w.lv}</span></div><div className="cbody" id="wd">
         {stage !== 'quiz' && <>{/* hidden during the quiz, so it doesn't give the answers away */}
           <div className="jp" id="wdw" lang="ja"><Ruby text={w.w} /></div>
-          <div className="row" style={{ marginTop: 4 }}><button id="wdplay" onClick={() => say(w.w)}><i className="ic i-volume-2" />Play</button>{ks.length > 0 && <span className="mute small">Tap the word to see its reading.</span>}</div>
+          <div className="row" style={{ marginTop: 4 }}><button id="wdplay" onClick={() => say(w.w)}><i className="ic i-volume-2" />Play</button><Pitch w={w.w} />{ks.length > 0 && <span className="mute small">Tap the word to see its reading.</span>}</div>
           <p className="en">{w.en}</p>
           {w.n && <div className="note">{w.n}</div>}
         </>}

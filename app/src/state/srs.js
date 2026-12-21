@@ -3,13 +3,15 @@ import { S, save } from "./store";
 import { DAY, endToday, ymd } from "../lib/util";
 import { ITEM } from "./items";
 export const todayLog=()=>S.log[ymd()]||(S.log[ymd()]={r:0,n:0});
-export function dueIds(){const e=endToday();return Object.keys(S.items).filter(id=>ITEM[id]&&S.items[id].due<=e).sort((a,b)=>S.items[a].due-S.items[b].due)}
+/* a card you have forgotten this many times after learning it (missing it again while relearning the same day doesn't count twice) is a leech ("sticky card"): the app offers help with it */
+export const LEECH=4;
+export function dueIds(){const e=endToday();return Object.keys(S.items).filter(id=>ITEM[id]&&!S.items[id].susp&&S.items[id].due<=e).sort((a,b)=>S.items[a].due-S.items[b].due)}
 export function grade(id,g){
  const s=S.items[id]||(S.items[id]={ivl:0,ease:2.5,reps:0,lapses:0,due:0});delete s.mk;
  const now=Date.now();
  if(g<=2){
   /* not right yet: relearn now, keep in today's session */
-  if(s.ivl>=1){if(g===1){s.lapses++;s.ease=Math.max(1.3,s.ease-.2);s.ivl=Math.max(1,s.ivl*.25)}else s.ease=Math.max(1.3,s.ease-.15)}
+  if(s.ivl>=1){if(g===1){if(!s.relearn){s.lapses++;if(s.lapses>=(s.leechAt||0)+LEECH)s.leech=true}s.ease=Math.max(1.3,s.ease-.2);s.ivl=Math.max(1,s.ivl*.25)}else s.ease=Math.max(1.3,s.ease-.15)}
   s.relearn=true;s.due=now+(g===1?60e3:5*60e3);
  }else{
   let ivl;
