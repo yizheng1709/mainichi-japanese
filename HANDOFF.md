@@ -74,7 +74,7 @@ Search `index.html` for `/* ---------- order builder`.
 - **Phrase data:** `D` holds rows of `[id, tag, lvl, jp, en, casual, note]`, 458 phrases in all.
   - A trailing "(staff)" or similar in the English becomes the "You'll hear this" badge.
   - `TB` maps id → textbook form.
-- **Tango:** `VGROUPS` and `VOC` (624 words). Items have ids `v:<word>`.
+- **Tango:** `VGROUPS` and `VOC` (922 words). Items have ids `v:<word>`.
 - **Lessons:** `plan()` and `planP(t)` pick Today's suggestions. `pChunks` splits a theme into phrase lessons of 10. `logLesson` records what was done today.
 - **State:** `S` is saved to localStorage `mainichi-jp-v1` and to the db doc `progress/main`. New state fields need defaults in two places: search for `S.vKnown=S.vKnown||{}`.
 - **Today:** clickable steps (`data-step`). `startSession(mode)` takes `""`, `"rev"` or `"new"`.
