@@ -1,5 +1,5 @@
 /* Tango vocabulary: groups and words. */
-export const VGROUPS=[["basics", "Everyday basics", [["num", "Numbers & counters"], ["time", "Time & dates"], ["people", "People & family"], ["body", "Body & health"], ["nature", "Weather, nature & colors"], ["town", "Places in town"]]], ["travel", "Travel & food", [["food", "Food & dishes"], ["drinks", "Drinks: café & bar"], ["eatout", "Eating out & ordering"], ["transport", "Getting around"], ["money", "Shopping & money"]]], ["core", "Core verbs & adjectives", [["verbs", "Core verbs"], ["adj", "Adjectives"], ["adv", "Adverbs & connectors"]]], ["media", "Media & hobbies", [["emo", "Feelings & reactions"], ["anime", "Anime, drama & slang"], ["hobby", "Hobbies & games"]]], ["life", "Life & culture", [["home", "Home, work & school"], ["clothes", "Clothes, fashion & beauty"], ["onsen", "Onsen, ryokan & culture"], ["tech", "Tech, phones & internet"]]]];
+export const VGROUPS=[["basics", "Everyday basics", [["num", "Numbers & counters"], ["time", "Time & dates"], ["people", "People & family"], ["body", "Body & health"], ["nature", "Weather, nature & colors"], ["town", "Places in town"]]], ["travel", "Travel & food", [["food", "Food & dishes"], ["drinks", "Drinks: café & bar"], ["eatout", "Eating out & ordering"], ["transport", "Getting around"], ["money", "Shopping & money"]]], ["core", "Core verbs & adjectives", [["verbs", "Core verbs"], ["adj", "Adjectives"], ["adv", "Adverbs & connectors"]]], ["media", "Media & hobbies", [["emo", "Feelings & reactions"], ["anime", "Anime, drama & slang"], ["slang", "Everyday slang (casual)"], ["hobby", "Hobbies & games"]]], ["life", "Life & culture", [["home", "Home, work & school"], ["clothes", "Clothes, fashion & beauty"], ["onsen", "Onsen, ryokan & culture"], ["tech", "Tech, phones & internet"]]]];
 export const VOC=[
 ["num", "5", "{一|ひと}つ", "one (thing)", "num", "これを{一|ひと}つください", "One of these, please."],
 ["num", "5", "{二|ふた}つ", "two (things)", "num", "{二|ふた}つでいくらですか", "How much for two?"],
@@ -734,6 +734,25 @@ export const VOC=[
 ["anime", "2", "{黒幕|くろまく}", "mastermind", "n", "{黒幕|くろまく}は{誰|だれ}だ？", "Who's the mastermind?"],
 ["anime", "2", "{覚醒|かくせい}", "awakening (power-up)", "vn", "{主人公|しゅじんこう}が{覚醒|かくせい}した", "The protagonist awakened."],
 ["anime", "1", "{勧善懲悪|かんぜんちょうあく}", "good triumphing over evil", "n", "{勧善懲悪|かんぜんちょうあく}の{物語|ものがたり}", "A story where good beats evil"],
+["slang", "3", "えぐい", "insane, intense (slang, good or bad)", "ai", "このライブ、えぐい！", "This concert is insane!"],
+["slang", "3", "それな", "right?!, exactly (slang)", "int", "「{寒|さむ}すぎ」「それな」", "\"It's freezing.\" \"Right?!\""],
+["slang", "3", "ウケる", "lol, that's hilarious (slang)", "v2", "それ、ウケる！", "That's hilarious!"],
+["slang", "3", "{萎|な}える", "to feel bummed, deflated (slang)", "v2", "{雨|あめ}で{萎|な}える…", "The rain is such a buzzkill…"],
+["slang", "3", "しんどい", "exhausting; too much (casual)", "ai", "{今日|きょう}はしんどかった", "Today was exhausting."],
+["slang", "2", "メンブレ", "feeling mentally wrecked (slang)", "n", "テスト{前|まえ}でメンブレ{中|ちゅう}", "Pre-exam meltdown mode."],
+["slang", "3", "ドタキャン", "last-minute cancellation (casual)", "vn", "{友達|ともだち}にドタキャンされた", "My friend bailed on me last minute."],
+["slang", "3", "{既読|きどく}スルー", "leaving someone on read (casual)", "vn", "また{既読|きどく}スルーされた", "Left on read again."],
+["slang", "3", "{陽|よう}キャ", "outgoing, life-of-the-party type (slang)", "n", "{彼|かれ}は{陽|よう}キャだね", "He's such an extrovert."],
+["slang", "3", "{陰|いん}キャ", "introverted, quiet type (slang)", "n", "{私|わたし}は{陰|いん}キャです", "I'm the quiet type."],
+["slang", "3", "ぼっち", "loner; doing something solo (slang)", "n", "ぼっちでラーメン", "Ramen, solo."],
+["slang", "3", "{推|お}し{活|かつ}", "fan activities for your fave", "n", "{推|お}し{活|かつ}にお{金|かね}を{使|つか}いすぎた", "I spent way too much on my fave."],
+["slang", "3", "めっちゃ", "very, super (casual)", "adv", "めっちゃおいしい！", "So good!"],
+["slang", "3", "あざす", "thanks (very casual)", "int", "{手伝|てつだ}ってくれてあざす", "Thanks for helping."],
+["slang", "2", "りょ", "OK, got it (texting)", "int", "「7{時|じ}ね」「りょ」", "\"7 o'clock.\" \"K.\""],
+["slang", "3", "ワンチャン", "maybe, there's a chance (slang)", "adv", "ワンチャンいける", "I might pull it off."],
+["slang", "3", "{秒|びょう}で", "in a sec, instantly (slang)", "adv", "{秒|びょう}で{行|い}く", "Be there in a sec."],
+["slang", "2", "タイパ", "time efficiency, value for your time (slang)", "n", "{倍速|ばいそく}で{見|み}るとタイパがいい", "Watching at 2× saves time."],
+["slang", "2", "{蛙化現象|かえるかげんしょう}", "suddenly getting \"the ick\" (slang)", "n", "{蛙化現象|かえるかげんしょう}が{起|お}きた", "I suddenly got the ick."],
 ["hobby", "5", "{趣味|しゅみ}", "hobby", "n", "{趣味|しゅみ}は{何|なん}ですか", "What are your hobbies?"],
 ["hobby", "5", "{写真|しゃしん}", "photo", "n", "{写真|しゃしん}を{撮|と}ってもいいですか", "May I take a photo?"],
 ["hobby", "5", "{旅行|りょこう}", "travel", "vn", "{旅行|りょこう}が{大好|だいす}きです", "I love traveling."],

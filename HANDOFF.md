@@ -37,7 +37,7 @@ Each builder can also feed **random practice cards into reviews**, like orders d
 - **Published artifact:**
   - slug `be098ad3-60f9-4510-81c8-d9885c83a356`
   - URL https://claude.ai/artifact/QU4gmHVaZJ7JRrgsNxME93
-  - last version `1797823543-1e67`
+  - last version `1798701384-a041`
   - Read the live version with `get_artifact` first. Build with `npm run build` in `app/`, then republish with `publish_files`: `dist/index.html` and the files in `dist/assets/` (data files only if they changed).
   - Capabilities: `db`, `sample`, `tts`, `user`.
 - **Tutor Skill:** `skill/japanese-tutor/`, zipped as `japanese-tutor.zip` (re-zip after edits). Up to date with the 29 phrase themes, the hearsay grammar lesson, the newer culture lessons and kanji writing practice.
@@ -74,7 +74,7 @@ Search `index.html` for `/* ---------- order builder`.
 - **Phrase data:** `D` holds rows of `[id, tag, lvl, jp, en, casual, note]`, 458 phrases in all.
   - A trailing "(staff)" or similar in the English becomes the "You'll hear this" badge.
   - `TB` maps id → textbook form.
-- **Tango:** `VGROUPS` and `VOC` (605 words). Items have ids `v:<word>`.
+- **Tango:** `VGROUPS` and `VOC` (922 words). Items have ids `v:<word>`.
 - **Lessons:** `plan()` and `planP(t)` pick Today's suggestions. `pChunks` splits a theme into phrase lessons of 10. `logLesson` records what was done today.
 - **State:** `S` is saved to localStorage `mainichi-jp-v1` and to the db doc `progress/main`. New state fields need defaults in two places: search for `S.vKnown=S.vKnown||{}`.
 - **Today:** clickable steps (`data-step`). `startSession(mode)` takes `""`, `"rev"` or `"new"`.
